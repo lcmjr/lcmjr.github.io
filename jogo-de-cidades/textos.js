@@ -56,3 +56,16 @@ export const porMes = (centavos) =>
   `${centavos > 0 ? '+' : centavos < 0 ? '−' : ''}${dinheiro(Math.abs(centavos))} por mês`;
 export const porCento = (porMil) => `${Math.floor(porMil / 10)}%`;
 export const frase = (texto) => texto[0].toUpperCase() + texto.slice(1);
+/** A frase do elo mais fraco, no painel e no aviso. */
+export function fraseDoElo({ elo, pulso, servicos }) {
+  return {
+    Desemprego: () => `${porCento(pulso.desemprego)} sem emprego`,
+    FaltamLojas: () => `Moradores acham só ${porCento(pulso.compras)} do que querem comprar`,
+    LojasImportam: () => `Lojas importam ${porCento(1000 - pulso.abastecimento)} do que vendem e lucram menos`,
+    MaoDeObraCara: () => 'Falta gente: o salário subiu e as fábricas exportam menos',
+    AluguelAlto: () => 'Moradias lotadas: o aluguel sobe e sobra menos para gastar',
+    ImpostoDaMoradia: () => 'Imposto da moradia alto afasta moradores',
+    Servico: () =>
+      `${CURTOS[elo.tipo]} atende só ${porCento(servicos.find((s) => s.tipo === elo.tipo).cobertura)} dos moradores`,
+  }[elo.problema]();
+}

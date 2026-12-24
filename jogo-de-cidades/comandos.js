@@ -1,5 +1,5 @@
 // Traduz a área desenhada com uma ferramenta na lista de comandos do núcleo.
-import { GRUPOS } from './textos.js?v=7ff3ece';
+import { GRUPOS } from './textos.js?v=1653da7';
 
 /** Ignora o que já está como pedido ou não serve; o núcleo decide o resto. */
 export function comandosDe(ferramenta, area, celula, predios) {

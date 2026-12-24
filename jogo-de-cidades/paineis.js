@@ -1,6 +1,6 @@
 // Conteúdo dos painéis: cada função devolve [título, html].
-import { LADO, TIPOS } from './mapa.js?v=7ff3ece';
-import { NOMES, CURTOS, RAMOS, VEICULOS, VERBAS, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase } from './textos.js?v=7ff3ece';
+import { LADO, TIPOS } from './mapa.js?v=1653da7';
+import { NOMES, CURTOS, RAMOS, VEICULOS, VERBAS, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo } from './textos.js?v=1653da7';
 
 const linhas = (itens) =>
   `<dl>${itens.map(([nome, valor]) => `<div><dt>${nome}</dt><dd>${valor}</dd></div>`).join('')}</dl>`;
@@ -179,18 +179,65 @@ function verbas(e) {
     <p>Baixar a verba só economiza a partir do próximo mês.</p>`;
 }
 
-/** A conta que o núcleo faz; tocar num fator abre o que o melhora. */
+const MARCAR = { Moradia: 'Marcar moradias', Comercio: 'Marcar comércio', Industria: 'Marcar indústria' };
+const MAIS = { Moradia: 'mais moradias', Comercio: 'mais comércio', Industria: 'mais indústria' };
+// Onde se age quando não falta lote; no desemprego, qualquer uma das zonas.
+const ZONA_DO_PROBLEMA = {
+  FaltamLojas: 'Comercio',
+  LojasImportam: 'Industria',
+  MaoDeObraCara: 'Moradia',
+  AluguelAlto: 'Moradia',
+};
+
+/** O elo mais fraco: a frase, a causa e o botão que leva a agir. */
+function eloMaisFraco(e) {
+  if (!e.elo) return '<p><strong>Nada segura a cidade agora.</strong></p>';
+  const { problema, tipo, causa, zona } = e.elo;
+  const porque = {
+    FaltaLote: () => `Marque ${MAIS[zona]}.`,
+    ImpostoDasEmpresas: () => 'Imposto das empresas alto: baixe em Finanças.',
+    PoucosClientes: () => 'Poucos clientes: a renda caiu. Espere os empregos voltarem antes de marcar mais casas.',
+  }[causa]?.();
+  const alvo = zona ?? ZONA_DO_PROBLEMA[problema];
+  const [dados, rotulo] =
+    problema === 'ImpostoDaMoradia' || causa === 'ImpostoDasEmpresas'
+      ? ['data-acao="financas"', 'Abrir Finanças']
+      : tipo
+        ? [`data-ferramenta="${tipo}"`, `Construir ${NOMES[tipo].toLowerCase()}`]
+        : alvo
+          ? [`data-ferramenta="${alvo}"`, MARCAR[alvo]]
+          : ['data-grupo="zonas"', 'Abrir zonas'];
+  return `<p><strong>${fraseDoElo(e)}</strong></p>${porque ? `<p class="causa">${porque}</p>` : ''}
+    <div class="botoes"><button class="principal" ${dados}>${rotulo}</button></div>`;
+}
+
+/** O elo mais fraco no alto e a conta que o núcleo faz; tocar num fator abre o que o melhora. */
 export function painelDaSatisfacao(e) {
-  const { servicos, emprego, media, imposto, total, neutra } = e.satisfacao;
+  const { servicos, emprego, media, imposto, compras, total, neutra } = e.satisfacao;
+  const { fama, tendencia, desemprego, renda, salario, abastecimento } = e.pulso;
   const fator = (nome, valor, dados) =>
     `<button class="fator" ${dados}><span>${nome}</span><b${valor < neutra ? ' class="negativo"' : ''}>${porCento(valor)}</b></button>`;
-  let html = `<p>Abaixo de ${porCento(neutra)}, os moradores vão embora. Falta de energia ou água também os afasta.</p>`;
+  let html = `${eloMaisFraco(e)}<h3>A conta de hoje</h3>
+    <p class="causa">Fama abaixo de ${porCento(neutra)} afasta moradores. Falta de energia, água ou emprego também.</p>`;
   html += servicos.map((s) => fator(CURTOS[s.tipo], s.valor, `data-ferramenta="${s.tipo}"`)).join('');
   if (emprego !== null) html += fator('Emprego', emprego, 'data-grupo="zonas"');
-  const pontos = `${imposto > 0 ? '+' : imposto < 0 ? '−' : ''}${inteiro.format(Math.abs(imposto) / 10)} pontos`;
-  html += linhas([['Média', porCento(media)], ['Imposto da moradia', pontos], ['Satisfação', porCento(total)]]);
+  const pontos = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${inteiro.format(Math.abs(n) / 10)} pontos`;
+  html += linhas([
+    ['Média', porCento(media)],
+    ['Imposto da moradia', pontos(imposto)],
+    ['Compras', pontos(compras)],
+    ['Satisfação', porCento(total)],
+    ['Fama', `${porCento(fama)}, ${['caindo', 'estável', 'subindo'][tendencia + 1]}`],
+  ]);
   html += '<div class="botoes"><button data-acao="financas">Mudar impostos</button></div>';
-  return ['Satisfação', html];
+  html += '<h3>Trabalho e consumo</h3>';
+  html += linhas([
+    ['Desemprego', porCento(desemprego)],
+    ['Renda', `${porCento(renda)} do normal`],
+    ['Salário', `${porCento(salario)} do normal`],
+    ['Mercadoria feita aqui', porCento(abastecimento)],
+  ]);
+  return ['Por que a cidade está assim?', html];
 }
 
 export function painelDeFinancas(e) {

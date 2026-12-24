@@ -1,6 +1,6 @@
 // O aviso do topo do mapa: um por vez, do mais urgente ao menos.
-import { TIPOS } from './mapa.js?v=7ff3ece';
-import { NOMES, CURTOS, meses, moradores } from './textos.js?v=7ff3ece';
+import { TIPOS } from './mapa.js?v=1653da7';
+import { NOMES, CURTOS, meses, moradores, fraseDoElo } from './textos.js?v=1653da7';
 
 export const META = 500;
 
@@ -11,7 +11,7 @@ const SOCORRO = {
   Bombeiros: ['Incêndios longe demais dos bombeiros', 'Faltam caminhões de bombeiros'],
 };
 
-/** [texto, ação ao tocar] do aviso mais importante, ou nada. */
+/** [texto, ação ao tocar, se é do elo] do aviso mais importante, ou nada. */
 export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance }, acoes) {
   const financas = acoes.financas;
   const usar = (f) => () => acoes.usar(f);
@@ -53,25 +53,11 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance }, 
       return [`${CURTOS[s.tipo]} atende só ${parte}% dos moradores`, usar(s.tipo)];
     }
   }
-  const { media, neutra, total } = e.satisfacao;
-  if (indoEmbora && media >= neutra && total < neutra) {
-    return ['Moradores indo embora: imposto da moradia alto', financas];
-  }
-  if (indoEmbora) {
-    const ir = e.empregados < e.trabalhadores ? acoes.zonas : acoes.predios;
-    return ['Moradores indo embora: melhore serviços e empregos', ir];
-  }
+  const elo = e.elo && [fraseDoElo(e), acoes.porque, true];
+  if (indoEmbora) return elo || ['Moradores indo embora: veja por quê', acoes.porque];
   const cheio = semRaio.find((s) => e.consumo * 10 > s.capacidade * 9);
   if (cheio) return [`Uso de ${nome[cheio.tipo]} acima de 90%`, usar(cheio.tipo)];
-  if (e.populacao >= e.emprego_desbloqueio && e.empregados < e.trabalhadores) {
-    const [, comercio, industria] = e.impostos.aliquotas;
-    const [, faltaComercio, faltaIndustria] = e.demanda;
-    // Sobra lote: marcar mais zona não abre vaga, baixar o imposto abre.
-    if (Math.max(comercio, industria) > e.impostos.referencia && faltaComercio <= 0 && faltaIndustria <= 0) {
-      return ['Faltam empregos: imposto das empresas alto', financas];
-    }
-    return ['Faltam empregos: marque comércio e indústria', acoes.zonas];
-  }
+  if (elo) return elo;
   if (e.populacao < META) return [`Meta: ${META} moradores`, financas];
   const { nivel, moradores: exigidos } = e.prefeitura;
   if (exigidos === null) return null;

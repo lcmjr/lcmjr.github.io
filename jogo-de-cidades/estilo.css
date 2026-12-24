@@ -79,6 +79,7 @@ main { position: relative; flex: 1; min-height: 0; }
   display: flex;
   align-items: flex-start;
   gap: 8px;
+  flex-wrap: wrap;
   pointer-events: none;
 }
 #demanda, #aviso { border: 1px solid #6b7178; border-radius: 8px; background: var(--fundo); }
@@ -94,6 +95,7 @@ main { position: relative; flex: 1; min-height: 0; }
 #demanda .negativa b { background: var(--ruim); }
 #demanda .negativa em::before { content: '−'; }
 #aviso { flex: 1; min-width: 0; text-align: left; font-size: 15px; pointer-events: auto; }
+#aviso.largo { order: 1; flex-basis: 100%; }
 #mapas { position: relative; margin-left: auto; pointer-events: auto; }
 #lista-mapas { position: absolute; top: 100%; right: 0; display: grid; gap: 4px; width: 120px; padding-top: 4px; }
 /* As mesmas cores e marcas das ruas pintadas em mapa.js. */
@@ -143,6 +145,7 @@ main { position: relative; flex: 1; min-height: 0; }
 #fechar { flex: none; }
 #painel h3 { font-size: 14px; color: var(--suave); margin: 14px 0 4px; }
 #painel p { margin: 6px 0; }
+#painel .causa { font-size: 14px; }
 #painel dl div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
 #painel dd { font-variant-numeric: tabular-nums; }
 /* Os botões do prédio ficam à vista mesmo com a tabela rolando. */

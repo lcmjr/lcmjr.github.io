@@ -1,9 +1,9 @@
-import { carregarPonte } from './ponte.js?v=7ff3ece';
-import { criarMapa, LADO, TIPOS } from './mapa.js?v=7ff3ece';
-import { comandosDe } from './comandos.js?v=7ff3ece';
-import { avisoAtual, META } from './avisos.js?v=7ff3ece';
-import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=7ff3ece';
-import { NOMES, CURTOS, GRUPOS, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=7ff3ece';
+import { carregarPonte } from './ponte.js?v=1653da7';
+import { criarMapa, LADO, TIPOS } from './mapa.js?v=1653da7';
+import { comandosDe } from './comandos.js?v=1653da7';
+import { avisoAtual, META } from './avisos.js?v=1653da7';
+import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=1653da7';
+import { NOMES, CURTOS, GRUPOS, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=1653da7';
 
 // O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';
@@ -149,9 +149,8 @@ function desenharTela() {
   const aviso = avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance }, {
     mapa: escolherMapa,
     financas: () => abrirPainel({ tipo: 'financas' }),
-    predios: () => abrirGrupo('predios'),
+    porque: () => abrirPainel({ tipo: 'satisfacao' }),
     usar: escolher,
-    zonas: () => abrirGrupo('zonas'),
     soltar: () => mudarVelocidade(1),
     sede: ({ linha, coluna }) => {
       ferramenta = grupo = null;
@@ -162,6 +161,8 @@ function desenharTela() {
   if (aviso) {
     if ($('aviso').textContent !== aviso[0]) $('aviso').textContent = aviso[0];
     $('aviso').onclick = aviso[1];
+    // Frase comprida do elo ao lado da demanda passaria de duas linhas.
+    $('aviso').classList.toggle('largo', Boolean(aviso[2]) && aviso[0].length > 40);
   }
 
   $('previa').hidden = !previa;
@@ -478,8 +479,12 @@ document.addEventListener('click', (evento) => {
   const { ferramenta: f, grupo: g, velocidade: v, acao } = botao.dataset;
   if (botao.dataset.mapa !== undefined) escolherMapa(botao.dataset.mapa || null);
   else if (acao === 'mapas') abrirMenu($('lista-mapas').hidden);
-  else if (f) escolher(f === ferramenta ? null : f);
-  else if (g) abrirGrupo(g);
+  // Do painel, o botão sempre abre: repetir a escolha atual não pode desligá-la.
+  else if (f) escolher(f === ferramenta && !botao.closest('#painel') ? null : f);
+  else if (g) {
+    if (botao.closest('#painel')) grupo = null;
+    abrirGrupo(g);
+  }
   else if (v !== undefined) mudarVelocidade(Number(v));
   else if (acao === 'financas') abrirPainel(painel?.tipo === 'financas' ? null : { tipo: 'financas' });
   else if (acao === 'satisfacao') abrirPainel(painel?.tipo === 'satisfacao' ? null : { tipo: 'satisfacao' });
