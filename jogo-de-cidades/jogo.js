@@ -1,15 +1,18 @@
-import { carregarPonte } from './ponte.js?v=21d6eda';
-import { criarMapa, CAMPOS, LADO, TIPOS } from './mapa.js?v=21d6eda';
-import { comandosDe } from './comandos.js?v=21d6eda';
-import { avisoAtual } from './avisos.js?v=21d6eda';
-import { painelDeMetas, progresso, cumpridas, premioDe, fraseDaMeta, marcoDeMoradores } from './metas.js?v=21d6eda';
-import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=21d6eda';
-import { cartoesDeAgua, textoDaPrevia } from './rio.js?v=21d6eda';
-import { NOMES, CURTOS, GRUPOS, AGUAS, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=21d6eda';
+import { carregarPonte } from './ponte.js?v=3faf1a5';
+import { criarMapa, CAMPOS, LADO, TIPOS } from './mapa.js?v=3faf1a5';
+import { comandosDe } from './comandos.js?v=3faf1a5';
+import { avisoAtual } from './avisos.js?v=3faf1a5';
+import { painelDeMetas, progresso, cumpridas, premioDe, fraseDaMeta, marcoDeMoradores } from './metas.js?v=3faf1a5';
+import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=3faf1a5';
+import { cartoesDeAgua, textoDaPrevia } from './rio.js?v=3faf1a5';
+import { NOMES, CURTOS, GRUPOS, AGUAS, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=3faf1a5';
 
 // O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';
 const ARQUIVO_MAXIMO = 1_000_000;
+// Só desenho: bem abaixo dos 8.000 que o Poco aguentou a 60 quadros por segundo.
+const CARROS = 300;
+const MORADORES_POR_CARRO = 60;
 
 const $ = (id) => document.getElementById(id);
 
@@ -34,12 +37,18 @@ let grupo = null;
 let previa = null; // { area, comandos, custo | erro, saem, ganho }
 let painel = null; // { tipo, linha, coluna }
 let comparacao; // `comparar` do prédio do painel aberto
-let mapaEscolhido = null; // serviço do seletor de mapas; null é o normal
+let trecho; // `trecho` da rua do painel aberto
+let mapaEscolhido = null; // serviço do seletor de mapas ou 'Transito'; null é o normal
+// Legendas das ruas pintadas: pelo socorro ou pelo trânsito.
+const LEGENDAS = {
+  socorro: ['até metade do prazo', 'no prazo', 'tarde demais'],
+  transito: ['com folga', 'quase cheia', 'cheia: atrasa'],
+};
 let falhaAoSalvar = false;
 let cumprida = null; // aviso da meta que acabou de ser cumprida
 let fimDaCumprida;
 // Reescrever o painel no meio de um toque trocaria o botão e perderia o clique.
-let dedoNoPainel = false;
+let dedoNoPainel = null; // pointerId
 
 const mapa = criarMapa($('mapa'), $('veiculos'), {
   forma: () => {
@@ -115,6 +124,18 @@ function executar(comandos) {
   desenharTela();
 }
 
+/** A área tem indústria e não sobra nenhuma fora dela. */
+function levaAUltimaIndustria({ l0, c0, l1, c1 }) {
+  let dentro = false;
+  for (let i = 0; i < LADO * LADO; i++) {
+    if (TIPOS[grade[i * CAMPOS]] !== 'Industria') continue;
+    const [l, c] = [Math.floor(i / LADO), i % LADO];
+    if (l < l0 || l > l1 || c < c0 || c > c1) return false;
+    dentro = true;
+  }
+  return dentro;
+}
+
 // ---- Tela ----
 
 function desenharTela() {
@@ -132,6 +153,9 @@ function desenharTela() {
   });
   mapa.marcar(previa && { area: previa.area, ruim: Boolean(previa.erro) });
   const { hora, trajetos } = pedir({ op: 'trajetos' });
+  const { liberado: comCarros } = e.transito;
+  const ruas = comCarros ? pedir({ op: 'fluxo' }).ruas : [];
+  mapa.carros(ruas, Math.min(CARROS, Math.round(e.populacao / MORADORES_POR_CARRO)));
   mapa.animar(hora, trajetos, velocidade ? 1000 / velocidade : 0);
 
   $('caixa').textContent = dinheiro(e.caixa);
@@ -139,8 +163,9 @@ function desenharTela() {
   $('saldo').textContent = (e.saldo > 0 ? '+' : '') + dinheiro(e.saldo);
   $('saldo').classList.toggle('negativo', e.saldo < 0);
   $('moradores').textContent = inteiro.format(e.populacao);
-  $('satisfacao').textContent = porCento(e.satisfacao.total);
-  $('satisfacao').classList.toggle('negativo', e.satisfacao.total < e.satisfacao.neutra);
+  // Sem morador não há quem esteja insatisfeito.
+  $('satisfacao').textContent = e.populacao ? porCento(e.satisfacao.total) : '—';
+  $('satisfacao').classList.toggle('negativo', e.populacao > 0 && e.satisfacao.total < e.satisfacao.neutra);
   $('mes').textContent = inteiro.format(e.mes);
   $('meta-progresso').textContent = progresso(e.metas);
   $('rotulo-mes').textContent = `Mês · ${e.rio.estacao.toLowerCase()}`;
@@ -182,6 +207,12 @@ function desenharTela() {
     soltar: () => mudarVelocidade(1),
     metas: () => abrirPainel({ tipo: 'metas' }),
     sede: abrirPredio,
+    cruzamento: ({ linha, coluna }) => {
+      // Escolher o mapa fecha o painel: ele abre depois.
+      escolherMapa('Transito');
+      mapa.centrarEm(coluna + 0.5, linha + 0.5);
+      abrirPainel({ tipo: 'celula', linha, coluna });
+    },
   });
   $('aviso').hidden = !aviso;
   if (aviso) {
@@ -206,6 +237,9 @@ function desenharTela() {
       if (previa.rende) texto += ` · ${textoDaPrevia(e, ferramenta, previa.rende)}`;
       const sai = quemSai(previa.saem);
       if (sai) texto += ` · ${sai}`;
+      if (ferramenta === 'Demolir' && levaAUltimaIndustria(previa.area)) {
+        texto += ' · é a última indústria: sem ela a cidade pode falir';
+      }
       if (previa.vizinhos < e.alta.vizinhos) {
         texto += ` · só abre vagas com ${e.alta.vizinhos} moradores a até ${e.alta.raio} quadradinhos; aqui há ${inteiro.format(previa.vizinhos)}`;
       }
@@ -241,6 +275,11 @@ function desenharTela() {
     const marcado = f === 'Agua' && !botao.closest('#cartoes') ? AGUAS.includes(ferramenta) : f === ferramenta;
     botao.setAttribute('aria-pressed', f ? marcado : g === grupo || GRUPOS[g].includes(ferramenta));
   }
+  const { liberado, desbloqueio } = e.transito;
+  const doTransito = document.querySelector('[data-mapa="Transito"]');
+  doTransito.disabled = !liberado;
+  escrever(doTransito, liberado ? 'Trânsito' : `Trânsito<small>${moradores(desbloqueio)}</small>`);
+  if (mapaEscolhido === 'Transito' && !liberado) mapaEscolhido = null;
   for (const botao of document.querySelectorAll('[data-mapa]')) {
     botao.setAttribute('aria-pressed', (botao.dataset.mapa || null) === mapaEscolhido);
   }
@@ -273,9 +312,14 @@ function desenharCobertura() {
       raio: doAberto ? aberto.raio : ferramenta === tipo ? servico.raio : 0,
       centro: doAberto ? { x: aberto.coluna + 1, y: aberto.linha + 1 } : null,
     };
+  } else if (mapaEscolhido === 'Transito') {
+    const { faixas } = pedir({ op: 'transito' });
+    camada = { tipo: 'Transito', faixas, descobertos: [], origens: trecho?.origens ?? [] };
   }
   mapa.sobrepor(camada);
   $('legenda').hidden = !camada?.faixas;
+  const legenda = LEGENDAS[camada?.tipo === 'Transito' ? 'transito' : 'socorro'];
+  document.querySelectorAll('#legenda span').forEach((item, n) => (item.textContent = legenda[n]));
 }
 
 function abrirPredio({ linha, coluna }) {
@@ -297,13 +341,18 @@ function abrirMenu(aberto) {
 
 function desenharPainel() {
   let conteudo = null;
+  trecho = null;
   if (painel?.tipo === 'celula') {
     const { linha, coluna } = painel;
     comparacao = celula(linha, coluna) === 'Predio' ? pedir({ op: 'comparar', linha, coluna }) : null;
     const lojaAlta = celula(linha, coluna) === 'Comercio' && padraoDe(linha, coluna) === 1;
     const ocupado = GRUPOS.zonas.includes(celula(linha, coluna)) && grade[(linha * LADO + coluna) * CAMPOS + 1] > 0;
     const lote = ocupado ? pedir({ op: 'lote', linha, coluna }).lote : undefined;
-    conteudo = painelDaCelula(e, grade, painel, comparacao, lojaAlta ? vizinhosDe(linha, coluna) : undefined, lote);
+    if (['Rua', 'Ponte'].includes(celula(linha, coluna)) && e.transito.liberado) {
+      trecho = pedir({ op: 'trecho', linha, coluna }).trecho;
+    }
+    const vizinhos = lojaAlta ? vizinhosDe(linha, coluna) : undefined;
+    conteudo = painelDaCelula(e, grade, painel, comparacao, vizinhos, lote, trecho, mapaEscolhido === 'Transito');
   } else if (painel?.tipo === 'satisfacao') conteudo = painelDaSatisfacao(e);
   else if (painel?.tipo === 'financas') conteudo = painelDeFinancas(e);
   else if (painel?.tipo === 'metas') conteudo = painelDeMetas(e);
@@ -321,7 +370,7 @@ function desenharPainel() {
   $('painel-titulo').textContent = conteudo[0];
   // Reescrever o painel leva o foco junto: volta ao botão de mesmo nome.
   const focado = $('painel-corpo').contains(document.activeElement) && document.activeElement.ariaLabel;
-  if (!dedoNoPainel) escrever($('painel-corpo'), conteudo[1]);
+  if (dedoNoPainel === null) escrever($('painel-corpo'), conteudo[1]);
   if (focado) $('painel-corpo').querySelector(`[aria-label="${focado}"]`)?.focus({ preventScroll: true });
 }
 
@@ -337,6 +386,8 @@ function escolher(nova) {
   previa = null;
   painel = null;
   desenharTela();
+  // A captação só entra encostada no rio: sem ele à vista, a pessoa não saberia para onde ir.
+  if (nova === 'Captacao') mapa.mostrarRio();
 }
 
 function abrirGrupo(nome) {
@@ -515,10 +566,14 @@ function dialogo(titulo, texto, botoes) {
 
 // ---- Eventos ----
 
-$('painel').addEventListener('pointerdown', () => (dedoNoPainel = true));
+$('painel').addEventListener('pointerdown', (evento) => (dedoNoPainel = evento.pointerId));
+// Só o dedo que tocou o painel o libera: o fim de outro toque pode chegar com ele ainda apertado.
+const soltarPainel = ({ pointerId }) => {
+  if (pointerId === dedoNoPainel) dedoNoPainel = null;
+};
 for (const fim of ['pointerup', 'pointercancel']) {
   // O clique, se houver, vem antes deste adiamento e já libera o painel.
-  addEventListener(fim, () => setTimeout(() => (dedoNoPainel = false)));
+  addEventListener(fim, (evento) => setTimeout(() => soltarPainel(evento)));
 }
 
 document.addEventListener('pointerdown', (evento) => {
@@ -539,7 +594,7 @@ $('arquivo').onchange = () => {
 };
 
 document.addEventListener('click', (evento) => {
-  dedoNoPainel = false;
+  soltarPainel(evento);
   const botao = evento.target.closest('button');
   if (!botao || !aberta) return;
   const { ferramenta: f, grupo: g, velocidade: v, acao } = botao.dataset;

@@ -1,6 +1,8 @@
 // Desenho do mapa e gestos. Não sabe nada das regras: devolve células e áreas tocadas.
-import { meses } from './textos.js?v=21d6eda';
-import { formas } from './formas.js?v=21d6eda';
+import { CURTOS, meses } from './textos.js?v=3faf1a5';
+import { ICONES } from './icones.js?v=3faf1a5';
+import { criarCarros } from './carros.js?v=3faf1a5';
+import { formas } from './formas.js?v=3faf1a5';
 
 export const LADO = 96;
 /** Bytes por célula da grade: tipo, ocupação, ligada, padrão e nível. */
@@ -8,18 +10,21 @@ export const CAMPOS = 5;
 export const TIPOS = ['Livre', 'Agua', 'Rua', 'Moradia', 'Comercio', 'Industria', 'Predio', 'Ponte'];
 const CORES = ['#efe6cf', '#1f4e79', '#4a4a4a', '#7cc47a', '#9fd0f0', '#f2d24b'];
 const LETRAS = { 3: 'M', 4: 'C', 5: 'I' };
+// Ícone e cor de cada construção: o tipo do serviço ou, se não for o padrão, o modelo.
 const PREDIOS = {
-  Prefeitura: ['Pr', '#6d2f7e'],
-  Energia: ['En', '#a8380a'],
-  Agua: ['Ag', '#0b6170'],
-  Lixo: ['Lx', '#5b4a2f'],
-  Saude: ['Sa', '#a3123a'],
-  Educacao: ['Ed', '#31409a'],
-  Policia: ['Po', '#1c2f52'],
-  Bombeiros: ['Bo', '#8c1c13'],
-  Captacao: ['Ca', '#00695c'],
-  Reservatorio: ['Re', '#0277bd'],
+  Prefeitura: ['building-community', '#6d2f7e'],
+  Energia: ['bolt', '#a8380a'],
+  Agua: ['droplet', '#0b6170'],
+  Lixo: ['recycle', '#5b4a2f'],
+  Saude: ['hospital', '#a3123a'],
+  Educacao: ['school', '#31409a'],
+  Policia: ['badge', '#1c2f52'],
+  Bombeiros: ['firetruck', '#8c1c13'],
+  Captacao: ['wave-sine', '#00695c'],
+  Reservatorio: ['bucket-droplet', '#0277bd'],
 };
+const NO_MAPA = { ...CURTOS, Prefeitura: 'Prefeitura', Captacao: 'Captação', Reservatorio: 'Reservatório' };
+const TRACOS = Object.fromEntries(Object.entries(ICONES).map(([nome, d]) => [nome, new Path2D(d)]));
 // Margem descoberta pelo rio baixo, leito seco e o fio que sobra nele.
 const MARGEM = '#cdb98b';
 const LEITO = '#8a5a33';
@@ -53,6 +58,9 @@ export function criarMapa(canvas, animados, opcoes) {
   let transito = { hora: 0, lista: [], de: 0, inicio: 0, duracao: 0 };
   let quadro = 0;
   let quadros = 0;
+  const carros = criarCarros(LADO);
+  // Quem pede menos movimento não vê carros.
+  const semMovimento = matchMedia('(prefers-reduced-motion: reduce)');
   // Centro da vista em células (x = coluna, y = linha) e pixels CSS por célula.
   const vista = { x: 49, y: 50, z: 32 };
   const dedos = new Map();
@@ -61,7 +69,7 @@ export function criarMapa(canvas, animados, opcoes) {
   let construcoes = [];
   let cobertas = new Uint8Array();
   let marca = null;
-  let camada = null; // { tipo, descobertos, raio, centro, faixas }
+  let camada = null; // { tipo, descobertos, raio, centro, faixas, origens }
   let rascunho = null;
   let gesto = null;
   let pedido = false;
@@ -220,6 +228,8 @@ export function criarMapa(canvas, animados, opcoes) {
     fonte(z * 0.5);
     const descobertos = new Set(camada?.descobertos);
     const faixas = camada?.faixas && new Map(camada.faixas);
+    // Lotes de onde sai metade das viagens do trecho tocado.
+    const origens = new Set(camada?.origens);
     // Construções (ou lotes sozinhos, sem forma) desenhadas com 1, 2 e 3 pontos.
     const comPontos = [0, 0, 0];
     // De perto e sem mapa de cobertura, os lotes viram construções.
@@ -251,8 +261,9 @@ export function criarMapa(canvas, animados, opcoes) {
         // Com ruas pintadas, os lotes esmaecem para as faixas aparecerem.
         const coberto = camada && !faixas && TIPOS[tipo] === 'Moradia' && ocupacao > 0;
         const falta = (coberto || faixas) && descobertos.has(l * LADO + c);
+        const origem = origens.has(l * LADO + c);
         if (faixas) {
-          ctx.fillStyle = falta ? '#d50000' : 'rgba(255,255,255,.65)';
+          ctx.fillStyle = falta ? '#d50000' : origem ? '#1565c0' : 'rgba(255,255,255,.65)';
           ctx.fillRect(x, y, z - fresta, z - fresta);
         } else if (coberto) {
           ctx.fillStyle = falta ? '#d50000' : '#fff';
@@ -287,8 +298,8 @@ export function criarMapa(canvas, animados, opcoes) {
           fonte(z * 0.8);
           ctx.fillText('!', x + z / 2, y + z / 2);
           fonte(z * 0.5);
-        } else if (comLetras) {
-          ctx.fillStyle = '#111';
+        } else if (comLetras && !ocupacao) {
+          ctx.fillStyle = origem ? '#fff' : '#111';
           ctx.fillText(LETRAS[tipo], x + z / 2, y + z / 2);
         }
       }
@@ -301,7 +312,7 @@ export function criarMapa(canvas, animados, opcoes) {
       for (const b of construcoes) {
         const [x, y] = [ox + b.coluna * z, oy + b.linha * z];
         if (x >= w || y >= h || x + b.largura * z <= 0 || y + b.altura * z <= 0) continue;
-        const imagem = carimbo(b, z, fresta, comLetras, escala);
+        const imagem = carimbo(b, z, fresta, escala);
         // No pixel inteiro, para a cópia não borrar.
         const [px, py] = [Math.round(x * escala) / escala, Math.round(y * escala) / escala];
         ctx.drawImage(imagem, px, py, imagem.width / escala, imagem.height / escala);
@@ -310,13 +321,15 @@ export function criarMapa(canvas, animados, opcoes) {
       }
     }
 
+    let icones = 0;
     for (const p of dados.predios) {
-      const [sigla, cor] = PREDIOS[p.modelo === 'Padrao' ? p.tipo : p.modelo];
+      const chave = p.modelo === 'Padrao' ? p.tipo : p.modelo;
+      // Um prédio ainda sem ícone aparece só com o quadrado e o nome.
+      const [nome, cor] = PREDIOS[chave] ?? [null, '#555'];
       const [x, y] = [ox + p.coluna * z, oy + p.linha * z];
       ctx.fillStyle = cor;
       ctx.fillRect(x + fresta, y + fresta, 2 * z - 2 * fresta, 2 * z - 2 * fresta);
       if (p.obra) listras(x + fresta, y + fresta, 2 * z - 2 * fresta);
-      ctx.fillStyle = '#fff';
       if (p.obra && z >= 8) {
         // Os meses que faltam, sobre uma tarja para ler por cima das listras.
         const texto = comLetras ? meses(p.obra.meses) : String(p.obra.meses);
@@ -327,15 +340,25 @@ export function criarMapa(canvas, animados, opcoes) {
         ctx.fillText(texto, x + z, y + 1.5 * z);
         fonte(z * 0.5);
       }
-      if (!comLetras) continue;
-      if (p.obra) {
-        // Contorno escuro para a sigla não sumir nas listras.
-        ctx.strokeStyle = '#111';
-        ctx.lineWidth = 4;
-        ctx.strokeText(sigla + p.nivel, x + z, y + 0.55 * z);
+      if (z < 8) continue;
+      // De perto, o nome e o nível vão embaixo do ícone; na obra, o ícone fica na metade de cima.
+      const comNome = z >= 28 && !p.obra;
+      const lado = z * (p.obra ? 0.85 : comNome ? 1.05 : 1.4);
+      const meio = y + z * (p.obra ? 0.52 : comNome ? 0.74 : 1);
+      if (nome) {
+        icone(nome, x + z, meio, lado, p.obra);
+        icones++;
       }
-      ctx.fillText(sigla + p.nivel, x + z, y + (p.obra ? 0.55 : 1) * z);
+      if (comNome || (comLetras && !p.obra)) {
+        const texto = comNome ? `${NO_MAPA[chave] ?? chave} ${p.nivel}` : p.nivel;
+        fonte(Math.max(9, z * 0.3));
+        ctx.fillStyle = '#fff';
+        if (comNome) ctx.fillText(texto, x + z, y + 1.62 * z, 2 * z - 6);
+        else ctx.fillText(texto, x + 1.78 * z, y + 1.74 * z);
+        fonte(z * 0.5);
+      }
     }
+    canvas.dataset.icones = icones || '';
 
     const destaque = rascunho ? { area: rascunho, ruim: false } : marca;
     if (destaque) {
@@ -369,6 +392,7 @@ export function criarMapa(canvas, animados, opcoes) {
     // O que está desenhado, para o teste de tela.
     canvas.dataset.circulo = centro ? camada.raio : '';
     canvas.dataset.descobertos = camada ? descobertos.size : '';
+    canvas.dataset.origens = camada?.origens ? origens.size : '';
     // A menor vazão do rio, por mil, e quantas linhas estão secas.
     canvas.dataset.vazao = Math.min(...dados.vazao);
     canvas.dataset.secos = dados.vazao.filter((v) => v < dados.seco).length;
@@ -430,6 +454,21 @@ export function criarMapa(canvas, animados, opcoes) {
     }
   }
 
+  /** Ícone branco de 24 × 24 centrado em (x, y); com contorno escuro por cima das listras. */
+  function icone(nome, x, y, lado, contornado) {
+    ctx.save();
+    ctx.translate(x - lado / 2, y - lado / 2);
+    ctx.scale(lado / 24, lado / 24);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const [cor, largura] of contornado ? [['#111', 4.5], ['#fff', 2]] : [['#fff', 2]]) {
+      ctx.strokeStyle = cor;
+      ctx.lineWidth = largura;
+      ctx.stroke(TRACOS[nome]);
+    }
+    ctx.restore();
+  }
+
   const fonte = (tamanho) => (ctx.font = `700 ${Math.round(tamanho)}px system-ui, sans-serif`);
   const retangulo = (cor, x, y, largura, altura) => {
     ctx.fillStyle = cor;
@@ -451,7 +490,7 @@ export function criarMapa(canvas, animados, opcoes) {
   }
 
   /** O canvas da construção, guardado por tudo o que muda a aparência dela. */
-  function carimbo(b, z, fresta, comLetra, escala) {
+  function carimbo(b, z, fresta, escala) {
     const zoom = `${z} ${escala}`;
     if (zoom !== zoomDosCarimbos) {
       carimbos.clear();
@@ -472,14 +511,14 @@ export function criarMapa(canvas, animados, opcoes) {
     ctx.setTransform(escala, 0, 0, escala, 0, 0);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    construcao(b, cheia, z, fresta, comLetra);
+    construcao(b, cheia, z, fresta);
     ctx = tela;
     carimbos.set(chave, imagem);
     return imagem;
   }
 
-  /** Terreno na cor da zona, o telhado com margem, a ocupação, a letra e os pontos. */
-  function construcao(b, cheia, z, fresta, comLetra) {
+  /** Terreno na cor da zona, o telhado com margem, a ocupação e os pontos. */
+  function construcao(b, cheia, z, fresta) {
     const [x, y] = [0, 0];
     const terreno = [b.largura * z - fresta, b.altura * z - fresta];
     retangulo(CORES[b.tipo], x, y, ...terreno);
@@ -490,19 +529,6 @@ export function criarMapa(canvas, animados, opcoes) {
     else if (b.padrao === 1) predioAlto(b, tx, ty, tl, ta, z);
     else casa(b, tx, ty, tl, ta, z);
     retangulo(`rgba(0,0,0,${0.28 * cheia})`, tx, ty, tl, ta);
-    if (comLetra) {
-      // Menor que no lote vazio, para o telhado aparecer em volta, e abaixo dos pontos.
-      // O halo claro faz ler sobre qualquer telhado.
-      const [letraX, letraY] = [tx + tl / 2, ty + ta * 0.64];
-      fonte(z * 0.4);
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 3;
-      ctx.lineJoin = 'round';
-      ctx.strokeText(LETRAS[b.tipo], letraX, letraY);
-      ctx.fillStyle = '#111';
-      ctx.fillText(LETRAS[b.tipo], letraX, letraY);
-      fonte(z * 0.5);
-    }
     // De longe os pontos saem menores, para o telhado continuar reconhecível.
     pontos(b.nivel, tx + tl / 2, ty, z < 20 ? 0 : z);
   }
@@ -675,6 +701,12 @@ export function criarMapa(canvas, animados, opcoes) {
     };
     const lado = Math.max(6, z / 2);
     const acesa = Math.floor(agora / PISCADA) % 2 === 0;
+    // Carros só de perto, e fora dos mapas dos serviços; ficam por baixo dos veículos de socorro.
+    const comCarros = z >= 8 && !semMovimento.matches && (!camada || camada.tipo === 'Transito');
+    const velocidade = transito.duracao ? 1000 / transito.duracao : 0;
+    const andando = comCarros ? carros.desenhar(por_cima, { agora, velocidade, ox, oy, z, w, h }) : [];
+    animados.dataset.carros = andando.length;
+    animados.dataset.carro = andando[0] ?? '';
     const veiculos = [];
     const fases = [];
     let vivos = false;
@@ -728,7 +760,7 @@ export function criarMapa(canvas, animados, opcoes) {
     animados.dataset.veiculos = veiculos.join(' ');
     animados.dataset.fases = fases.join(' ');
     animados.dataset.quadros = ++quadros;
-    if (vivos && transito.duracao && f < 1) quadro = requestAnimationFrame(pintarTransito);
+    if ((vivos && f < 1 && velocidade) || (comCarros && carros.quantos() && velocidade)) quadro = requestAnimationFrame(pintarTransito);
   }
 
   function listras(x, y, lado) {
@@ -782,6 +814,8 @@ export function criarMapa(canvas, animados, opcoes) {
       camada = nova;
       redesenhar();
     },
+    /** Os trechos com viagens e quantos carros andam neles; `animar` desenha. */
+    carros: carros.definir,
     /** Viagens do dia que começa em `hora`; o dia passa em `duracao` ms, ou está parado (0). */
     animar(hora, lista, duracao) {
       const agora = performance.now();
@@ -798,6 +832,22 @@ export function criarMapa(canvas, animados, opcoes) {
       Object.assign(vista, { x, y });
       canvas.dataset.centro = `${x},${y}`;
       enquadrar();
+    },
+    /** Se não há rio à vista, leva a câmera à margem mais perto do centro. */
+    mostrarRio() {
+      const [meiaL, meiaA] = [canvas.clientWidth / 2 / vista.z, canvas.clientHeight / 2 / vista.z];
+      let perto = null;
+      for (let l = 0; l < LADO; l++) {
+        for (let c = 0; c < LADO; c++) {
+          if (tipoEm(l, c) !== 'Agua') continue;
+          const [dx, dy] = [c + 0.5 - vista.x, l + 0.5 - vista.y];
+          // À vista com folga para o prédio 2 × 2 caber ao lado.
+          if (Math.abs(dx) < meiaL - 2 && Math.abs(dy) < meiaA - 2) return;
+          const d = Math.hypot(dx, dy);
+          if (!perto || d < perto.d) perto = { d, x: c + 0.5, y: l + 0.5 };
+        }
+      }
+      if (perto) this.centrarEm(perto.x, perto.y);
     },
     centralizar() {
       Object.assign(vista, { x: 49, y: 50, z: 32 });

@@ -1,7 +1,7 @@
 // Conteúdo dos painéis: cada função devolve [título, html].
-import { CAMPOS, LADO, TIPOS } from './mapa.js?v=21d6eda';
-import { painelDoRio, textoDoModelo } from './rio.js?v=21d6eda';
-import { NOMES, CURTOS, DO_SOCORRO, RAMOS, VEICULOS, VERBAS, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo } from './textos.js?v=21d6eda';
+import { CAMPOS, LADO, TIPOS } from './mapa.js?v=3faf1a5';
+import { painelDoRio, textoDoModelo } from './rio.js?v=3faf1a5';
+import { NOMES, CURTOS, DO_SOCORRO, RAMOS, VEICULOS, VERBAS, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo } from './textos.js?v=3faf1a5';
 
 const linhas = (itens) =>
   `<dl>${itens.map(([nome, valor]) => `<div><dt>${nome}</dt><dd>${valor}</dd></div>`).join('')}</dl>`;
@@ -124,9 +124,18 @@ function painelDoPredio(e, p, comparacao) {
 
 /** O que mais segura o lote e o botão que leva a agir. */
 function oQueSegura(e, { cidade, pior }) {
+  // Sem um serviço deste lote pior que a cidade, a causa é da cidade inteira: dizer qual.
+  const doLote = pior && pior.valor < cidade;
+  const semRede = e.satisfacao.servicos.find((s) => (s.tipo === 'Energia' || s.tipo === 'Agua') && s.valor < 1000);
+  if (!doLote && !semRede && e.elo) return eloMaisFraco(e);
   let texto = 'O que segura é a cidade: veja a satisfação';
   let botao = 'data-acao="satisfacao">Ver satisfação';
-  if (pior && pior.valor < cidade) {
+  if (!doLote && semRede) {
+    const { tipo } = semRede;
+    texto = `Falta ${tipo === 'Agua' ? 'água' : 'energia'} na cidade`;
+    botao = `data-ferramenta="${tipo}">Construir ${NOMES[tipo].toLowerCase()}`;
+  }
+  if (doLote) {
     const { tipo, valor } = pior;
     const nome = CURTOS[tipo].toLowerCase();
     if (e.servicos.find((s) => s.tipo === tipo).socorro) {
@@ -155,13 +164,33 @@ function nivelDoLote(e, lote) {
   return `${html}<p>${faltam > 0 ? `Pode subir em ${meses(faltam)}, se continuar assim.` : 'Pronto: sobe em um dos próximos meses.'}</p>`;
 }
 
-/** `vizinhos` só vem para a loja de alta densidade; `lote`, para o lote ocupado. */
-export function painelDaCelula(e, grade, alvo, comparacao, vizinhos, lote) {
+/** Manutenção e, com o trânsito liberado, as viagens que passam na rua ou no cruzamento. */
+function painelDaRua(nome, manutencao, trecho, noMapaTransito) {
+  let html = `<p>Manutenção: ${dinheiro(manutencao)} por mês.</p>`;
+  if (!trecho) return [nome, html];
+  const { cruzamento, viagens, uso, atraso, origens } = trecho;
+  // No cruzamento o atraso vem em milésimos de quadradinho; no trecho, por mil do tempo livre.
+  let demora = 'nenhum';
+  if (cruzamento && atraso >= 50) demora = `${decimal.format(atraso / 1000)} quadradinhos a mais`;
+  else if (!cruzamento && atraso >= 10) demora = `${porCento(atraso)} a mais`;
+  html += linhas([
+    ['Viagens por mês', inteiro.format(viagens)],
+    ['Uso', `${porCento(uso)} da capacidade`],
+    ['Atraso', demora],
+  ]);
+  if (origens.length) {
+    html += `<p>${noMapaTransito ? 'Metade das viagens sai dos lotes em azul.' : 'O mapa Trânsito mostra de onde vêm as viagens.'}</p>`;
+  }
+  return [cruzamento ? 'Cruzamento' : nome, html];
+}
+
+/** `vizinhos` só vem para a loja de alta densidade; `lote`, para o lote ocupado; `trecho`, para a rua. */
+export function painelDaCelula(e, grade, alvo, comparacao, vizinhos, lote, trecho, noMapaTransito) {
   const i = (alvo.linha * LADO + alvo.coluna) * CAMPOS;
   const tipo = TIPOS[grade[i]];
   if (tipo === 'Predio') return painelDoPredio(e, predioEm(e, alvo), comparacao);
-  if (tipo === 'Rua') return ['Rua', `<p>Manutenção: ${dinheiro(e.rua_manutencao)} por mês.</p>`];
-  if (tipo === 'Ponte') return ['Ponte', `<p>Manutenção: ${dinheiro(e.ponte_manutencao)} por mês.</p>`];
+  if (tipo === 'Rua') return painelDaRua('Rua', e.rua_manutencao, trecho, noMapaTransito);
+  if (tipo === 'Ponte') return painelDaRua('Ponte', e.ponte_manutencao, trecho, noMapaTransito);
   if (tipo === 'Agua') return painelDoRio(e, alvo.linha);
   if (tipo === 'Livre') return null;
   const [, ocupacao, ligada, padrao] = grade.subarray(i);
@@ -279,6 +308,16 @@ function mercadoExterno({ mercado }) {
   return `<h3>Mercado externo</h3>${linhas([['Procura de fora', `${porCento(procura)} do normal`]])}<p>${frase}</p>`;
 }
 
+/** Só informação: as idades ainda não mudam nada no jogo. */
+function idades(e) {
+  const { faixas, mortes } = e.idades;
+  const nomes = ['Crianças', 'Jovens', 'Adultos', 'Idosos'];
+  return `<h3>Idades</h3>${linhas([
+    ...nomes.map((nome, i) => [nome, inteiro.format(faixas[i])]),
+    ['Mortes no último mês', inteiro.format(mortes)],
+  ])}`;
+}
+
 /** O elo mais fraco no alto e a conta que o núcleo faz; tocar num fator abre o que o melhora. */
 export function painelDaSatisfacao(e) {
   const { servicos, emprego, media, imposto, compras, rio, total, neutra } = e.satisfacao;
@@ -307,6 +346,7 @@ export function painelDaSatisfacao(e) {
     ['Mercadoria feita aqui', porCento(abastecimento)],
   ]);
   html += mercadoExterno(e);
+  html += idades(e);
   return ['Por que a cidade está assim?', html];
 }
 

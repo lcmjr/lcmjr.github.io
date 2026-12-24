@@ -1,5 +1,5 @@
 // Metas: as frases, o progresso, o painel e o que acabou de ser cumprido.
-import { NOMES, CURTOS, inteiro, dinheiro, moradores, porCento, meses } from './textos.js?v=21d6eda';
+import { NOMES, CURTOS, inteiro, dinheiro, moradores, porCento, meses } from './textos.js?v=3faf1a5';
 
 const tipoDoAlvo = (alvo) => Object.entries(alvo)[0];
 

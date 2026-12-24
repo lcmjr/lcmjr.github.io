@@ -1,7 +1,7 @@
 // O aviso do topo do mapa: um por vez, do mais urgente ao menos.
-import { CAMPOS, TIPOS } from './mapa.js?v=21d6eda';
-import { NOMES, CURTOS, inteiro, dinheiro, meses, fraseDoElo } from './textos.js?v=21d6eda';
-import { fraseDaMeta } from './metas.js?v=21d6eda';
+import { CAMPOS, TIPOS } from './mapa.js?v=3faf1a5';
+import { NOMES, CURTOS, inteiro, dinheiro, meses, fraseDoElo } from './textos.js?v=3faf1a5';
+import { fraseDaMeta } from './metas.js?v=3faf1a5';
 
 // Por causa de perda, na ordem de `chamados`: longe, sem veículo, sem leito.
 const SOCORRO = {
@@ -9,6 +9,16 @@ const SOCORRO = {
   Policia: ['Ocorrências longe demais da delegacia', 'Faltam viaturas'],
   Bombeiros: ['Incêndios longe demais dos bombeiros', 'Faltam caminhões de bombeiros'],
 };
+
+// Os oito rumos, a partir do leste e no sentido do relógio.
+const RUMOS = ['a leste', 'a sudeste', 'ao sul', 'a sudoeste', 'a oeste', 'a noroeste', 'ao norte', 'a nordeste'];
+
+/** Onde a célula fica, vista do centro da prefeitura (coluna 49, linha 50). */
+function rumo({ linha, coluna }) {
+  const [x, y] = [coluna + 0.5 - 49, linha + 0.5 - 50];
+  if (Math.hypot(x, y) <= 3) return 'junto da prefeitura';
+  return `${RUMOS[(Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8]} da prefeitura`;
+}
 
 // O que a cidade "pede" quando o serviço chega.
 const PEDE = (tipo) => (tipo === 'Lixo' ? 'coleta de lixo' : CURTOS[tipo].toLowerCase());
@@ -92,6 +102,11 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cu
   const cheio = semRaio.find((s) => e.consumo <= s.capacidade && e.consumo * 10 > s.capacidade * 9);
   if (cheio) return [`Uso de ${nome[cheio.tipo]} acima de 90%`, usar(cheio.tipo)];
   if (elo) return elo;
+  const lento = e.transito.aviso;
+  if (lento) {
+    const texto = `O cruzamento ${rumo(lento)} atrasa ${inteiro.format(lento.viagens)} viagens`;
+    return [texto, () => acoes.cruzamento(lento), true];
+  }
   if (e.alta.liberada && e.demanda_moradia[1] > 0) {
     return ['Faltam apartamentos: parte de quem quer um não vem', usar('MoradiaAlta'), true];
   }
