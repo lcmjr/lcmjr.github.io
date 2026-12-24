@@ -8,7 +8,9 @@ export const NOMES = {
   Industria: 'Indústria',
   Demolir: 'Demolir',
   Energia: 'Usina de energia',
-  Agua: 'Estação de água',
+  Agua: 'Poço de água',
+  Captacao: 'Captação no rio',
+  Reservatorio: 'Reservatório',
   Prefeitura: 'Prefeitura',
   Lixo: 'Coleta de lixo',
   Saude: 'Posto de saúde',
@@ -40,8 +42,10 @@ export const VEICULOS = {
   Policia: ['viatura', 'viaturas'],
   Bombeiros: ['caminhão', 'caminhões'],
 };
+/** Os três jeitos de fazer água; `Agua` é o poço. */
+export const AGUAS = ['Agua', 'Captacao', 'Reservatorio'];
 export const VERBAS = ['Econômica', 'Normal', 'Reforçada'];
-export const GRUPOS = { zonas: ['Moradia', 'MoradiaAlta', 'Comercio', 'ComercioAlta', 'Industria'], predios: Object.keys(CURTOS) };
+export const GRUPOS = { zonas: ['Moradia', 'MoradiaAlta', 'Comercio', 'ComercioAlta', 'Industria'], predios: [...Object.keys(CURTOS), ...AGUAS.slice(1)] };
 
 export const inteiro = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 export const decimal = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });

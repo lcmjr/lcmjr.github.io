@@ -1,5 +1,5 @@
 // Desenho do mapa e gestos. Não sabe nada das regras: devolve células e áreas tocadas.
-import { meses } from './textos.js?v=a363bfa';
+import { meses } from './textos.js?v=9e9787f';
 
 export const LADO = 96;
 /** Bytes por célula da grade: tipo, ocupação, ligada, padrão e nível. */
@@ -16,7 +16,13 @@ const PREDIOS = {
   Educacao: ['Ed', '#31409a'],
   Policia: ['Po', '#1c2f52'],
   Bombeiros: ['Bo', '#8c1c13'],
+  Captacao: ['Ca', '#00695c'],
+  Reservatorio: ['Re', '#0277bd'],
 };
+// Margem descoberta pelo rio baixo, leito seco e o fio que sobra nele.
+const MARGEM = '#cdb98b';
+const LEITO = '#8a5a33';
+const FIO = '#8fd0f0';
 // Na ordem das faixas do núcleo: até metade do prazo, no prazo, tarde demais.
 const FAIXAS = ['#2e9e4f', '#ffd21f', '#c62828'];
 const ZOOM_MAXIMO = 48;
@@ -44,7 +50,7 @@ export function criarMapa(canvas, animados, opcoes) {
   // Centro da vista em células (x = coluna, y = linha) e pixels CSS por célula.
   const vista = { x: 49, y: 50, z: 32 };
   const dedos = new Map();
-  let dados = { grade: new Uint8Array(), predios: [], porLote: {} };
+  let dados = { grade: new Uint8Array(), predios: [], porLote: {}, vazao: [], seco: 0 };
   let marca = null;
   let camada = null; // { tipo, descobertos, raio, centro, faixas }
   let rascunho = null;
@@ -220,6 +226,8 @@ export function criarMapa(canvas, animados, opcoes) {
         const borda = TIPOS[tipo] === 'Agua' || rua ? 0 : fresta;
         const faixa = rua ? faixas?.get(l * LADO + c) : undefined;
         ctx.fillStyle = FAIXAS[faixa] ?? CORES[rua ? TIPOS.indexOf('Rua') : tipo];
+        // Rio baixo: o fundo é a margem ou o leito, e a água vem por cima, mais estreita.
+        if (TIPOS[tipo] === 'Agua' && dados.vazao[l] < 1000) ctx.fillStyle = dados.vazao[l] < dados.seco ? LEITO : MARGEM;
         ctx.fillRect(x, y, z - borda + 0.5 * !borda, z - borda + 0.5 * !borda);
         if (faixa && z >= 8) marcarFaixa(faixa, x, y, z);
         if (TIPOS[tipo] === 'Ponte') guardaCorpo(l, c, x, y, z);
@@ -275,8 +283,10 @@ export function criarMapa(canvas, animados, opcoes) {
       }
     }
 
+    for (let l = de(oy); l < ate(oy, h); l++) if (dados.vazao[l] < 1000) rioBaixo(l, ox, oy, z);
+
     for (const p of dados.predios) {
-      const [sigla, cor] = PREDIOS[p.tipo];
+      const [sigla, cor] = PREDIOS[p.modelo === 'Padrao' ? p.tipo : p.modelo];
       const [x, y] = [ox + p.coluna * z, oy + p.linha * z];
       ctx.fillStyle = cor;
       ctx.fillRect(x + fresta, y + fresta, 2 * z - 2 * fresta, 2 * z - 2 * fresta);
@@ -334,10 +344,64 @@ export function criarMapa(canvas, animados, opcoes) {
     // O que está desenhado, para o teste de tela.
     canvas.dataset.circulo = centro ? camada.raio : '';
     canvas.dataset.descobertos = camada ? descobertos.size : '';
+    // A menor vazão do rio, por mil, e quantas linhas estão secas.
+    canvas.dataset.vazao = Math.min(...dados.vazao);
+    canvas.dataset.secos = dados.vazao.filter((v) => v < dados.seco).length;
     canvas.dataset.pontos = comPontos.some(Boolean) ? comPontos : '';
     // Quantas ruas de cada faixa.
     canvas.dataset.faixas = faixas ? FAIXAS.map((_, n) => camada.faixas.filter((f) => f[1] === n).length) : '';
     pintarTransito();
+  }
+
+  const tipoEm = (l, c) => TIPOS[dados.grade[(l * LADO + c) * CAMPOS]];
+  const eAguaOuPonte = (l, c) => ['Agua', 'Ponte'].includes(tipoEm(l, c));
+
+  /** Trechos de água seguidos na linha: [primeira coluna, depois da última]. */
+  function trechos(l) {
+    const achados = [];
+    for (let c = 0; c < LADO; c++) {
+      if (!eAguaOuPonte(l, c)) continue;
+      const de = c;
+      while (c + 1 < LADO && eAguaOuPonte(l, c + 1)) c++;
+      achados.push([de, c + 1]);
+    }
+    return achados;
+  }
+
+  /** Pinta de `x0` a `x1` (em células) só onde a linha `l` é água: ponte e terra ficam. */
+  function pintarNaAgua(l, x0, x1, ox, y, z, altura) {
+    for (let c = Math.max(0, Math.floor(x0)); c < Math.min(LADO, x1); c++) {
+      if (tipoEm(l, c) !== 'Agua') continue;
+      const [a, b] = [Math.max(c, x0), Math.min(c + 1, x1)];
+      ctx.fillRect(ox + a * z, y, (b - a) * z + 0.5, altura);
+    }
+  }
+
+  /** A água estreita e clara de uma linha com pouca vazão, afinada de fora para dentro. */
+  function rioBaixo(l, ox, oy, z) {
+    const seco = dados.vazao[l] < dados.seco;
+    const f = dados.vazao[l] / 1000;
+    // Do azul cheio (#1f4e79) a um mais claro (#5aa6d6).
+    const cor = [[31, 90], [78, 166], [121, 214]].map(([cheio, claro]) => Math.round(claro + (cheio - claro) * f));
+    ctx.fillStyle = seco ? FIO : `rgb(${cor})`;
+    const largura = ([de, ate]) => (seco ? Math.max(3 / z, 0.22) : Math.max(0.4, f * (ate - de)));
+    const y = oy + l * z;
+    for (const trecho of trechos(l)) {
+      const [meio, meia] = [(trecho[0] + trecho[1]) / 2, largura(trecho) / 2];
+      pintarNaAgua(l, meio - meia, meio + meia, ox, y, z, z + 0.5);
+      // Liga ao trecho vizinho quando o rio faz curva, meia emenda em cada linha.
+      for (const vizinha of [l - 1, l + 1]) {
+        if (vizinha < 0 || vizinha >= LADO) continue;
+        for (const outro of trechos(vizinha)) {
+          if (outro[0] > trecho[1] || outro[1] < trecho[0]) continue;
+          const alvo = (outro[0] + outro[1]) / 2;
+          if (alvo === meio) continue;
+          const alto = Math.min(z / 2, meia * z);
+          const topo = vizinha < l ? y : y + z - alto;
+          pintarNaAgua(l, Math.min(meio, alvo) - meia, Math.max(meio, alvo) + meia, ox, topo, z, alto);
+        }
+      }
+    }
   }
 
   /** O nível do lote no alto dele: pontos escuros com aro branco, acima da letra. */
@@ -506,7 +570,8 @@ export function criarMapa(canvas, animados, opcoes) {
       const igual =
         novos.grade.length === dados.grade.length &&
         novos.grade.every((v, i) => v === dados.grade[i]) &&
-        JSON.stringify(novos.predios) === JSON.stringify(dados.predios);
+        JSON.stringify(novos.predios) === JSON.stringify(dados.predios) &&
+        String(novos.vazao) === String(dados.vazao);
       dados = novos;
       if (!igual) redesenhar();
     },

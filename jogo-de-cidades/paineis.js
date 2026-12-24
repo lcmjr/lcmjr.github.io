@@ -1,6 +1,7 @@
 // Conteúdo dos painéis: cada função devolve [título, html].
-import { CAMPOS, LADO, TIPOS } from './mapa.js?v=a363bfa';
-import { NOMES, CURTOS, DO_SOCORRO, RAMOS, VEICULOS, VERBAS, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo } from './textos.js?v=a363bfa';
+import { CAMPOS, LADO, TIPOS } from './mapa.js?v=9e9787f';
+import { painelDoRio, textoDoModelo } from './rio.js?v=9e9787f';
+import { NOMES, CURTOS, DO_SOCORRO, RAMOS, VEICULOS, VERBAS, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo } from './textos.js?v=9e9787f';
 
 const linhas = (itens) =>
   `<dl>${itens.map(([nome, valor]) => `<div><dt>${nome}</dt><dd>${valor}</dd></div>`).join('')}</dl>`;
@@ -57,14 +58,21 @@ function socorro(p, servico) {
 function painelDoPredio(e, p, comparacao) {
   const servico = e.servicos.find((s) => s.tipo === p.tipo);
   let html = '';
-  if (servico?.socorro) {
+  const modelo = p.modelo !== 'Padrao';
+  if (modelo) {
+    html += textoDoModelo(e, p);
+  } else if (servico?.socorro) {
     html += socorro(p, servico);
   } else if (servico?.raio) {
     html += `<p>${inteiro.format(servico.atendidos)} de ${moradores(e.populacao)} da cidade atendidos.</p>`;
   } else if (servico) {
-    html += `<p>${inteiro.format(servico.atendidos)} de ${inteiro.format(servico.capacidade)} unidades usadas: moradores e empregos consomem.</p>`;
-    if (e.consumo > servico.capacidade) {
-      html += `<p class="negativo">Faltam ${inteiro.format(e.consumo - servico.capacidade)} unidades.</p>`;
+    const usadas = Math.min(servico.atendidos, servico.capacidade);
+    html += `<p>${inteiro.format(usadas)} de ${inteiro.format(servico.capacidade)} unidades usadas: moradores e empregos consomem.</p>`;
+    if (servico.atendidos > usadas) {
+      html += `<p>O reservatório cobre mais ${inteiro.format(servico.atendidos - usadas)}.</p>`;
+    }
+    if (servico.atendidos < e.consumo) {
+      html += `<p class="negativo">Faltam ${inteiro.format(e.consumo - servico.atendidos)} unidades.</p>`;
     }
   }
   if (p.obra) {
@@ -111,7 +119,7 @@ function painelDoPredio(e, p, comparacao) {
     html += `<div class="acoes">${escolha}<div class="botoes">${botoes.join('')}</div>${motivos}</div>`;
   }
   const ramo = p.ramo ? ` (${RAMOS[p.tipo][p.ramo][0]})` : '';
-  return [`${NOMES[p.tipo]}, nível ${p.nivel}${ramo}`, html];
+  return [modelo ? NOMES[p.modelo] : `${NOMES[p.tipo]}, nível ${p.nivel}${ramo}`, html];
 }
 
 /** O que mais segura o lote e o botão que leva a agir. */
@@ -154,7 +162,7 @@ export function painelDaCelula(e, grade, alvo, comparacao, vizinhos, lote) {
   if (tipo === 'Predio') return painelDoPredio(e, predioEm(e, alvo), comparacao);
   if (tipo === 'Rua') return ['Rua', `<p>Manutenção: ${dinheiro(e.rua_manutencao)} por mês.</p>`];
   if (tipo === 'Ponte') return ['Ponte', `<p>Manutenção: ${dinheiro(e.ponte_manutencao)} por mês.</p>`];
-  if (tipo === 'Agua') return ['Água', '<p>Rio: não se demole. A ferramenta Rua abre uma ponte.</p>'];
+  if (tipo === 'Agua') return painelDoRio(e, alvo.linha);
   if (tipo === 'Livre') return null;
   const [, ocupacao, ligada, padrao] = grade.subarray(i);
   const casa = tipo === 'Moradia';
@@ -273,7 +281,7 @@ function mercadoExterno({ mercado }) {
 
 /** O elo mais fraco no alto e a conta que o núcleo faz; tocar num fator abre o que o melhora. */
 export function painelDaSatisfacao(e) {
-  const { servicos, emprego, media, imposto, compras, total, neutra } = e.satisfacao;
+  const { servicos, emprego, media, imposto, compras, rio, total, neutra } = e.satisfacao;
   const { fama, tendencia, desemprego, renda, salario, abastecimento } = e.pulso;
   const fator = (nome, valor, dados) =>
     `<button class="fator" ${dados}><span>${nome}</span><b${valor < neutra ? ' class="negativo"' : ''}>${porCento(valor)}</b></button>`;
@@ -286,6 +294,7 @@ export function painelDaSatisfacao(e) {
     ['Média', porCento(media)],
     ['Imposto da moradia', pontos(imposto)],
     ['Compras', pontos(compras)],
+    ...(rio ? [['Margem do rio seca', pontos(rio)]] : []),
     ['Satisfação', porCento(total)],
     ['Fama', `${porCento(fama)}, ${['caindo', 'estável', 'subindo'][tendencia + 1]}`],
   ]);

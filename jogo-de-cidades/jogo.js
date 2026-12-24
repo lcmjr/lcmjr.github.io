@@ -1,13 +1,14 @@
-import { carregarPonte } from './ponte.js?v=a363bfa';
-import { criarMapa, CAMPOS, LADO, TIPOS } from './mapa.js?v=a363bfa';
-import { comandosDe } from './comandos.js?v=a363bfa';
-import { avisoAtual, META } from './avisos.js?v=a363bfa';
-import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=a363bfa';
-import { NOMES, CURTOS, GRUPOS, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=a363bfa';
+import { carregarPonte } from './ponte.js?v=9e9787f';
+import { criarMapa, CAMPOS, LADO, TIPOS } from './mapa.js?v=9e9787f';
+import { comandosDe } from './comandos.js?v=9e9787f';
+import { avisoAtual } from './avisos.js?v=9e9787f';
+import { painelDeMetas, progresso, cumpridas, premioDe, fraseDaMeta, marcoDeMoradores } from './metas.js?v=9e9787f';
+import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=9e9787f';
+import { cartoesDeAgua, textoDaPrevia } from './rio.js?v=9e9787f';
+import { NOMES, CURTOS, GRUPOS, AGUAS, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=9e9787f';
 
 // O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';
-const CHAVE_META = 'jogo-de-cidades.meta';
 const ARQUIVO_MAXIMO = 1_000_000;
 
 const $ = (id) => document.getElementById(id);
@@ -35,6 +36,8 @@ let painel = null; // { tipo, linha, coluna }
 let comparacao; // `comparar` do prédio do painel aberto
 let mapaEscolhido = null; // serviço do seletor de mapas; null é o normal
 let falhaAoSalvar = false;
+let cumprida = null; // aviso da meta que acabou de ser cumprida
+let fimDaCumprida;
 // Reescrever o painel no meio de um toque trocaria o botão e perderia o clique.
 let dedoNoPainel = false;
 
@@ -92,7 +95,11 @@ function avaliarPrevia() {
     const { l0, c0, l1, c1 } = previa.area;
     previa.vizinhos = vizinhosDe((l0 + l1) >> 1, (c0 + c1) >> 1);
   } else delete previa.vizinhos;
-  if (!r.erro && GRUPOS.predios.includes(ferramenta)) {
+  delete previa.rende;
+  if (!r.erro && (ferramenta === 'Captacao' || ferramenta === 'Reservatorio')) {
+    const { l0: linha, c0: coluna } = previa.area;
+    previa.rende = pedir({ op: 'rende', modelo: ferramenta, linha, coluna }).rende;
+  } else if (!r.erro && GRUPOS.predios.includes(ferramenta)) {
     const { l0: linha, c0: coluna } = previa.area;
     const { ganho, unidade } = pedir({ op: 'ganho', tipo: ferramenta, linha, coluna });
     Object.assign(previa, { ganho, unidade });
@@ -118,7 +125,9 @@ function desenharTela() {
 
   mapa.atualizar({
     grade,
-    predios: e.predios.map(({ tipo, linha, coluna, nivel, obra }) => ({ tipo, linha, coluna, nivel, obra })),
+    predios: e.predios.map(({ tipo, modelo, linha, coluna, nivel, obra }) => ({ tipo, modelo, linha, coluna, nivel, obra })),
+    vazao: e.rio.vazao,
+    seco: e.rio.seco,
     porLote: e.por_lote,
   });
   mapa.marcar(previa && { area: previa.area, ruim: Boolean(previa.erro) });
@@ -133,6 +142,8 @@ function desenharTela() {
   $('satisfacao').textContent = porCento(e.satisfacao.total);
   $('satisfacao').classList.toggle('negativo', e.satisfacao.total < e.satisfacao.neutra);
   $('mes').textContent = inteiro.format(e.mes);
+  $('meta-progresso').textContent = progresso(e.metas);
+  $('rotulo-mes').textContent = `Mês · ${e.rio.estacao.toLowerCase()}`;
 
   // Negativa tem altura mínima: um morador saindo já precisa aparecer.
   const altura = (falta) => `${Math.min(100, falta < 0 ? Math.max(15, -falta * 2) : falta * 2)}%`;
@@ -163,16 +174,14 @@ function desenharTela() {
         e.predios.some((p) => p.tipo === s.tipo) &&
         pedir({ op: 'cobertura', tipo: s.tipo }).descobertos.length,
     );
-  const aviso = avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance }, {
+  const aviso = avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cumprida }, {
     mapa: escolherMapa,
     financas: () => abrirPainel({ tipo: 'financas' }),
     porque: () => abrirPainel({ tipo: 'satisfacao' }),
     usar: escolher,
     soltar: () => mudarVelocidade(1),
-    sede: ({ linha, coluna }) => {
-      ferramenta = grupo = null;
-      abrirPainel({ tipo: 'celula', linha, coluna });
-    },
+    metas: () => abrirPainel({ tipo: 'metas' }),
+    sede: abrirPredio,
   });
   $('aviso').hidden = !aviso;
   if (aviso) {
@@ -194,6 +203,7 @@ function desenharTela() {
         }[previa.unidade]();
         texto += ` · atende mais ${ganho}`;
       }
+      if (previa.rende) texto += ` · ${textoDaPrevia(e, ferramenta, previa.rende)}`;
       const sai = quemSai(previa.saem);
       if (sai) texto += ` · ${sai}`;
       if (previa.vizinhos < e.alta.vizinhos) {
@@ -214,7 +224,7 @@ function desenharTela() {
               ? `<button data-ferramenta="${s.tipo}">${CURTOS[s.tipo]}</button>`
               : `<button data-ferramenta="${s.tipo}" disabled>${CURTOS[s.tipo]}<small>${moradores(s.desbloqueio)}</small></button>`,
           )
-          .join('')
+          .join('') + (AGUAS.includes(ferramenta) ? cartoesDeAgua(e) : '')
       : (GRUPOS[grupo] ?? [])
           .map((f) =>
             f.endsWith('Alta') && !e.alta.liberada
@@ -227,7 +237,9 @@ function desenharTela() {
   $('opcoes').hidden = !grupo || Boolean(painel) || (grupo === 'predios' && Boolean(previa));
   for (const botao of document.querySelectorAll('[data-ferramenta], [data-grupo]')) {
     const { ferramenta: f, grupo: g } = botao.dataset;
-    botao.setAttribute('aria-pressed', f ? f === ferramenta : g === grupo || GRUPOS[g].includes(ferramenta));
+    // O botão "Água" dos serviços vale pelos três modelos.
+    const marcado = f === 'Agua' && !botao.closest('#cartoes') ? AGUAS.includes(ferramenta) : f === ferramenta;
+    botao.setAttribute('aria-pressed', f ? marcado : g === grupo || GRUPOS[g].includes(ferramenta));
   }
   for (const botao of document.querySelectorAll('[data-mapa]')) {
     botao.setAttribute('aria-pressed', (botao.dataset.mapa || null) === mapaEscolhido);
@@ -266,6 +278,11 @@ function desenharCobertura() {
   $('legenda').hidden = !camada?.faixas;
 }
 
+function abrirPredio({ linha, coluna }) {
+  ferramenta = grupo = null;
+  abrirPainel({ tipo: 'celula', linha, coluna });
+}
+
 function escolherMapa(tipo) {
   mapaEscolhido = tipo;
   abrirMenu(false);
@@ -289,6 +306,7 @@ function desenharPainel() {
     conteudo = painelDaCelula(e, grade, painel, comparacao, lojaAlta ? vizinhosDe(linha, coluna) : undefined, lote);
   } else if (painel?.tipo === 'satisfacao') conteudo = painelDaSatisfacao(e);
   else if (painel?.tipo === 'financas') conteudo = painelDeFinancas(e);
+  else if (painel?.tipo === 'metas') conteudo = painelDeMetas(e);
   else if (painel) {
     const [titulo, texto, sim] = CONFIRMACOES[painel.tipo];
     conteudo = [
@@ -369,11 +387,34 @@ function mudarVelocidade(nova) {
 }
 
 function passarDia() {
-  const mes = e.mes;
+  const { mes, metas } = e;
   pedir({ op: 'dia' });
   desenharTela();
   if (e.mes !== mes || e.falida) salvar();
   conferirFim();
+  anunciar(cumpridas(metas, e.metas));
+}
+
+/** Marco de moradores abre um diálogo; as outras passam pelo aviso. */
+function anunciar(novas) {
+  if (!novas.length) return;
+  salvar();
+  for (const feita of novas) {
+    const marco = marcoDeMoradores(feita);
+    if (marco && !$('dialogo').open) {
+      const premio = feita.premio ? ` Prêmio de ${dinheiro(feita.premio)}.` : '';
+      dialogo('Parabéns!', `${marco}.${premio} Continue construindo.`, [['Continuar', () => {}]]);
+    } else mostrarCumprida(`Meta cumprida: ${fraseDaMeta(feita.alvo)}${premioDe(feita)}`);
+  }
+}
+
+function mostrarCumprida(texto) {
+  cumprida = texto;
+  clearTimeout(fimDaCumprida);
+  if (texto) {
+    fimDaCumprida = setTimeout(() => mostrarCumprida(null), 6000);
+  }
+  desenharTela();
 }
 
 function conferirFim() {
@@ -384,10 +425,6 @@ function conferirFim() {
       `Ela chegou ao mês ${e.mes} com ${inteiro.format(e.populacao)} moradores.`,
       [['Nova cidade', novaCidade]],
     );
-  } else if (e.populacao >= META && !$('dialogo').open && !ler(CHAVE_META)) {
-    dialogo('Parabéns!', `Sua cidade chegou a ${META} moradores. Continue construindo.`, [
-      ['Continuar', () => gravar(CHAVE_META, 'sim')],
-    ]);
   }
 }
 
@@ -423,6 +460,8 @@ function abrirCidade() {
   aberta = true;
   ferramenta = grupo = previa = painel = mapaEscolhido = null;
   abrirMenu(false);
+  clearTimeout(fimDaCumprida);
+  cumprida = null;
   mapa.centralizar();
   mudarVelocidade(0);
   conferirFim();
@@ -430,7 +469,6 @@ function abrirCidade() {
 
 function novaCidade() {
   pedir({ op: 'nova', semente: crypto.getRandomValues(new Uint32Array(1))[0] });
-  gravar(CHAVE_META, '');
   abrirCidade();
   salvar();
 }
@@ -453,7 +491,6 @@ async function importar(arquivo) {
     }
   }
   if (erro) return abrirPainel({ tipo: 'importar', erro: `Não foi possível importar: ${motivo(erro)}.` });
-  gravar(CHAVE_META, '');
   abrirCidade();
   salvar();
 }
@@ -509,7 +546,7 @@ document.addEventListener('click', (evento) => {
   if (botao.dataset.mapa !== undefined) escolherMapa(botao.dataset.mapa || null);
   else if (acao === 'mapas') abrirMenu($('lista-mapas').hidden);
   // Do painel, o botão sempre abre: repetir a escolha atual não pode desligá-la.
-  else if (f) escolher(f === ferramenta && !botao.closest('#painel') ? null : f);
+  else if (f) escolher(f === ferramenta && !botao.closest('#painel, #cartoes') ? null : f);
   else if (g) {
     if (botao.closest('#painel')) grupo = null;
     abrirGrupo(g);
@@ -517,6 +554,8 @@ document.addEventListener('click', (evento) => {
   else if (v !== undefined) mudarVelocidade(Number(v));
   else if (acao === 'financas') abrirPainel(painel?.tipo === 'financas' ? null : { tipo: 'financas' });
   else if (acao === 'satisfacao') abrirPainel(painel?.tipo === 'satisfacao' ? null : { tipo: 'satisfacao' });
+  else if (acao === 'metas') abrirPainel(painel?.tipo === 'metas' ? null : { tipo: 'metas' });
+  else if (acao === 'sede') abrirPredio(e.predios.find((p) => p.tipo === 'Prefeitura'));
   else if (acao === 'melhorar') melhorar();
   else if (acao === 'construir') construirOutro();
   else if (acao === 'ramo') escolherRamo(botao.dataset.ramo);

@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#ffffff">
   <title>Jogo de cidades</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="estilo.css?v=a363bfa">
-  <script type="module" src="jogo.js?v=a363bfa"></script>
+  <link rel="stylesheet" href="estilo.css?v=9e9787f">
+  <script type="module" src="jogo.js?v=9e9787f"></script>
 </head>
 <body>
   <header id="topo">
@@ -16,13 +16,16 @@
       <div><dt>Saldo do mês</dt><dd id="saldo">–</dd></div>
       <div><dt>Moradores</dt><dd id="moradores">–</dd></div>
       <div><dt>Satisfação</dt><dd><button id="satisfacao" data-acao="satisfacao">–</button></dd></div>
-      <div><dt>Mês</dt><dd id="mes">–</dd></div>
+      <div><dt id="rotulo-mes">Mês</dt><dd id="mes">–</dd></div>
     </dl>
-    <div id="tempo" role="group" aria-label="Velocidade">
-      <button data-velocidade="0" aria-pressed="true">Pausa</button>
-      <button data-velocidade="1" aria-pressed="false">1×</button>
-      <button data-velocidade="2" aria-pressed="false">2×</button>
-      <button data-velocidade="4" aria-pressed="false">4×</button>
+    <div id="tempo">
+      <div role="group" aria-label="Velocidade">
+        <button data-velocidade="0" aria-pressed="true">Pausa</button>
+        <button data-velocidade="1" aria-pressed="false">1×</button>
+        <button data-velocidade="2" aria-pressed="false">2×</button>
+        <button data-velocidade="4" aria-pressed="false">4×</button>
+      </div>
+      <button id="botao-meta" data-acao="metas">Meta<small id="meta-progresso"></small></button>
     </div>
   </header>
 

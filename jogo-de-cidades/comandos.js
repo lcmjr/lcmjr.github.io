@@ -1,9 +1,12 @@
 // Traduz a área desenhada com uma ferramenta na lista de comandos do núcleo.
-import { GRUPOS } from './textos.js?v=a363bfa';
+import { GRUPOS } from './textos.js?v=9e9787f';
 
 /** Ignora o que já está como pedido ou não serve; o núcleo decide o resto. */
 export function comandosDe(ferramenta, area, celula, padraoDe, predios) {
   const { l0, c0, l1, c1 } = area;
+  if (ferramenta === 'Captacao' || ferramenta === 'Reservatorio') {
+    return [{ ConstruirModelo: { linha: l0, coluna: c0, modelo: ferramenta } }];
+  }
   if (GRUPOS.predios.includes(ferramenta)) {
     return [{ Construir: { linha: l0, coluna: c0, tipo: ferramenta } }];
   }

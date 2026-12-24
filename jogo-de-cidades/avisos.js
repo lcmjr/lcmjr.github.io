@@ -1,8 +1,7 @@
 // O aviso do topo do mapa: um por vez, do mais urgente ao menos.
-import { CAMPOS, TIPOS } from './mapa.js?v=a363bfa';
-import { NOMES, CURTOS, meses, moradores, fraseDoElo } from './textos.js?v=a363bfa';
-
-export const META = 500;
+import { CAMPOS, TIPOS } from './mapa.js?v=9e9787f';
+import { NOMES, CURTOS, inteiro, dinheiro, meses, fraseDoElo } from './textos.js?v=9e9787f';
+import { fraseDaMeta } from './metas.js?v=9e9787f';
 
 // Por causa de perda, na ordem de `chamados`: longe, sem veículo, sem leito.
 const SOCORRO = {
@@ -11,15 +10,22 @@ const SOCORRO = {
   Bombeiros: ['Incêndios longe demais dos bombeiros', 'Faltam caminhões de bombeiros'],
 };
 
+// O que a cidade "pede" quando o serviço chega.
+const PEDE = (tipo) => (tipo === 'Lixo' ? 'coleta de lixo' : CURTOS[tipo].toLowerCase());
+
 /** [texto, ação ao tocar, se pode tomar a linha inteira] do aviso mais importante, ou nada. */
-export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance }, acoes) {
+export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cumprida }, acoes) {
   const financas = acoes.financas;
   const usar = (f) => () => acoes.usar(f);
   if (falhaAoSalvar) return ['Não foi possível salvar neste aparelho. Exporte a cidade em Finanças.', financas];
   if (e.caixa < 0) {
     return [`Caixa negativo: falência em ${meses(e.meses_falencia - e.meses_negativos)}`, financas];
   }
+  if (cumprida) return [cumprida, acoes.metas, true];
   const predio = (tipo) => e.predios.some((p) => p.tipo === tipo);
+  // Recém-chegado e sem prédio: ainda há prazo antes de pesar por inteiro.
+  const novo = (s) => s.peso < 1000 && !predio(s.tipo);
+  const pede = (s) => [`A cidade agora pede ${PEDE(s.tipo)}: construa em até ${meses(s.cheio_em)}`, usar(s.tipo), true];
   if (!grade.some((v, i) => i % CAMPOS === 0 && ['Rua', 'Ponte'].includes(TIPOS[v]))) return ['Abra uma rua', usar('rua')];
   if (!e.lotes_moradia) return ['Marque moradias ao lado da rua', usar('Moradia')];
   if (!predio('Energia')) return ['Construa energia', usar('Energia')];
@@ -28,14 +34,17 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance }, 
   const semRaio = e.servicos.filter((s) => s.ativo && !s.raio && !s.socorro);
   const locais = e.servicos.filter((s) => s.ativo && (s.raio || s.socorro));
   const nome = { Energia: 'energia', Agua: 'água', Lixo: 'coleta de lixo' };
-  const falta = semRaio.find((s) => e.consumo > s.capacidade);
+  // Pelos atendidos: a água do reservatório conta.
+  const falta = semRaio.find((s) => s.atendidos < e.consumo);
   const indoEmbora = e.atracao < 0 && e.populacao > 0;
   if (falta) {
+    if (novo(falta)) return pede(falta);
     const efeito = indoEmbora ? ': moradores indo embora' : ': a demanda está caindo';
     return [`Falta ${nome[falta.tipo]}${falta.tipo === 'Lixo' ? '' : efeito}`, usar(falta.tipo)];
   }
-  const ausente = locais.find((s) => !s.capacidade);
-  if (ausente) return [`Falta ${NOMES[ausente.tipo].toLowerCase()}`, usar(ausente.tipo)];
+  const ausentes = locais.filter((s) => !s.capacidade);
+  const ausente = ausentes.find((s) => !novo(s)) ?? ausentes[0];
+  if (ausente) return novo(ausente) ? pede(ausente) : [`Falta ${NOMES[ausente.tipo].toLowerCase()}`, usar(ausente.tipo)];
   if (e.adaptacao && semAlcance()) {
     return ['Novo: o socorro anda pelas ruas. Veja quem ficou sem caminho', () => acoes.mapa('Saude')];
   }
@@ -53,6 +62,11 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance }, 
       return [`${CURTOS[s.tipo]} atende só ${parte}% dos moradores`, usar(s.tipo)];
     }
   }
+  if (e.rio.falta) {
+    const { estacao, meses: faltam } = e.rio.falta;
+    const quando = estacao === 'Estiagem' ? 'Estiagem forte' : 'Seca';
+    return [`${quando} em ${meses(faltam)}: vai faltar água. Faça poço ou reservatório`, usar('Agua'), true];
+  }
   const onda = e.mercado?.onda;
   if (onda?.comeca_em) {
     const [muda, faca] = onda.procura > 1000 ? ['sobe', 'prepare indústria'] : ['cai', 'guarde caixa'];
@@ -67,20 +81,25 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance }, 
     const falta = servico && `${servico === 'Bombeiros' ? 'faltam' : 'falta'} ${CURTOS[servico].toLowerCase()}`;
     return [`${quem} perder nível: ${falta ?? 'veja a satisfação'}`, servico ? usar(servico) : acoes.porque, true];
   }
+  const breve = !indoEmbora && e.servicos.find((s) => s.em_breve);
+  if (breve) {
+    const texto = `Aos ${inteiro.format(breve.desbloqueio)} moradores a cidade vai pedir ${PEDE(breve.tipo)}: guarde ${dinheiro(breve.custo)}`;
+    return [texto, financas, true];
+  }
   const elo = e.elo && [fraseDoElo(e), acoes.porque, true];
   if (indoEmbora) return elo || ['Moradores indo embora: veja por quê', acoes.porque];
-  const cheio = semRaio.find((s) => e.consumo * 10 > s.capacidade * 9);
+  // Acima da capacidade sem faltar é o reservatório cobrindo: não é "quase cheio".
+  const cheio = semRaio.find((s) => e.consumo <= s.capacidade && e.consumo * 10 > s.capacidade * 9);
   if (cheio) return [`Uso de ${nome[cheio.tipo]} acima de 90%`, usar(cheio.tipo)];
   if (elo) return elo;
   if (e.alta.liberada && e.demanda_moradia[1] > 0) {
     return ['Faltam apartamentos: parte de quem quer um não vem', usar('MoradiaAlta'), true];
   }
-  if (e.populacao < META) return [`Meta: ${META} moradores`, financas];
   const { nivel, moradores: exigidos } = e.prefeitura;
-  if (exigidos === null) return null;
   const sede = e.predios.find((p) => p.tipo === 'Prefeitura');
-  if (sede.obra) return null;
-  const abrirSede = () => acoes.sede(sede);
-  if (e.populacao >= exigidos) return [`A prefeitura já pode ir ao nível ${nivel + 1}`, abrirSede];
-  return [`Meta: ${moradores(exigidos)} para melhorar a prefeitura`, abrirSede];
+  if (exigidos !== null && !sede.obra && e.populacao >= exigidos) {
+    return [`A prefeitura já pode ir ao nível ${nivel + 1}`, () => acoes.sede(sede)];
+  }
+  const { atual } = e.metas;
+  return atual && [`Meta: ${fraseDaMeta(atual.alvo, atual.meses)}`, acoes.metas, true];
 }
