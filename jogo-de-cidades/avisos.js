@@ -1,6 +1,6 @@
 // O aviso do topo do mapa: um por vez, do mais urgente ao menos.
-import { TIPOS } from './mapa.js?v=1653da7';
-import { NOMES, CURTOS, meses, moradores, fraseDoElo } from './textos.js?v=1653da7';
+import { TIPOS } from './mapa.js?v=77a1ac0';
+import { NOMES, CURTOS, meses, moradores, fraseDoElo } from './textos.js?v=77a1ac0';
 
 export const META = 500;
 
@@ -11,7 +11,7 @@ const SOCORRO = {
   Bombeiros: ['Incêndios longe demais dos bombeiros', 'Faltam caminhões de bombeiros'],
 };
 
-/** [texto, ação ao tocar, se é do elo] do aviso mais importante, ou nada. */
+/** [texto, ação ao tocar, se pode tomar a linha inteira] do aviso mais importante, ou nada. */
 export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance }, acoes) {
   const financas = acoes.financas;
   const usar = (f) => () => acoes.usar(f);
@@ -52,6 +52,14 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance }, 
       const parte = Math.floor((s.atendidos * 100) / e.populacao);
       return [`${CURTOS[s.tipo]} atende só ${parte}% dos moradores`, usar(s.tipo)];
     }
+  }
+  const onda = e.mercado?.onda;
+  if (onda?.comeca_em) {
+    const [muda, faca] = onda.procura > 1000 ? ['sobe', 'prepare indústria'] : ['cai', 'guarde caixa'];
+    return [`Procura de fora ${muda} em ${meses(onda.comeca_em)}: ${faca}`, acoes.porque, true];
+  }
+  if (onda?.procura > 1000 && e.demanda[2] > 0) {
+    return ['Procura de fora em alta: marque mais indústria', usar('Industria'), true];
   }
   const elo = e.elo && [fraseDoElo(e), acoes.porque, true];
   if (indoEmbora) return elo || ['Moradores indo embora: veja por quê', acoes.porque];

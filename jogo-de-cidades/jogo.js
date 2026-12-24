@@ -1,9 +1,9 @@
-import { carregarPonte } from './ponte.js?v=1653da7';
-import { criarMapa, LADO, TIPOS } from './mapa.js?v=1653da7';
-import { comandosDe } from './comandos.js?v=1653da7';
-import { avisoAtual, META } from './avisos.js?v=1653da7';
-import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=1653da7';
-import { NOMES, CURTOS, GRUPOS, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=1653da7';
+import { carregarPonte } from './ponte.js?v=77a1ac0';
+import { criarMapa, LADO, TIPOS } from './mapa.js?v=77a1ac0';
+import { comandosDe } from './comandos.js?v=77a1ac0';
+import { avisoAtual, META } from './avisos.js?v=77a1ac0';
+import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=77a1ac0';
+import { NOMES, CURTOS, GRUPOS, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=77a1ac0';
 
 // O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';
@@ -161,7 +161,7 @@ function desenharTela() {
   if (aviso) {
     if ($('aviso').textContent !== aviso[0]) $('aviso').textContent = aviso[0];
     $('aviso').onclick = aviso[1];
-    // Frase comprida do elo ao lado da demanda passaria de duas linhas.
+    // Frase comprida do elo ou do mercado ao lado da demanda passaria de duas linhas.
     $('aviso').classList.toggle('largo', Boolean(aviso[2]) && aviso[0].length > 40);
   }
 

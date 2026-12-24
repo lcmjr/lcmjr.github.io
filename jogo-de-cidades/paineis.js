@@ -1,6 +1,6 @@
 // Conteúdo dos painéis: cada função devolve [título, html].
-import { LADO, TIPOS } from './mapa.js?v=1653da7';
-import { NOMES, CURTOS, RAMOS, VEICULOS, VERBAS, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo } from './textos.js?v=1653da7';
+import { LADO, TIPOS } from './mapa.js?v=77a1ac0';
+import { NOMES, CURTOS, RAMOS, VEICULOS, VERBAS, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo } from './textos.js?v=77a1ac0';
 
 const linhas = (itens) =>
   `<dl>${itens.map(([nome, valor]) => `<div><dt>${nome}</dt><dd>${valor}</dd></div>`).join('')}</dl>`;
@@ -197,10 +197,11 @@ function eloMaisFraco(e) {
     FaltaLote: () => `Marque ${MAIS[zona]}.`,
     ImpostoDasEmpresas: () => 'Imposto das empresas alto: baixe em Finanças.',
     PoucosClientes: () => 'Poucos clientes: a renda caiu. Espere os empregos voltarem antes de marcar mais casas.',
+    MercadoEmBaixa: () => `A procura de fora caiu: volta ao normal em ${meses(e.mercado.onda.acaba_em)}.`,
   }[causa]?.();
   const alvo = zona ?? ZONA_DO_PROBLEMA[problema];
   const [dados, rotulo] =
-    problema === 'ImpostoDaMoradia' || causa === 'ImpostoDasEmpresas'
+    problema === 'ImpostoDaMoradia' || causa === 'ImpostoDasEmpresas' || causa === 'MercadoEmBaixa'
       ? ['data-acao="financas"', 'Abrir Finanças']
       : tipo
         ? [`data-ferramenta="${tipo}"`, `Construir ${NOMES[tipo].toLowerCase()}`]
@@ -209,6 +210,21 @@ function eloMaisFraco(e) {
           : ['data-grupo="zonas"', 'Abrir zonas'];
   return `<p><strong>${fraseDoElo(e)}</strong></p>${porque ? `<p class="causa">${porque}</p>` : ''}
     <div class="botoes"><button class="principal" ${dados}>${rotulo}</button></div>`;
+}
+
+/** Procura de fora, só para a cidade que já negocia. */
+function mercadoExterno({ mercado }) {
+  if (!mercado) return '';
+  const { procura, onda } = mercado;
+  let frase = 'Estável, sem mudança anunciada.';
+  if (onda?.comeca_em) {
+    const muda = onda.procura > 1000 ? 'Sobe' : 'Cai';
+    const dura = onda.acaba_em - onda.comeca_em;
+    frase = `${muda} para ${porCento(onda.procura)} em ${meses(onda.comeca_em)}, por ${meses(dura)}.`;
+  } else if (onda) {
+    frase = `Em ${onda.procura > 1000 ? 'alta' : 'baixa'} por mais ${meses(onda.acaba_em)}.`;
+  }
+  return `<h3>Mercado externo</h3>${linhas([['Procura de fora', `${porCento(procura)} do normal`]])}<p>${frase}</p>`;
 }
 
 /** O elo mais fraco no alto e a conta que o núcleo faz; tocar num fator abre o que o melhora. */
@@ -237,6 +253,7 @@ export function painelDaSatisfacao(e) {
     ['Salário', `${porCento(salario)} do normal`],
     ['Mercadoria feita aqui', porCento(abastecimento)],
   ]);
+  html += mercadoExterno(e);
   return ['Por que a cidade está assim?', html];
 }
 
