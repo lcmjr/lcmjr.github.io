@@ -1,7 +1,7 @@
 // Conteúdo dos painéis: cada função devolve [título, html].
-import { CAMPOS, LADO, TIPOS } from './mapa.js?v=3faf1a5';
-import { painelDoRio, textoDoModelo } from './rio.js?v=3faf1a5';
-import { NOMES, CURTOS, DO_SOCORRO, RAMOS, VEICULOS, VERBAS, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo } from './textos.js?v=3faf1a5';
+import { CAMPOS, LADO, TIPOS } from './mapa.js?v=a8f4bcf';
+import { painelDoRio, textoDoModelo } from './rio.js?v=a8f4bcf';
+import { NOMES, CURTOS, DO_SOCORRO, RAMOS, VEICULOS, VERBAS, POLITICAS, estadoDaPolitica, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo } from './textos.js?v=a8f4bcf';
 
 const linhas = (itens) =>
   `<dl>${itens.map(([nome, valor]) => `<div><dt>${nome}</dt><dd>${valor}</dd></div>`).join('')}</dl>`;
@@ -16,6 +16,7 @@ function proximoNivel(e, p) {
   const tambem =
     (nivel + 1 === e.impostos.prefeitura ? ', impostos por zona' : '') +
     (nivel + 1 === e.verbas.prefeitura ? ', verbas por serviço' : '') +
+    (nivel + 1 === e.politicas.prefeitura ? ', políticas da cidade' : '') +
     (nivel + 1 === 3 ? ', com especialização de usinas e escolas' : '');
   const falta = (tem, preciso, formato) => (tem < preciso ? ` (faltam ${formato(preciso - tem)})` : '');
   return `<p>Para o nível ${nivel + 1}: ${moradores(exigidos)}${falta(e.populacao, exigidos, inteiro.format)}
@@ -54,6 +55,19 @@ function socorro(p, servico) {
   }.</p>`;
 }
 
+/** Um botão por vaga de política; todos abrem o painel delas. */
+function vagasDePolitica({ politicas }) {
+  const { liberadas, prefeitura, vagas, lista } = politicas;
+  if (!liberadas) return `<h3>Políticas</h3><p>Liberado com a prefeitura no nível ${prefeitura}.</p>`;
+  const aprovadas = lista.filter((p) => p.aprovada);
+  const botoes = Array.from({ length: vagas }, (_, n) => {
+    const p = aprovadas[n];
+    const [nome, estado] = p ? [POLITICAS[p.nome], estadoDaPolitica(p.aprovada)] : ['Vaga livre', 'Escolher política'];
+    return `<button class="vaga" data-acao="politicas">${nome}<small>${estado}</small></button>`;
+  });
+  return `<h3>Políticas</h3>${botoes.join('')}`;
+}
+
 /** `comparacao` é a resposta de `comparar` para este prédio. */
 function painelDoPredio(e, p, comparacao) {
   const servico = e.servicos.find((s) => s.tipo === p.tipo);
@@ -81,6 +95,7 @@ function painelDoPredio(e, p, comparacao) {
     html += `<p><strong>Em obra: ${destino} em ${meses(p.obra.meses)}.</strong></p>`;
   } else if (!servico) html += proximoNivel(e, p);
   html += `<p>Manutenção: ${dinheiro(p.manutencao)} por mês.</p>`;
+  if (p.tipo === 'Prefeitura') html += vagasDePolitica(e);
   const melhoria = !p.obra && p.melhoria;
   const { melhorar, construir, ramos } = comparacao;
   const colunas = [];
@@ -278,11 +293,13 @@ function eloMaisFraco(e) {
     FaltaLote: () => `Marque ${MAIS[zona]}.`,
     ImpostoDasEmpresas: () => 'Imposto das empresas alto: baixe em Finanças.',
     PoucosClientes: () => 'Poucos clientes: a renda caiu. Espere os empregos voltarem antes de marcar mais casas.',
+    Politica: () => 'A poupança em casa faz as fábricas quererem menos vagas.',
     MercadoEmBaixa: () => `A procura de fora caiu: volta ao normal em ${meses(e.mercado.onda.acaba_em)}.`,
   }[causa]?.();
   const alvo = zona ?? ZONA_DO_PROBLEMA[problema];
-  const [dados, rotulo] =
-    problema === 'ImpostoDaMoradia' || causa === 'ImpostoDasEmpresas' || causa === 'MercadoEmBaixa'
+  const [dados, rotulo] = causa === 'Politica'
+    ? ['data-acao="politicas"', 'Ver políticas']
+    : problema === 'ImpostoDaMoradia' || causa === 'ImpostoDasEmpresas' || causa === 'MercadoEmBaixa'
       ? ['data-acao="financas"', 'Abrir Finanças']
       : tipo
         ? [`data-ferramenta="${tipo}"`, `Construir ${NOMES[tipo].toLowerCase()}`]
@@ -368,6 +385,7 @@ export function painelDeFinancas(e) {
   html += valores([
     ['Prédios', d.predios],
     ['Ruas', d.ruas],
+    ...(d.politicas ? [['Políticas', d.politicas]] : []),
     ['Parcela do empréstimo', d.parcela],
   ]);
   html += valores([['Saldo do mês', e.saldo]]);

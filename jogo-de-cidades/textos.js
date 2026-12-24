@@ -45,6 +45,7 @@ export const VEICULOS = {
 /** Os três jeitos de fazer água; `Agua` é o poço. */
 export const AGUAS = ['Agua', 'Captacao', 'Reservatorio'];
 export const VERBAS = ['Econômica', 'Normal', 'Reforçada'];
+export const POLITICAS = { Poupanca: 'Poupança em casa', Prevencao: 'Prevenção de incêndio', Ronda: 'Ronda da noite' };
 export const GRUPOS = { zonas: ['Moradia', 'MoradiaAlta', 'Comercio', 'ComercioAlta', 'Industria'], predios: [...Object.keys(CURTOS), ...AGUAS.slice(1)] };
 
 export const inteiro = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
@@ -60,6 +61,11 @@ export function quemSai({ moradores: gente, vagas }) {
   return `${gente + vagas === 1 ? 'sai' : 'saem'} ${partes.join(' e ')}`;
 }
 export const meses = (n) => `${n} ${n === 1 ? 'mês' : 'meses'}`;
+/** O prazo da política aprovada. */
+export const estadoDaPolitica = ({ valendo, sai_em }) => {
+  if (!valendo) return 'Começa no mês que vem';
+  return sai_em ? `Fica por mais ${meses(sai_em)}` : 'Já pode sair';
+};
 export const porMes = (centavos) =>
   `${centavos > 0 ? '+' : centavos < 0 ? '−' : ''}${dinheiro(Math.abs(centavos))} por mês`;
 export const porCento = (porMil) => `${Math.floor(porMil / 10)}%`;

@@ -1,8 +1,8 @@
 // Desenho do mapa e gestos. Não sabe nada das regras: devolve células e áreas tocadas.
-import { CURTOS, meses } from './textos.js?v=3faf1a5';
-import { ICONES } from './icones.js?v=3faf1a5';
-import { criarCarros } from './carros.js?v=3faf1a5';
-import { formas } from './formas.js?v=3faf1a5';
+import { CURTOS, meses } from './textos.js?v=a8f4bcf';
+import { ICONES } from './icones.js?v=a8f4bcf';
+import { criarCarros } from './carros.js?v=a8f4bcf';
+import { formas } from './formas.js?v=a8f4bcf';
 
 export const LADO = 96;
 /** Bytes por célula da grade: tipo, ocupação, ligada, padrão e nível. */

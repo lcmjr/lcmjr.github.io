@@ -1,11 +1,12 @@
-import { carregarPonte } from './ponte.js?v=3faf1a5';
-import { criarMapa, CAMPOS, LADO, TIPOS } from './mapa.js?v=3faf1a5';
-import { comandosDe } from './comandos.js?v=3faf1a5';
-import { avisoAtual } from './avisos.js?v=3faf1a5';
-import { painelDeMetas, progresso, cumpridas, premioDe, fraseDaMeta, marcoDeMoradores } from './metas.js?v=3faf1a5';
-import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=3faf1a5';
-import { cartoesDeAgua, textoDaPrevia } from './rio.js?v=3faf1a5';
-import { NOMES, CURTOS, GRUPOS, AGUAS, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=3faf1a5';
+import { carregarPonte } from './ponte.js?v=a8f4bcf';
+import { criarMapa, CAMPOS, LADO, TIPOS } from './mapa.js?v=a8f4bcf';
+import { comandosDe } from './comandos.js?v=a8f4bcf';
+import { avisoAtual } from './avisos.js?v=a8f4bcf';
+import { painelDeMetas, progresso, cumpridas, premioDe, fraseDaMeta, marcoDeMoradores } from './metas.js?v=a8f4bcf';
+import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=a8f4bcf';
+import { painelDePoliticas } from './politicas.js?v=a8f4bcf';
+import { cartoesDeAgua, textoDaPrevia } from './rio.js?v=a8f4bcf';
+import { NOMES, CURTOS, GRUPOS, AGUAS, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=a8f4bcf';
 
 // O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';
@@ -119,6 +120,7 @@ function executar(comandos) {
   const r = pedir({ op: 'executar', comandos });
   if (!r.erro) {
     previa = null;
+    delete painel?.previas;
     salvar();
   }
   desenharTela();
@@ -356,6 +358,11 @@ function desenharPainel() {
   } else if (painel?.tipo === 'satisfacao') conteudo = painelDaSatisfacao(e);
   else if (painel?.tipo === 'financas') conteudo = painelDeFinancas(e);
   else if (painel?.tipo === 'metas') conteudo = painelDeMetas(e);
+  else if (painel?.tipo === 'politicas') {
+    // Joga cópias da cidade, é pesado: só ao abrir, depois de um comando e quando o mês muda.
+    if (!painel.previas || painel.mes !== e.mes) Object.assign(painel, { previas: pedir({ op: 'politicas' }), mes: e.mes });
+    conteudo = painelDePoliticas(e, painel.previas);
+  }
   else if (painel) {
     const [titulo, texto, sim] = CONFIRMACOES[painel.tipo];
     conteudo = [
@@ -610,6 +617,9 @@ document.addEventListener('click', (evento) => {
   else if (acao === 'financas') abrirPainel(painel?.tipo === 'financas' ? null : { tipo: 'financas' });
   else if (acao === 'satisfacao') abrirPainel(painel?.tipo === 'satisfacao' ? null : { tipo: 'satisfacao' });
   else if (acao === 'metas') abrirPainel(painel?.tipo === 'metas' ? null : { tipo: 'metas' });
+  else if (acao === 'politicas') abrirPainel({ tipo: 'politicas' });
+  else if (acao === 'aprovar') executar([{ AprovarPolitica: { politica: botao.dataset.politica } }]);
+  else if (acao === 'encerrar') executar([{ EncerrarPolitica: { politica: botao.dataset.politica } }]);
   else if (acao === 'sede') abrirPredio(e.predios.find((p) => p.tipo === 'Prefeitura'));
   else if (acao === 'melhorar') melhorar();
   else if (acao === 'construir') construirOutro();
