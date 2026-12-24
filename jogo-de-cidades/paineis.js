@@ -1,6 +1,6 @@
 // Conteúdo dos painéis: cada função devolve [título, html].
-import { LADO, TIPOS } from './mapa.js?v=77a1ac0';
-import { NOMES, CURTOS, RAMOS, VEICULOS, VERBAS, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo } from './textos.js?v=77a1ac0';
+import { LADO, TIPOS } from './mapa.js?v=53b04a6';
+import { NOMES, CURTOS, RAMOS, VEICULOS, VERBAS, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo } from './textos.js?v=53b04a6';
 
 const linhas = (itens) =>
   `<dl>${itens.map(([nome, valor]) => `<div><dt>${nome}</dt><dd>${valor}</dd></div>`).join('')}</dl>`;

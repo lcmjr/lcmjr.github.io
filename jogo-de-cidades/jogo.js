@@ -1,9 +1,9 @@
-import { carregarPonte } from './ponte.js?v=77a1ac0';
-import { criarMapa, LADO, TIPOS } from './mapa.js?v=77a1ac0';
-import { comandosDe } from './comandos.js?v=77a1ac0';
-import { avisoAtual, META } from './avisos.js?v=77a1ac0';
-import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=77a1ac0';
-import { NOMES, CURTOS, GRUPOS, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=77a1ac0';
+import { carregarPonte } from './ponte.js?v=53b04a6';
+import { criarMapa, LADO, TIPOS } from './mapa.js?v=53b04a6';
+import { comandosDe } from './comandos.js?v=53b04a6';
+import { avisoAtual, META } from './avisos.js?v=53b04a6';
+import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=53b04a6';
+import { NOMES, CURTOS, GRUPOS, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=53b04a6';
 
 // O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';

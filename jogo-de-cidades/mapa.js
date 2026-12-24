@@ -1,5 +1,5 @@
 // Desenho do mapa e gestos. Não sabe nada das regras: devolve células e áreas tocadas.
-import { meses } from './textos.js?v=77a1ac0';
+import { meses } from './textos.js?v=53b04a6';
 
 export const LADO = 96;
 export const TIPOS = ['Livre', 'Agua', 'Rua', 'Moradia', 'Comercio', 'Industria', 'Predio', 'Ponte'];
@@ -21,6 +21,9 @@ const ZOOM_MAXIMO = 48;
 const FOLGA_DO_TOQUE = 8;
 // Cidade grande tem dezenas de chamados por dia: além disto, a tela vira confusão.
 const MAXIMO_DE_VEICULOS = 40;
+/** Meia piscada, em ms: duas por segundo, abaixo do que incomoda quem é sensível. */
+const PISCADA = 250;
+const HORAS_DA_ENTREGA = 24;
 
 const limitar = (v, min, max) => Math.min(max, Math.max(min, v));
 
@@ -358,6 +361,12 @@ export function criarMapa(canvas, animados, opcoes) {
     return duracao ? Math.min(1, de + ((1 - de) * (agora - inicio)) / duracao) : de;
   };
 
+  /** A rua `i` encosta no prédio 2 × 2? */
+  const encosta = ({ linha, coluna }, i) => {
+    const [l, c] = [Math.floor(i / LADO) - linha, (i % LADO) - coluna];
+    return ((l === -1 || l === 2) && (c === 0 || c === 1)) || ((c === -1 || c === 2) && (l === 0 || l === 1));
+  };
+
   function pintarTransito() {
     cancelAnimationFrame(quadro);
     quadro = 0;
@@ -376,7 +385,9 @@ export function criarMapa(canvas, animados, opcoes) {
       return x > -z && x < w && y > -z && y < h;
     };
     const lado = Math.max(6, z / 2);
+    const acesa = Math.floor(agora / PISCADA) % 2 === 0;
     const veiculos = [];
+    const fases = [];
     let vivos = false;
     for (const { tipo, saida, chegada, volta, caminho, alvo = caminho.at(-1) } of transito.lista) {
       if (volta <= t || !(caminho.some(aVista) || aVista(alvo))) continue;
@@ -384,17 +395,25 @@ export function criarMapa(canvas, animados, opcoes) {
       if (t < saida) continue;
       if (veiculos.length >= MAXIMO_DE_VEICULOS) break;
       const cor = PREDIOS[tipo][1];
-      if (t < chegada) {
-        const [x, y] = canto(alvo);
+      const contornar = (x, y, l) => {
         for (const [traco, largura] of [['#fff', 6], [cor, 3]]) {
           por_cima.strokeStyle = traco;
           por_cima.lineWidth = largura;
-          por_cima.strokeRect(x + 1.5, y + 1.5, z - 3, z - 3);
+          por_cima.strokeRect(x + 1.5, y + 1.5, l - 3, l - 3);
         }
+      };
+      const ida = chegada - saida || 1;
+      const falta = volta - t;
+      let fase = t < chegada ? 'ida' : falta > ida ? 'local' : 'volta';
+      if (tipo === 'Saude' && fase === 'volta' && falta < HORAS_DA_ENTREGA) fase = 'entrega';
+      if (fase === 'ida') contornar(...canto(alvo), z);
+      // O paciente está chegando: o hospital pisca.
+      if (fase === 'entrega' && acesa) {
+        const base = dados.predios.find((p) => p.tipo === tipo && encosta(p, caminho[0]));
+        if (base) contornar(...canto(base.linha * LADO + base.coluna), 2 * z);
       }
       // Vai, espera no local e volta no mesmo tempo da ida.
-      const ida = chegada - saida || 1;
-      const parte = Math.min(1, (t - saida) / ida, (volta - t) / ida);
+      const parte = Math.min(1, (t - saida) / ida, falta / ida);
       const passo = parte * (caminho.length - 1);
       const [a, b] = [caminho[Math.floor(passo)], caminho[Math.ceil(passo)]];
       const resto = passo % 1;
@@ -404,13 +423,21 @@ export function criarMapa(canvas, animados, opcoes) {
       const y = ay + (by - ay) * resto + z / 2;
       por_cima.fillStyle = cor;
       por_cima.fillRect(x - lado / 2, y - lado / 2, lado, lado);
-      por_cima.strokeStyle = '#fff';
-      por_cima.lineWidth = 2;
+      por_cima.strokeStyle = fase === 'ida' && acesa ? '#ffd400' : '#fff';
+      por_cima.lineWidth = fase === 'ida' ? 3 : 2;
       por_cima.strokeRect(x - lado / 2, y - lado / 2, lado, lado);
+      if (tipo === 'Saude' && (fase === 'volta' || fase === 'entrega')) {
+        por_cima.fillStyle = '#fff';
+        por_cima.beginPath();
+        por_cima.arc(x, y, lado / 5, 0, 2 * Math.PI);
+        por_cima.fill();
+      }
+      fases.push(fase);
       veiculos.push(`${((x - ox) / z).toFixed(2)},${((y - oy) / z).toFixed(2)}`);
     }
     // O que está desenhado, para o teste de tela.
     animados.dataset.veiculos = veiculos.join(' ');
+    animados.dataset.fases = fases.join(' ');
     animados.dataset.quadros = ++quadros;
     if (vivos && transito.duracao && f < 1) quadro = requestAnimationFrame(pintarTransito);
   }

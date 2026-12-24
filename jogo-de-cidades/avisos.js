@@ -1,6 +1,6 @@
 // O aviso do topo do mapa: um por vez, do mais urgente ao menos.
-import { TIPOS } from './mapa.js?v=77a1ac0';
-import { NOMES, CURTOS, meses, moradores, fraseDoElo } from './textos.js?v=77a1ac0';
+import { TIPOS } from './mapa.js?v=53b04a6';
+import { NOMES, CURTOS, meses, moradores, fraseDoElo } from './textos.js?v=53b04a6';
 
 export const META = 500;
 
