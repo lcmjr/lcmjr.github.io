@@ -1,7 +1,7 @@
 // O aviso do topo do mapa: um por vez, do mais urgente ao menos.
-import { CAMPOS, TIPOS } from './mapa.js?v=9e9787f';
-import { NOMES, CURTOS, inteiro, dinheiro, meses, fraseDoElo } from './textos.js?v=9e9787f';
-import { fraseDaMeta } from './metas.js?v=9e9787f';
+import { CAMPOS, TIPOS } from './mapa.js?v=21d6eda';
+import { NOMES, CURTOS, inteiro, dinheiro, meses, fraseDoElo } from './textos.js?v=21d6eda';
+import { fraseDaMeta } from './metas.js?v=21d6eda';
 
 // Por causa de perda, na ordem de `chamados`: longe, sem veículo, sem leito.
 const SOCORRO = {

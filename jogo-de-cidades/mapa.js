@@ -1,5 +1,6 @@
 // Desenho do mapa e gestos. Não sabe nada das regras: devolve células e áreas tocadas.
-import { meses } from './textos.js?v=9e9787f';
+import { meses } from './textos.js?v=21d6eda';
+import { formas } from './formas.js?v=21d6eda';
 
 export const LADO = 96;
 /** Bytes por célula da grade: tipo, ocupação, ligada, padrão e nível. */
@@ -40,7 +41,12 @@ const limitar = (v, min, max) => Math.min(max, Math.max(min, v));
  * opcoes.tocar(linha, coluna) e opcoes.area({ l0, c0, l1, c1 }) recebem o resultado.
  */
 export function criarMapa(canvas, animados, opcoes) {
-  const ctx = canvas.getContext('2d');
+  // Trocado por um instante pelo de cada carimbo, para os mesmos traços servirem aos dois.
+  let ctx = canvas.getContext('2d');
+  // Cada construção é desenhada uma vez em um canvas fora da tela e depois só copiada:
+  // traço a traço, o mapa cheio passava do tempo de um quadro. Valem para um zoom.
+  const carimbos = new Map();
+  let zoomDosCarimbos = '';
   // Veículos em um canvas à parte: andar a 60 quadros não redesenha o mapa.
   const por_cima = animados.getContext('2d');
   // O relógio vai de `hora + 24 × de` até `hora + 24` em `duracao` ms; 0 é parado.
@@ -51,6 +57,9 @@ export function criarMapa(canvas, animados, opcoes) {
   const vista = { x: 49, y: 50, z: 32 };
   const dedos = new Map();
   let dados = { grade: new Uint8Array(), predios: [], porLote: {}, vazao: [], seco: 0 };
+  // As formas da grade atual, e quais células elas cobrem.
+  let construcoes = [];
+  let cobertas = new Uint8Array();
   let marca = null;
   let camada = null; // { tipo, descobertos, raio, centro, faixas }
   let rascunho = null;
@@ -208,17 +217,19 @@ export function criarMapa(canvas, animados, opcoes) {
     const fresta = z >= 12 ? 1 : 0;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const fonte = (tamanho) => (ctx.font = `700 ${Math.round(tamanho)}px system-ui, sans-serif`);
     fonte(z * 0.5);
     const descobertos = new Set(camada?.descobertos);
     const faixas = camada?.faixas && new Map(camada.faixas);
-    // Lotes desenhados com 1, 2 e 3 pontos.
+    // Construções (ou lotes sozinhos, sem forma) desenhadas com 1, 2 e 3 pontos.
     const comPontos = [0, 0, 0];
+    // De perto e sem mapa de cobertura, os lotes viram construções.
+    const comFormas = z >= 12 && !camada;
 
     for (let l = de(oy); l < ate(oy, h); l++) {
       for (let c = de(ox); c < ate(ox, w); c++) {
         const [tipo, ocupacao, ligada, padrao, nivel] = dados.grade.subarray((l * LADO + c) * CAMPOS);
-        if (TIPOS[tipo] === 'Predio') continue;
+        // Lote coberto por uma construção é desenhado inteiro depois, mesmo cortado pela borda.
+        if (TIPOS[tipo] === 'Predio' || (comFormas && cobertas[l * LADO + c])) continue;
         const [x, y] = [ox + c * z, oy + l * z];
         const rua = eRua(tipo);
         const lote = tipo >= 3 && !rua;
@@ -284,6 +295,20 @@ export function criarMapa(canvas, animados, opcoes) {
     }
 
     for (let l = de(oy); l < ate(oy, h); l++) if (dados.vazao[l] < 1000) rioBaixo(l, ox, oy, z);
+    // Quantas construções de 1, 2 e 4 lotes.
+    const tamanhos = [0, 0, 0];
+    if (comFormas) {
+      for (const b of construcoes) {
+        const [x, y] = [ox + b.coluna * z, oy + b.linha * z];
+        if (x >= w || y >= h || x + b.largura * z <= 0 || y + b.altura * z <= 0) continue;
+        const imagem = carimbo(b, z, fresta, comLetras, escala);
+        // No pixel inteiro, para a cópia não borrar.
+        const [px, py] = [Math.round(x * escala) / escala, Math.round(y * escala) / escala];
+        ctx.drawImage(imagem, px, py, imagem.width / escala, imagem.height / escala);
+        comPontos[b.nivel - 1]++;
+        tamanhos[Math.log2(b.largura * b.altura)]++;
+      }
+    }
 
     for (const p of dados.predios) {
       const [sigla, cor] = PREDIOS[p.modelo === 'Padrao' ? p.tipo : p.modelo];
@@ -348,6 +373,7 @@ export function criarMapa(canvas, animados, opcoes) {
     canvas.dataset.vazao = Math.min(...dados.vazao);
     canvas.dataset.secos = dados.vazao.filter((v) => v < dados.seco).length;
     canvas.dataset.pontos = comPontos.some(Boolean) ? comPontos : '';
+    canvas.dataset.construcoes = tamanhos.some(Boolean) ? tamanhos : '';
     // Quantas ruas de cada faixa.
     canvas.dataset.faixas = faixas ? FAIXAS.map((_, n) => camada.faixas.filter((f) => f[1] === n).length) : '';
     pintarTransito();
@@ -404,9 +430,174 @@ export function criarMapa(canvas, animados, opcoes) {
     }
   }
 
+  const fonte = (tamanho) => (ctx.font = `700 ${Math.round(tamanho)}px system-ui, sans-serif`);
+  const retangulo = (cor, x, y, largura, altura) => {
+    ctx.fillStyle = cor;
+    ctx.fillRect(x, y, largura, altura);
+  };
+
+  function contorno(cor, espessura, x, y, largura, altura) {
+    ctx.strokeStyle = cor;
+    ctx.lineWidth = espessura;
+    ctx.strokeRect(x + espessura / 2, y + espessura / 2, largura - espessura, altura - espessura);
+  }
+
+  function poligono(cor, ...p) {
+    ctx.beginPath();
+    ctx.moveTo(p[0], p[1]);
+    for (let n = 2; n < p.length; n += 2) ctx.lineTo(p[n], p[n + 1]);
+    ctx.fillStyle = cor;
+    ctx.fill();
+  }
+
+  /** O canvas da construção, guardado por tudo o que muda a aparência dela. */
+  function carimbo(b, z, fresta, comLetra, escala) {
+    const zoom = `${z} ${escala}`;
+    if (zoom !== zoomDosCarimbos) {
+      carimbos.clear();
+      zoomDosCarimbos = zoom;
+    }
+    // por_lote segue a ordem das zonas em TIPOS, a partir de Moradia.
+    const cabem = dados.porLote[b.tipo - TIPOS.indexOf('Moradia')][b.padrao] * b.largura * b.altura;
+    // Em décimos: bastam para o olho e não criam um carimbo por morador.
+    const cheia = Math.round((10 * b.ocupacao) / cabem) / 10;
+    const chave = `${b.tipo} ${b.padrao} ${b.nivel} ${b.largura} ${b.altura} ${cheia}`;
+    let imagem = carimbos.get(chave);
+    if (imagem) return imagem;
+    imagem = document.createElement('canvas');
+    imagem.width = Math.ceil((b.largura * z - fresta) * escala);
+    imagem.height = Math.ceil((b.altura * z - fresta) * escala);
+    const tela = ctx;
+    ctx = imagem.getContext('2d');
+    ctx.setTransform(escala, 0, 0, escala, 0, 0);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    construcao(b, cheia, z, fresta, comLetra);
+    ctx = tela;
+    carimbos.set(chave, imagem);
+    return imagem;
+  }
+
+  /** Terreno na cor da zona, o telhado com margem, a ocupação, a letra e os pontos. */
+  function construcao(b, cheia, z, fresta, comLetra) {
+    const [x, y] = [0, 0];
+    const terreno = [b.largura * z - fresta, b.altura * z - fresta];
+    retangulo(CORES[b.tipo], x, y, ...terreno);
+    const m = Math.max(1.5, z * 0.1);
+    const [tx, ty, tl, ta] = [x + m, y + m, terreno[0] - 2 * m, terreno[1] - 2 * m];
+    if (b.tipo === TIPOS.indexOf('Industria')) fabrica(b, tx, ty, tl, ta, z);
+    else if (b.tipo === TIPOS.indexOf('Comercio')) loja(b, tx, ty, tl, ta, z);
+    else if (b.padrao === 1) predioAlto(b, tx, ty, tl, ta, z);
+    else casa(b, tx, ty, tl, ta, z);
+    retangulo(`rgba(0,0,0,${0.28 * cheia})`, tx, ty, tl, ta);
+    if (comLetra) {
+      // Menor que no lote vazio, para o telhado aparecer em volta, e abaixo dos pontos.
+      // O halo claro faz ler sobre qualquer telhado.
+      const [letraX, letraY] = [tx + tl / 2, ty + ta * 0.64];
+      fonte(z * 0.4);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 3;
+      ctx.lineJoin = 'round';
+      ctx.strokeText(LETRAS[b.tipo], letraX, letraY);
+      ctx.fillStyle = '#111';
+      ctx.fillText(LETRAS[b.tipo], letraX, letraY);
+      fonte(z * 0.5);
+    }
+    // De longe os pontos saem menores, para o telhado continuar reconhecível.
+    pontos(b.nivel, tx + tl / 2, ty, z < 20 ? 0 : z);
+  }
+
+  /** Telhado de duas águas, com a cumeeira no lado comprido; na de quatro lotes, quatro águas. */
+  function casa(b, x, y, l, a, z) {
+    const [mx, my, fx, fy] = [x + l / 2, y + a / 2, x + l, y + a];
+    ctx.beginPath();
+    if (b.largura === 2 && b.altura === 2) {
+      poligono('#e08552', x, y, fx, y, mx, my);
+      poligono('#c96a3f', x, y, mx, my, x, fy);
+      poligono('#ac5030', fx, y, fx, fy, mx, my);
+      poligono('#8c3a22', x, fy, mx, my, fx, fy);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(fx, fy);
+      ctx.moveTo(fx, y);
+      ctx.lineTo(x, fy);
+    } else if (l >= a) {
+      retangulo('#d97a4a', x, y, l, a / 2);
+      retangulo('#9c4128', x, my, l, a / 2);
+      ctx.moveTo(x, my);
+      ctx.lineTo(fx, my);
+    } else {
+      retangulo('#d97a4a', x, y, l / 2, a);
+      retangulo('#9c4128', mx, y, l / 2, a);
+      ctx.moveTo(mx, y);
+      ctx.lineTo(mx, fy);
+    }
+    ctx.strokeStyle = '#ffd9bd';
+    ctx.lineWidth = Math.max(1, z / 24);
+    ctx.stroke();
+    contorno('#4a1d10', 1, x, y, l, a);
+  }
+
+  /** Janelas em grade, duas por lote em cada direção. */
+  function janelas(cor, b, x, y, l, a) {
+    const [colunas, linhas] = [2 * b.largura, 2 * b.altura];
+    const [dx, dy] = [l / colunas, a / linhas];
+    for (let i = 0; i < colunas; i++) {
+      for (let j = 0; j < linhas; j++) retangulo(cor, x + (i + 0.25) * dx, y + (j + 0.25) * dy, dx / 2, dy / 2);
+    }
+  }
+
+  const bordaGrossa = (z) => Math.max(1.5, z * 0.09);
+
+  /** Prédio de moradia: laje escura, borda grossa e janelas acesas. */
+  function predioAlto(b, x, y, l, a, z) {
+    const e = bordaGrossa(z);
+    retangulo('#4a5872', x, y, l, a);
+    janelas('#ffe28a', b, x + e, y + e, l - 2 * e, a - 2 * e);
+    contorno('#10141f', e, x, y, l, a);
+  }
+
+  /** Laje clara com toldo listrado de azul embaixo; a alta tem borda grossa e janelas. */
+  function loja(b, x, y, l, a, z) {
+    const toldo = Math.max(3, z * 0.22);
+    retangulo('#f7f4ec', x, y, l, a);
+    if (b.padrao === 1) {
+      const e = bordaGrossa(z);
+      janelas('#4d7fb8', b, x + e, y + e, l - 2 * e, a - e - toldo);
+      contorno('#10141f', e, x, y, l, a);
+    } else {
+      contorno('#37474f', 1, x, y, l, a);
+    }
+    const listra = l / (4 * b.largura + 1);
+    retangulo('#1565c0', x, y + a - toldo, l, toldo);
+    for (let n = 1; n < 4 * b.largura + 1; n += 2) retangulo('#fff', x + n * listra, y + a - toldo, listra, toldo);
+  }
+
+  /** Telhado em faixas e uma chaminé; nos níveis 2 e 3, duas. */
+  function fabrica(b, x, y, l, a, z) {
+    const faixas = 3 * b.largura;
+    retangulo('#a9adb5', x, y, l, a);
+    for (let n = 0; n < faixas; n++) retangulo('#696e79', x + ((n + 0.5) * l) / faixas, y, l / faixas / 2, a);
+    contorno('#2b2e35', 1, x, y, l, a);
+    const raio = Math.max(1.8, z * 0.13);
+    for (let n = 0; n < Math.min(2, b.nivel); n++) {
+      ctx.beginPath();
+      ctx.arc(x + l - raio - 0.5 - n * (2 * raio + 0.5), y + a - raio - 0.5, raio, 0, 2 * Math.PI);
+      ctx.fillStyle = '#b3261e';
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x + l - raio - 0.5 - n * (2 * raio + 0.5), y + a - raio - 0.5, raio * 0.4, 0, 2 * Math.PI);
+      ctx.fillStyle = '#222';
+      ctx.fill();
+    }
+  }
+
   /** O nível do lote no alto dele: pontos escuros com aro branco, acima da letra. */
   function pontos(quantos, meio, topo, z) {
-    const raio = Math.max(1.5, z * 0.07);
+    const raio = z ? Math.max(1.5, z * 0.07) : 1;
     ctx.fillStyle = '#111';
     ctx.strokeStyle = '#fff';
     ctx.lineWidth = 1;
@@ -573,7 +764,13 @@ export function criarMapa(canvas, animados, opcoes) {
         JSON.stringify(novos.predios) === JSON.stringify(dados.predios) &&
         String(novos.vazao) === String(dados.vazao);
       dados = novos;
-      if (!igual) redesenhar();
+      if (igual) return;
+      construcoes = formas(dados.grade, LADO, CAMPOS);
+      cobertas = new Uint8Array(LADO * LADO);
+      for (const b of construcoes) {
+        for (let l = b.linha; l < b.linha + b.altura; l++) cobertas.fill(1, l * LADO + b.coluna, l * LADO + b.coluna + b.largura);
+      }
+      redesenhar();
     },
     marcar(nova) {
       if (JSON.stringify(nova) === JSON.stringify(marca)) return;

@@ -1,7 +1,7 @@
 // Conteúdo dos painéis: cada função devolve [título, html].
-import { CAMPOS, LADO, TIPOS } from './mapa.js?v=9e9787f';
-import { painelDoRio, textoDoModelo } from './rio.js?v=9e9787f';
-import { NOMES, CURTOS, DO_SOCORRO, RAMOS, VEICULOS, VERBAS, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo } from './textos.js?v=9e9787f';
+import { CAMPOS, LADO, TIPOS } from './mapa.js?v=21d6eda';
+import { painelDoRio, textoDoModelo } from './rio.js?v=21d6eda';
+import { NOMES, CURTOS, DO_SOCORRO, RAMOS, VEICULOS, VERBAS, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo } from './textos.js?v=21d6eda';
 
 const linhas = (itens) =>
   `<dl>${itens.map(([nome, valor]) => `<div><dt>${nome}</dt><dd>${valor}</dd></div>`).join('')}</dl>`;

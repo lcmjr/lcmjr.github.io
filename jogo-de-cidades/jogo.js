@@ -1,11 +1,11 @@
-import { carregarPonte } from './ponte.js?v=9e9787f';
-import { criarMapa, CAMPOS, LADO, TIPOS } from './mapa.js?v=9e9787f';
-import { comandosDe } from './comandos.js?v=9e9787f';
-import { avisoAtual } from './avisos.js?v=9e9787f';
-import { painelDeMetas, progresso, cumpridas, premioDe, fraseDaMeta, marcoDeMoradores } from './metas.js?v=9e9787f';
-import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=9e9787f';
-import { cartoesDeAgua, textoDaPrevia } from './rio.js?v=9e9787f';
-import { NOMES, CURTOS, GRUPOS, AGUAS, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=9e9787f';
+import { carregarPonte } from './ponte.js?v=21d6eda';
+import { criarMapa, CAMPOS, LADO, TIPOS } from './mapa.js?v=21d6eda';
+import { comandosDe } from './comandos.js?v=21d6eda';
+import { avisoAtual } from './avisos.js?v=21d6eda';
+import { painelDeMetas, progresso, cumpridas, premioDe, fraseDaMeta, marcoDeMoradores } from './metas.js?v=21d6eda';
+import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=21d6eda';
+import { cartoesDeAgua, textoDaPrevia } from './rio.js?v=21d6eda';
+import { NOMES, CURTOS, GRUPOS, AGUAS, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=21d6eda';
 
 // O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';
