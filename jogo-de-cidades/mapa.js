@@ -1,13 +1,13 @@
 // Desenho do mapa e gestos. Não sabe nada das regras: devolve células e áreas tocadas.
-import { CURTOS, meses } from './textos.js?v=a8f4bcf';
-import { ICONES } from './icones.js?v=a8f4bcf';
-import { criarCarros } from './carros.js?v=a8f4bcf';
-import { formas } from './formas.js?v=a8f4bcf';
+import { CURTOS, funerario, meses } from './textos.js?v=741f804';
+import { ICONES } from './icones.js?v=741f804';
+import { criarCarros } from './carros.js?v=741f804';
+import { formas } from './formas.js?v=741f804';
 
 export const LADO = 96;
 /** Bytes por célula da grade: tipo, ocupação, ligada, padrão e nível. */
 export const CAMPOS = 5;
-export const TIPOS = ['Livre', 'Agua', 'Rua', 'Moradia', 'Comercio', 'Industria', 'Predio', 'Ponte'];
+export const TIPOS = ['Livre', 'Agua', 'Rua', 'Moradia', 'Comercio', 'Industria', 'Predio', 'Ponte', 'Obra'];
 const CORES = ['#efe6cf', '#1f4e79', '#4a4a4a', '#7cc47a', '#9fd0f0', '#f2d24b'];
 const LETRAS = { 3: 'M', 4: 'C', 5: 'I' };
 // Ícone e cor de cada construção: o tipo do serviço ou, se não for o padrão, o modelo.
@@ -22,9 +22,18 @@ const PREDIOS = {
   Bombeiros: ['firetruck', '#8c1c13'],
   Captacao: ['wave-sine', '#00695c'],
   Reservatorio: ['bucket-droplet', '#0277bd'],
+  Cemiterio: ['grave', '#455a64'],
+  Crematorio: ['flame', '#6d4c41'],
 };
-const NO_MAPA = { ...CURTOS, Prefeitura: 'Prefeitura', Captacao: 'Captação', Reservatorio: 'Reservatório' };
+const NO_MAPA = { ...CURTOS, Prefeitura: 'Prefeitura', Captacao: 'Captação', Reservatorio: 'Reservatório',
+  Cemiterio: 'Cemitério', Crematorio: 'Crematório' };
 const TRACOS = Object.fromEntries(Object.entries(ICONES).map(([nome, d]) => [nome, new Path2D(d)]));
+const OBRAS = {
+  Porto: ['Porto', '#004d40'],
+  Estadio: ['Estádio', '#33691e'],
+  Exposicao: ['Expo', '#ad1457'],
+  Hidreletrica: ['Hi', '#01579b'],
+};
 // Margem descoberta pelo rio baixo, leito seco e o fio que sobra nele.
 const MARGEM = '#cdb98b';
 const LEITO = '#8a5a33';
@@ -64,7 +73,7 @@ export function criarMapa(canvas, animados, opcoes) {
   // Centro da vista em células (x = coluna, y = linha) e pixels CSS por célula.
   const vista = { x: 49, y: 50, z: 32 };
   const dedos = new Map();
-  let dados = { grade: new Uint8Array(), predios: [], porLote: {}, vazao: [], seco: 0 };
+  let dados = { grade: new Uint8Array(), predios: [], canteiros: [], porLote: {}, vazao: [], seco: 0, adutoras: [] };
   // As formas da grade atual, e quais células elas cobrem.
   let construcoes = [];
   let cobertas = new Uint8Array();
@@ -120,10 +129,11 @@ export function criarMapa(canvas, animados, opcoes) {
   function area(forma, inicio, fim) {
     const celula = (v) => limitar(Math.floor(v), 0, LADO - 1);
     if (forma === 'predio') {
-      // O prédio 2 × 2 fica centrado no dedo.
-      const l = limitar(Math.round(fim.y) - 1, 0, LADO - 2);
-      const c = limitar(Math.round(fim.x) - 1, 0, LADO - 2);
-      return { l0: l, c0: c, l1: l + 1, c1: c + 1 };
+      // O prédio fica centrado no dedo: 2 × 2, ou o lado da grande obra.
+      const lado = opcoes.lado();
+      const l = limitar(Math.round(fim.y - lado / 2), 0, LADO - lado);
+      const c = limitar(Math.round(fim.x - lado / 2), 0, LADO - lado);
+      return { l0: l, c0: c, l1: l + lado - 1, c1: c + lado - 1 };
     }
     let [l, c] = [celula(fim.y), celula(fim.x)];
     const [li, ci] = [celula(inicio.y), celula(inicio.x)];
@@ -230,6 +240,7 @@ export function criarMapa(canvas, animados, opcoes) {
     const faixas = camada?.faixas && new Map(camada.faixas);
     // Lotes de onde sai metade das viagens do trecho tocado.
     const origens = new Set(camada?.origens);
+    const adutoras = new Set(dados.adutoras);
     // Construções (ou lotes sozinhos, sem forma) desenhadas com 1, 2 e 3 pontos.
     const comPontos = [0, 0, 0];
     // De perto e sem mapa de cobertura, os lotes viram construções.
@@ -239,7 +250,7 @@ export function criarMapa(canvas, animados, opcoes) {
       for (let c = de(ox); c < ate(ox, w); c++) {
         const [tipo, ocupacao, ligada, padrao, nivel] = dados.grade.subarray((l * LADO + c) * CAMPOS);
         // Lote coberto por uma construção é desenhado inteiro depois, mesmo cortado pela borda.
-        if (TIPOS[tipo] === 'Predio' || (comFormas && cobertas[l * LADO + c])) continue;
+        if (TIPOS[tipo] === 'Predio' || TIPOS[tipo] === 'Obra' || (comFormas && cobertas[l * LADO + c])) continue;
         const [x, y] = [ox + c * z, oy + l * z];
         const rua = eRua(tipo);
         const lote = tipo >= 3 && !rua;
@@ -252,10 +263,18 @@ export function criarMapa(canvas, animados, opcoes) {
         ctx.fillRect(x, y, z - borda + 0.5 * !borda, z - borda + 0.5 * !borda);
         if (faixa && z >= 8) marcarFaixa(faixa, x, y, z);
         if (TIPOS[tipo] === 'Ponte') guardaCorpo(l, c, x, y, z);
+        // Adutora: um quadrado azul com aro claro no meio da rua.
+        if (rua && adutoras.has(l * LADO + c)) {
+          ctx.fillStyle = '#e8e2cf';
+          ctx.fillRect(x + 0.25 * z, y + 0.25 * z, 0.5 * z, 0.5 * z);
+          ctx.fillStyle = '#1565c0';
+          ctx.fillRect(x + 0.32 * z, y + 0.32 * z, 0.36 * z, 0.36 * z);
+        }
         if (!lote) continue;
         // por_lote segue a ordem das zonas em TIPOS, a partir de Moradia.
-        const porLote = dados.porLote[tipo - TIPOS.indexOf('Moradia')][padrao];
-        ctx.fillStyle = `rgba(0,0,0,${(0.28 * ocupacao) / porLote})`;
+        const porLote = dados.porLote[tipo - TIPOS.indexOf('Moradia')][padrao][nivel - 1];
+        // Quem ficou depois de o lote perder nível passa do que cabe: escurece como cheio.
+        ctx.fillStyle = `rgba(0,0,0,${0.28 * Math.min(1, ocupacao / porLote)})`;
         ctx.fillRect(x, y, z - fresta, z - fresta);
         // Cobertura: atendido fica claro na cor do serviço; descoberto, vermelho cheio com "!".
         // Com ruas pintadas, os lotes esmaecem para as faixas aparecerem.
@@ -359,6 +378,26 @@ export function criarMapa(canvas, animados, opcoes) {
       }
     }
     canvas.dataset.icones = icones || '';
+
+    // O canteiro se preenche em três partes, uma por fase.
+    for (const o of dados.canteiros) {
+      const [sigla, cor] = OBRAS[o.obra];
+      const [x, y, lado] = [ox + o.coluna * z + fresta, oy + o.linha * z + fresta, o.lado * z - 2 * fresta];
+      ctx.fillStyle = cor;
+      ctx.fillRect(x, y, lado, lado);
+      if (!o.pronta) {
+        const vazio = (lado * (3 - o.fases)) / 3;
+        ctx.fillStyle = '#cfc8b4';
+        ctx.fillRect(x, y, lado, vazio);
+        if (o.meses) listras(x, y + vazio - lado / 3, lado / 3);
+      }
+      if (!comLetras) continue;
+      ctx.strokeStyle = '#111';
+      ctx.lineWidth = 4;
+      ctx.strokeText(sigla, x + lado / 2, y + lado / 2);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(sigla, x + lado / 2, y + lado / 2);
+    }
 
     const destaque = rascunho ? { area: rascunho, ruim: false } : marca;
     if (destaque) {
@@ -497,9 +536,9 @@ export function criarMapa(canvas, animados, opcoes) {
       zoomDosCarimbos = zoom;
     }
     // por_lote segue a ordem das zonas em TIPOS, a partir de Moradia.
-    const cabem = dados.porLote[b.tipo - TIPOS.indexOf('Moradia')][b.padrao] * b.largura * b.altura;
+    const cabem = dados.porLote[b.tipo - TIPOS.indexOf('Moradia')][b.padrao][b.nivel - 1] * b.largura * b.altura;
     // Em décimos: bastam para o olho e não criam um carimbo por morador.
-    const cheia = Math.round((10 * b.ocupacao) / cabem) / 10;
+    const cheia = Math.min(10, Math.round((10 * b.ocupacao) / cabem)) / 10;
     const chave = `${b.tipo} ${b.padrao} ${b.nivel} ${b.largura} ${b.altura} ${cheia}`;
     let imagem = carimbos.get(chave);
     if (imagem) return imagem;
@@ -730,7 +769,7 @@ export function criarMapa(canvas, animados, opcoes) {
       if (fase === 'ida') contornar(...canto(alvo), z);
       // O paciente está chegando: o hospital pisca.
       if (fase === 'entrega' && acesa) {
-        const base = dados.predios.find((p) => p.tipo === tipo && encosta(p, caminho[0]));
+        const base = dados.predios.find((p) => p.tipo === tipo && !funerario(p) && encosta(p, caminho[0]));
         if (base) contornar(...canto(base.linha * LADO + base.coluna), 2 * z);
       }
       // Vai, espera no local e volta no mesmo tempo da ida.
@@ -794,6 +833,7 @@ export function criarMapa(canvas, animados, opcoes) {
         novos.grade.length === dados.grade.length &&
         novos.grade.every((v, i) => v === dados.grade[i]) &&
         JSON.stringify(novos.predios) === JSON.stringify(dados.predios) &&
+        JSON.stringify(novos.canteiros) === JSON.stringify(dados.canteiros) &&
         String(novos.vazao) === String(dados.vazao);
       dados = novos;
       if (igual) return;

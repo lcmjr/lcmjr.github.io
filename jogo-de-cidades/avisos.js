@@ -1,7 +1,8 @@
 // O aviso do topo do mapa: um por vez, do mais urgente ao menos.
-import { CAMPOS, TIPOS } from './mapa.js?v=a8f4bcf';
-import { NOMES, CURTOS, inteiro, dinheiro, meses, fraseDoElo } from './textos.js?v=a8f4bcf';
-import { fraseDaMeta } from './metas.js?v=a8f4bcf';
+import { CAMPOS, TIPOS } from './mapa.js?v=741f804';
+import { NOMES, CURTOS, inteiro, dinheiro, meses, fraseDoElo, funerario } from './textos.js?v=741f804';
+import { fraseDaMeta } from './metas.js?v=741f804';
+import { obraParada, obraDe } from './obras.js?v=741f804';
 
 // Por causa de perda, na ordem de `chamados`: longe, sem veículo, sem leito.
 const SOCORRO = {
@@ -23,6 +24,28 @@ function rumo({ linha, coluna }) {
 // O que a cidade "pede" quando o serviço chega.
 const PEDE = (tipo) => (tipo === 'Lixo' ? 'coleta de lixo' : CURTOS[tipo].toLowerCase());
 
+/** Um aviso de cada vez: sem caminho, cano cheio ou a regra que vem aí. */
+function avisoDosCanos(e, acoes) {
+  const { meses: faltam, trechos, custo, secos, sem_ligacao: sem } = e.rede;
+  const lotes = (n) => (n === 1 ? '1 lote' : `${n} lotes`);
+  const agua = () => acoes.usar('Agua');
+  if (sem.length) {
+    const quando = e.rede.ligacao_meses ? `Em ${meses(e.rede.ligacao_meses)}, ` : '';
+    return [`${quando}${lotes(sem.length)} sem ligação de água: ligue a rua ou faça um poço ali`, agua, true];
+  }
+  if (faltam === null) return null;
+  const obra = trechos.length === 1 ? '1 trecho por adutora' : `${trechos.length} trechos por adutora`;
+  if (faltam === 0 && secos.length) {
+    return trechos.length
+      ? [`${lotes(secos.length)} sem água: trocar ${obra}, ${dinheiro(custo)}`, acoes.canos, true]
+      : [`${lotes(secos.length)} sem água: faça outra fonte por perto`, agua, true];
+  }
+  if (faltam > 0 && trechos.length) {
+    return [`Em ${meses(faltam)} os canos ganham limite: trocar ${obra}`, acoes.canos, true];
+  }
+  return null;
+}
+
 /** [texto, ação ao tocar, se pode tomar a linha inteira] do aviso mais importante, ou nada. */
 export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cumprida }, acoes) {
   const financas = acoes.financas;
@@ -32,7 +55,7 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cu
     return [`Caixa negativo: falência em ${meses(e.meses_falencia - e.meses_negativos)}`, financas];
   }
   if (cumprida) return [cumprida, acoes.metas, true];
-  const predio = (tipo) => e.predios.some((p) => p.tipo === tipo);
+  const predio = (tipo) => e.predios.some((p) => p.tipo === tipo && !funerario(p));
   // Recém-chegado e sem prédio: ainda há prazo antes de pesar por inteiro.
   const novo = (s) => s.peso < 1000 && !predio(s.tipo);
   const pede = (s) => [`A cidade agora pede ${PEDE(s.tipo)}: construa em até ${meses(s.cheio_em)}`, usar(s.tipo), true];
@@ -64,7 +87,7 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cu
       const causa = perdas.indexOf(Math.max(...perdas));
       if (s.cobertura >= 800 || !perdas[causa]) continue;
       // Longe pede um prédio em outro lugar; o resto, olhar os que já existem.
-      const abrir = causa === 0 ? usar(s.tipo) : () => acoes.sede(e.predios.find((p) => p.tipo === s.tipo));
+      const abrir = causa === 0 ? usar(s.tipo) : () => acoes.sede(e.predios.find((p) => p.tipo === s.tipo && !funerario(p)));
       return [SOCORRO[s.tipo][causa], abrir];
     }
     if (s.atendidos * 10 < e.populacao * 8) {
@@ -72,6 +95,11 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cu
       return [`${CURTOS[s.tipo]} atende só ${parte}% dos moradores`, usar(s.tipo)];
     }
   }
+  if (e.funeral.sem_destino) {
+    return [`${inteiro.format(e.funeral.sem_destino)} mortos sem destino: faça cemitério`, usar('Cemiterio'), true];
+  }
+  const canos = avisoDosCanos(e, acoes);
+  if (canos) return canos;
   if (e.rio.falta) {
     const { estacao, meses: faltam } = e.rio.falta;
     const quando = estacao === 'Estiagem' ? 'Estiagem forte' : 'Seca';
@@ -114,6 +142,16 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cu
   const sede = e.predios.find((p) => p.tipo === 'Prefeitura');
   if (exigidos !== null && !sede.obra && e.populacao >= exigidos) {
     return [`A prefeitura já pode ir ao nível ${nivel + 1}`, () => acoes.sede(sede)];
+  }
+  // Depois dos problemas da cidade: dinheiro sobrando é o menos urgente.
+  const parado = e.caixa_parado;
+  // Um mês antes de começar a cobrar.
+  if (parado.cobra && parado.meses >= (parado.limite - 1) * 1000) {
+    return ['Caixa parado: escolha uma obra ou baixe os impostos', acoes.obras, true];
+  }
+  const obra = obraParada(e);
+  if (obra && e.caixa >= obraDe(e, obra.obra).fase) {
+    return [`${NOMES[obra.obra]}: pague a fase ${obra.fases + 1} por ${dinheiro(obraDe(e, obra.obra).fase)}`, acoes.obras, true];
   }
   const { atual } = e.metas;
   return atual && [`Meta: ${fraseDaMeta(atual.alvo, atual.meses)}`, acoes.metas, true];

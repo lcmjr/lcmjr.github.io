@@ -1,13 +1,16 @@
 // Traduz a área desenhada com uma ferramenta na lista de comandos do núcleo.
-import { GRUPOS } from './textos.js?v=a8f4bcf';
+import { GRUPOS } from './textos.js?v=741f804';
 
 /** Ignora o que já está como pedido ou não serve; o núcleo decide o resto. */
-export function comandosDe(ferramenta, area, celula, padraoDe, predios) {
+export function comandosDe(ferramenta, area, celula, padraoDe, predios, canteiros) {
   const { l0, c0, l1, c1 } = area;
-  if (ferramenta === 'Captacao' || ferramenta === 'Reservatorio') {
+  if (GRUPOS.obras.includes(ferramenta)) {
+    return [{ ConstruirObra: { linha: l0, coluna: c0, obra: ferramenta } }];
+  }
+  if (['Captacao', 'Reservatorio', 'Cemiterio', 'Crematorio'].includes(ferramenta)) {
     return [{ ConstruirModelo: { linha: l0, coluna: c0, modelo: ferramenta } }];
   }
-  if (GRUPOS.predios.includes(ferramenta)) {
+  if (ferramenta !== 'Adutora' && GRUPOS.predios.includes(ferramenta)) {
     return [{ Construir: { linha: l0, coluna: c0, tipo: ferramenta } }];
   }
   const celulas = [];
@@ -23,9 +26,11 @@ export function comandosDe(ferramenta, area, celula, padraoDe, predios) {
     comandos = celulas
       .filter((p) => ['Livre', 'Agua', ...GRUPOS.zonas].includes(tipo(p)))
       .map((p) => ({ AbrirRua: p }));
+  } else if (ferramenta === 'Adutora') {
+    comandos = celulas.filter((p) => ['Rua', 'Ponte'].includes(tipo(p))).map((p) => ({ PorAdutora: p }));
   } else if (ferramenta === 'Demolir') {
     comandos = celulas
-      .filter((p) => !['Livre', 'Agua', 'Predio'].includes(tipo(p)))
+      .filter((p) => !['Livre', 'Agua', 'Predio', 'Obra'].includes(tipo(p)))
       .map((p) => ({ Demolir: p }));
     // Um comando por prédio, por mais células que a área pegue.
     for (const p of predios) {
@@ -33,6 +38,10 @@ export function comandosDe(ferramenta, area, celula, padraoDe, predios) {
       if (dentro && p.tipo !== 'Prefeitura') {
         comandos.push({ Demolir: { linha: p.linha, coluna: p.coluna } });
       }
+    }
+    for (const o of canteiros) {
+      const dentro = o.linha <= l1 && o.linha + o.lado > l0 && o.coluna <= c1 && o.coluna + o.lado > c0;
+      if (dentro) comandos.push({ Demolir: { linha: o.linha, coluna: o.coluna } });
     }
   } else {
     comandos = celulas
@@ -45,5 +54,6 @@ export function comandosDe(ferramenta, area, celula, padraoDe, predios) {
   const p = celulas.find((c) => tipo(c) !== 'Livre') ?? celulas[0];
   if (ferramenta === 'rua') return [{ AbrirRua: p }];
   if (ferramenta === 'Demolir') return [{ Demolir: p }];
+  if (ferramenta === 'Adutora') return [{ PorAdutora: p }];
   return [{ Zonear: { ...p, zona, padrao } }];
 }

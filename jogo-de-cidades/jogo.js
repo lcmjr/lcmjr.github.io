@@ -1,12 +1,14 @@
-import { carregarPonte } from './ponte.js?v=a8f4bcf';
-import { criarMapa, CAMPOS, LADO, TIPOS } from './mapa.js?v=a8f4bcf';
-import { comandosDe } from './comandos.js?v=a8f4bcf';
-import { avisoAtual } from './avisos.js?v=a8f4bcf';
-import { painelDeMetas, progresso, cumpridas, premioDe, fraseDaMeta, marcoDeMoradores } from './metas.js?v=a8f4bcf';
-import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=a8f4bcf';
-import { painelDePoliticas } from './politicas.js?v=a8f4bcf';
-import { cartoesDeAgua, textoDaPrevia } from './rio.js?v=a8f4bcf';
-import { NOMES, CURTOS, GRUPOS, AGUAS, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=a8f4bcf';
+import { carregarPonte } from './ponte.js?v=741f804';
+import { criarMapa, CAMPOS, LADO, TIPOS } from './mapa.js?v=741f804';
+import { comandosDe } from './comandos.js?v=741f804';
+import { avisoAtual } from './avisos.js?v=741f804';
+import { painelDeMetas, progresso, cumpridas, premioDe, fraseDaMeta, marcoDeMoradores } from './metas.js?v=741f804';
+import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=741f804';
+import { painelDePoliticas } from './politicas.js?v=741f804';
+import { cartoesDeAgua, painelDaRede, textoDaPrevia } from './rio.js?v=741f804';
+import { cartoesDaSaude } from './funeral.js?v=741f804';
+import { NOMES, CURTOS, GRUPOS, AGUAS, SAUDES, funerario, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=741f804';
+import { painelDasObras, obraDe, placar } from './obras.js?v=741f804';
 
 // O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';
@@ -16,6 +18,7 @@ const CARROS = 300;
 const MORADORES_POR_CARRO = 60;
 
 const $ = (id) => document.getElementById(id);
+const daAgua = (nome) => AGUAS.includes(nome) || nome === 'Adutora';
 
 // O detalhe do leitor de JSON vem em inglês e não ajuda o jogador.
 const motivo = (erro) => erro.replace(/^(texto|pedido) inválido: .*/s, 'o arquivo está danificado');
@@ -44,6 +47,8 @@ let mapaEscolhido = null; // serviço do seletor de mapas ou 'Transito'; null é
 const LEGENDAS = {
   socorro: ['até metade do prazo', 'no prazo', 'tarde demais'],
   transito: ['com folga', 'quase cheia', 'cheia: atrasa'],
+  agua: ['folga', 'acima de 80%', 'cano cheio'],
+  agua: ['folga', 'acima de 80%', 'cano cheio'],
 };
 let falhaAoSalvar = false;
 let cumprida = null; // aviso da meta que acabou de ser cumprida
@@ -54,9 +59,10 @@ let dedoNoPainel = null; // pointerId
 const mapa = criarMapa($('mapa'), $('veiculos'), {
   forma: () => {
     if (!aberta || !ferramenta) return null;
-    if (ferramenta === 'rua') return 'linha';
-    return GRUPOS.predios.includes(ferramenta) ? 'predio' : 'retangulo';
+    if (ferramenta === 'rua' || ferramenta === 'Adutora') return 'linha';
+    return GRUPOS.predios.includes(ferramenta) || GRUPOS.obras.includes(ferramenta) ? 'predio' : 'retangulo';
   },
+  lado: () => obraDe(e, ferramenta)?.lado ?? 2,
   tocar(linha, coluna) {
     if (!aberta) return;
     const tipo = celula(linha, coluna);
@@ -96,7 +102,7 @@ function quebrar(erro) {
 
 function avaliarPrevia() {
   if (!previa) return;
-  previa.comandos = comandosDe(ferramenta, previa.area, celula, padraoDe, e.predios);
+  previa.comandos = comandosDe(ferramenta, previa.area, celula, padraoDe, e.predios, e.obras.canteiros);
   const r = pedir({ op: 'previa', comandos: previa.comandos });
   previa.custo = r.custo;
   previa.erro = r.erro;
@@ -109,7 +115,7 @@ function avaliarPrevia() {
   if (!r.erro && (ferramenta === 'Captacao' || ferramenta === 'Reservatorio')) {
     const { l0: linha, c0: coluna } = previa.area;
     previa.rende = pedir({ op: 'rende', modelo: ferramenta, linha, coluna }).rende;
-  } else if (!r.erro && GRUPOS.predios.includes(ferramenta)) {
+  } else if (!r.erro && ferramenta !== 'Adutora' && GRUPOS.predios.includes(ferramenta) && !SAUDES.slice(1).includes(ferramenta)) {
     const { l0: linha, c0: coluna } = previa.area;
     const { ganho, unidade } = pedir({ op: 'ganho', tipo: ferramenta, linha, coluna });
     Object.assign(previa, { ganho, unidade });
@@ -149,9 +155,11 @@ function desenharTela() {
   mapa.atualizar({
     grade,
     predios: e.predios.map(({ tipo, modelo, linha, coluna, nivel, obra }) => ({ tipo, modelo, linha, coluna, nivel, obra })),
+    canteiros: e.obras.canteiros,
     vazao: e.rio.vazao,
     seco: e.rio.seco,
     porLote: e.por_lote,
+    adutoras: e.rede.adutoras,
   });
   mapa.marcar(previa && { area: previa.area, ruim: Boolean(previa.erro) });
   const { hora, trajetos } = pedir({ op: 'trajetos' });
@@ -198,7 +206,7 @@ function desenharTela() {
     e.servicos.some(
       (s) =>
         s.socorro &&
-        e.predios.some((p) => p.tipo === s.tipo) &&
+        e.predios.some((p) => p.tipo === s.tipo && !funerario(p)) &&
         pedir({ op: 'cobertura', tipo: s.tipo }).descobertos.length,
     );
   const aviso = avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cumprida }, {
@@ -208,6 +216,8 @@ function desenharTela() {
     usar: escolher,
     soltar: () => mudarVelocidade(1),
     metas: () => abrirPainel({ tipo: 'metas' }),
+    canos: () => abrirPainel({ tipo: 'canos' }),
+    obras: () => abrirPainel({ tipo: 'obras' }),
     sede: abrirPredio,
     cruzamento: ({ linha, coluna }) => {
       // Escolher o mapa fecha o painel: ele abre depois.
@@ -260,7 +270,8 @@ function desenharTela() {
               ? `<button data-ferramenta="${s.tipo}">${CURTOS[s.tipo]}</button>`
               : `<button data-ferramenta="${s.tipo}" disabled>${CURTOS[s.tipo]}<small>${moradores(s.desbloqueio)}</small></button>`,
           )
-          .join('') + (AGUAS.includes(ferramenta) ? cartoesDeAgua(e) : '')
+          .join('') + (daAgua(ferramenta) ? cartoesDeAgua(e) : '') +
+          (SAUDES.includes(ferramenta) ? cartoesDaSaude(e) : '')
       : (GRUPOS[grupo] ?? [])
           .map((f) =>
             f.endsWith('Alta') && !e.alta.liberada
@@ -270,11 +281,12 @@ function desenharTela() {
           .join(''),
   );
   // Sete serviços e a prévia juntos cobririam o mapa.
-  $('opcoes').hidden = !grupo || Boolean(painel) || (grupo === 'predios' && Boolean(previa));
+  $('opcoes').hidden = !grupo || grupo === 'obras' || Boolean(painel) || (grupo === 'predios' && Boolean(previa));
   for (const botao of document.querySelectorAll('[data-ferramenta], [data-grupo]')) {
     const { ferramenta: f, grupo: g } = botao.dataset;
-    // O botão "Água" dos serviços vale pelos três modelos.
-    const marcado = f === 'Agua' && !botao.closest('#cartoes') ? AGUAS.includes(ferramenta) : f === ferramenta;
+    // Os botões "Água" e "Saúde" dos serviços valem pelos três modelos de cada um.
+    const modelos = { Agua: [...AGUAS, 'Adutora'], Saude: SAUDES }[f];
+    const marcado = modelos && !botao.closest('#cartoes') ? modelos.includes(ferramenta) : f === ferramenta;
     botao.setAttribute('aria-pressed', f ? marcado : g === grupo || GRUPOS[g].includes(ferramenta));
   }
   const { liberado, desbloqueio } = e.transito;
@@ -292,10 +304,18 @@ function desenharTela() {
 
 /** Cobertura do prédio aberto, da ferramenta ou do mapa escolhido, nesta ordem. */
 function desenharCobertura() {
-  const aberto = painel?.tipo === 'celula' ? predioEm(e, painel) : null;
-  const servico = [aberto?.tipo, ferramenta, mapaEscolhido]
-    .map((tipo) => e.servicos.find((s) => s.tipo === tipo && (s.raio || s.socorro)))
-    .find(Boolean);
+  const tocado = painel?.tipo === 'celula' ? predioEm(e, painel) : null;
+  // Cemitério não tem a cobertura do posto.
+  const aberto = tocado && !funerario(tocado) ? tocado : null;
+  // Os canos aparecem com qualquer coisa da água aberta, depois de anunciada a vazão.
+  const agua =
+    mapaEscolhido === 'Agua' ||
+    (e.rede.meses !== null && (painel?.tipo === 'canos' || daAgua(ferramenta) || aberto?.tipo === 'Agua'));
+  const servico = agua
+    ? { tipo: 'Agua', raio: 0 }
+    : [aberto?.tipo, ferramenta, mapaEscolhido]
+        .map((tipo) => e.servicos.find((s) => s.tipo === tipo && (s.raio || s.socorro)))
+        .find(Boolean);
   let camada = null;
   if (servico) {
     const { tipo } = servico;
@@ -320,7 +340,7 @@ function desenharCobertura() {
   }
   mapa.sobrepor(camada);
   $('legenda').hidden = !camada?.faixas;
-  const legenda = LEGENDAS[camada?.tipo === 'Transito' ? 'transito' : 'socorro'];
+  const legenda = LEGENDAS[{ Transito: 'transito', Agua: 'agua' }[camada?.tipo] ?? 'socorro'];
   document.querySelectorAll('#legenda span').forEach((item, n) => (item.textContent = legenda[n]));
 }
 
@@ -363,6 +383,8 @@ function desenharPainel() {
     if (!painel.previas || painel.mes !== e.mes) Object.assign(painel, { previas: pedir({ op: 'politicas' }), mes: e.mes });
     conteudo = painelDePoliticas(e, painel.previas);
   }
+  else if (painel?.tipo === 'canos') conteudo = painelDaRede(e);
+  else if (painel?.tipo === 'obras') conteudo = painelDasObras(e);
   else if (painel) {
     const [titulo, texto, sim] = CONFIRMACOES[painel.tipo];
     conteudo = [
@@ -445,12 +467,22 @@ function mudarVelocidade(nova) {
 }
 
 function passarDia() {
-  const { mes, metas } = e;
+  const { mes, metas, obras } = e;
   pedir({ op: 'dia' });
   desenharTela();
+  anunciarExposicao(obras);
   if (e.mes !== mes || e.falida) salvar();
   conferirFim();
   anunciar(cumpridas(metas, e.metas));
+}
+
+const expoPronta = (obras) => obras.canteiros.some((c) => c.obra === 'Exposicao' && c.pronta);
+
+/** A inauguração da exposição é o título da partida. */
+function anunciarExposicao(antes) {
+  if (expoPronta(antes) || !expoPronta(e.obras) || $('dialogo').open) return;
+  salvar();
+  dialogo('Cidade da Exposição!', `A Exposição internacional abriu. ${placar(e)}`, [['Continuar', () => {}]]);
 }
 
 /** Marco de moradores abre um diálogo; as outras passam pelo aviso. */
@@ -620,7 +652,12 @@ document.addEventListener('click', (evento) => {
   else if (acao === 'politicas') abrirPainel({ tipo: 'politicas' });
   else if (acao === 'aprovar') executar([{ AprovarPolitica: { politica: botao.dataset.politica } }]);
   else if (acao === 'encerrar') executar([{ EncerrarPolitica: { politica: botao.dataset.politica } }]);
+  else if (acao === 'obras') abrirPainel({ tipo: 'obras' });
+  else if (acao === 'fase') executar(['PagarFase']);
   else if (acao === 'sede') abrirPredio(e.predios.find((p) => p.tipo === 'Prefeitura'));
+  else if (acao === 'adutoras') {
+    executar(e.rede.trechos.map((i) => ({ PorAdutora: { linha: Math.floor(i / LADO), coluna: i % LADO } })));
+  }
   else if (acao === 'melhorar') melhorar();
   else if (acao === 'construir') construirOutro();
   else if (acao === 'ramo') escolherRamo(botao.dataset.ramo);

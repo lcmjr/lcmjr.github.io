@@ -11,12 +11,19 @@ export const NOMES = {
   Agua: 'Poço de água',
   Captacao: 'Captação no rio',
   Reservatorio: 'Reservatório',
+  Cemiterio: 'Cemitério',
+  Crematorio: 'Crematório',
+  Adutora: 'Adutora',
   Prefeitura: 'Prefeitura',
   Lixo: 'Coleta de lixo',
   Saude: 'Posto de saúde',
   Educacao: 'Escola',
   Policia: 'Delegacia',
   Bombeiros: 'Bombeiros',
+  Porto: 'Porto de cargas',
+  Estadio: 'Estádio',
+  Exposicao: 'Exposição internacional',
+  Hidreletrica: 'Hidrelétrica',
 };
 // Nomes curtos, para botões e avisos.
 export const CURTOS = {
@@ -44,9 +51,14 @@ export const VEICULOS = {
 };
 /** Os três jeitos de fazer água; `Agua` é o poço. */
 export const AGUAS = ['Agua', 'Captacao', 'Reservatorio'];
+/** Os três prédios de saúde; `Saude` é o posto. */
+export const SAUDES = ['Saude', 'Cemiterio', 'Crematorio'];
+/** Cemitério e crematório são prédios de saúde que não atendem chamado. */
+export const funerario = (p) => p.modelo === 'Cemiterio' || p.modelo === 'Crematorio';
 export const VERBAS = ['Econômica', 'Normal', 'Reforçada'];
 export const POLITICAS = { Poupanca: 'Poupança em casa', Prevencao: 'Prevenção de incêndio', Ronda: 'Ronda da noite' };
-export const GRUPOS = { zonas: ['Moradia', 'MoradiaAlta', 'Comercio', 'ComercioAlta', 'Industria'], predios: [...Object.keys(CURTOS), ...AGUAS.slice(1)] };
+export const OBRAS = ['Porto', 'Estadio', 'Exposicao', 'Hidreletrica'];
+export const GRUPOS = { obras: OBRAS, zonas: ['Moradia', 'MoradiaAlta', 'Comercio', 'ComercioAlta', 'Industria'], predios: [...Object.keys(CURTOS), ...AGUAS.slice(1), 'Adutora', ...SAUDES.slice(1)] };
 
 export const inteiro = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 export const decimal = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });

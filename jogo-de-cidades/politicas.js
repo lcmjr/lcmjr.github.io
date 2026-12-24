@@ -1,5 +1,5 @@
 // Políticas: o ganho e o custo de cada uma e o painel para aprovar ou encerrar.
-import { POLITICAS, estadoDaPolitica, inteiro, decimal, porMes, meses, porCento, frase } from './textos.js?v=a8f4bcf';
+import { POLITICAS, estadoDaPolitica, inteiro, decimal, porMes, meses, porCento, frase } from './textos.js?v=741f804';
 
 // Na ordem de `receita` e `vagas`: moradia, comércio e indústria.
 const QUEM = ['moradias', 'lojas', 'fábricas'];

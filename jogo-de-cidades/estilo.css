@@ -51,6 +51,7 @@ button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 1px; }
 #cartoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; flex-basis: 100%; }
 #cartoes button { padding: 6px 4px; font-size: 14px; line-height: 1.25; }
 #cartoes small { margin-top: 2px; }
+#cartoes [data-ferramenta="Adutora"] { grid-column: 1 / -1; }
 
 #topo { padding: calc(6px + env(safe-area-inset-top)) 8px 8px; border-bottom: 1px solid var(--linha); }
 #numeros { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 6px; }

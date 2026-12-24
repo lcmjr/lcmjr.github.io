@@ -1,5 +1,5 @@
 // Textos do rio e da água: cartões, prévia e painéis. As contas vêm do núcleo.
-import { NOMES, inteiro, dinheiro, meses, moradores, porCento } from './textos.js?v=a8f4bcf';
+import { NOMES, inteiro, dinheiro, meses, moradores, porCento } from './textos.js?v=741f804';
 
 const linhas = (itens) =>
   `<dl>${itens.map(([nome, valor]) => `<div><dt>${nome}</dt><dd>${valor}</dd></div>`).join('')}</dl>`;
@@ -20,10 +20,30 @@ export function cartoesDeAgua(e) {
     return `<button data-ferramenta="${ferramenta}"${m.ativo ? '' : ' disabled'}>${nome}<small>${dinheiro(m.custo)}</small>
       <small>+ ${favor}</small><small>− ${contra}</small>${exigidos}</button>`;
   }).join('');
-  return `<div id="cartoes" role="group" aria-label="Modelos de água">${cartoes}</div>`;
+  const adutora =
+    e.rede.meses === null
+      ? ''
+      : `<button data-ferramenta="Adutora">Adutora<small>${dinheiro(e.rede.adutora_custo)} por trecho de rua · passa muito mais água</small></button>`;
+  return `<div id="cartoes" role="group" aria-label="Modelos de água">${cartoes}${adutora}</div>`;
 }
 
 const [chuva, seca, estiagem] = [0, 1, 2];
+
+const trocar = (n) => (n === 1 ? '1 trecho' : `${n} trechos`);
+
+/** O painel dos canos, aberto pelo aviso: o problema e a obra que resolve, em um toque. */
+export function painelDaRede(e) {
+  const { meses: faltam, trechos, custo, secos } = e.rede;
+  let html = faltam ? `<p>Em ${meses(faltam)} os canos passam a ter limite.</p>` : '';
+  if (secos.length) html += `<p class="negativo">${secos.length} lotes sem água não recebem gente.</p>`;
+  if (trechos.length) {
+    const falta = custo > e.caixa;
+    html += `<p>${trocar(trechos.length)} de cano estreito. Com adutora passa mais água.</p>
+      <div class="botoes"><button class="principal" data-acao="adutoras"${falta ? ' disabled' : ''}>Trocar por adutora · ${dinheiro(custo)}</button></div>`;
+    if (falta) html += '<p>Sem caixa para tudo: a ferramenta Adutora troca um trecho por vez.</p>';
+  } else html += '<p>Nenhum trecho precisa de adutora.</p>';
+  return ['Canos', html];
+}
 
 /** O que a prévia diz além do custo. */
 export function textoDaPrevia(e, ferramenta, rende) {
