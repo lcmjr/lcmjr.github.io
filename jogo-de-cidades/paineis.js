@@ -1,6 +1,6 @@
 // Conteúdo dos painéis: cada função devolve [título, html].
-import { LADO, TIPOS } from './mapa.js?v=53b04a6';
-import { NOMES, CURTOS, RAMOS, VEICULOS, VERBAS, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo } from './textos.js?v=53b04a6';
+import { CAMPOS, LADO, TIPOS } from './mapa.js?v=4ec496e';
+import { NOMES, CURTOS, RAMOS, VEICULOS, VERBAS, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo } from './textos.js?v=4ec496e';
 
 const linhas = (itens) =>
   `<dl>${itens.map(([nome, valor]) => `<div><dt>${nome}</dt><dd>${valor}</dd></div>`).join('')}</dl>`;
@@ -114,22 +114,24 @@ function painelDoPredio(e, p, comparacao) {
   return [`${NOMES[p.tipo]}, nível ${p.nivel}${ramo}`, html];
 }
 
-export function painelDaCelula(e, grade, alvo, comparacao) {
-  const i = (alvo.linha * LADO + alvo.coluna) * 3;
+/** `vizinhos` só vem para a loja de alta densidade. */
+export function painelDaCelula(e, grade, alvo, comparacao, vizinhos) {
+  const i = (alvo.linha * LADO + alvo.coluna) * CAMPOS;
   const tipo = TIPOS[grade[i]];
   if (tipo === 'Predio') return painelDoPredio(e, predioEm(e, alvo), comparacao);
   if (tipo === 'Rua') return ['Rua', `<p>Manutenção: ${dinheiro(e.rua_manutencao)} por mês.</p>`];
   if (tipo === 'Ponte') return ['Ponte', `<p>Manutenção: ${dinheiro(e.ponte_manutencao)} por mês.</p>`];
   if (tipo === 'Agua') return ['Água', '<p>Rio: não se demole. A ferramenta Rua abre uma ponte.</p>'];
   if (tipo === 'Livre') return null;
-  const [, ocupacao, ligada] = grade.subarray(i);
+  const [, ocupacao, ligada, padrao] = grade.subarray(i);
   const casa = tipo === 'Moradia';
-  const total = casa ? e.moradores_por_lote : e.empregos_por_lote;
-  return [
-    `Lote de ${NOMES[tipo].toLowerCase()}`,
-    `<p>${ocupacao} de ${total} ${casa ? 'moradores' : 'vagas abertas'}.</p>` +
-      (ligada ? '' : '<p class="negativo">Falta rua encostada: o lote fica vazio.</p>'),
-  ];
+  const total = e.por_lote[TIPOS.indexOf(tipo) - TIPOS.indexOf('Moradia')][padrao];
+  let html = `<p>${ocupacao} de ${total} ${casa ? 'moradores' : 'vagas abertas'}.</p>`;
+  if (!ligada) html += '<p class="negativo">Falta rua encostada: o lote fica vazio.</p>';
+  if (vizinhos < e.alta.vizinhos) {
+    html += `<p class="negativo">Só abre vagas novas com ${e.alta.vizinhos} moradores a até ${e.alta.raio} quadradinhos. Hoje são ${inteiro.format(vizinhos)}.</p>`;
+  }
+  return [`Lote de ${NOMES[tipo].toLowerCase()}${padrao === 1 ? ', alta densidade' : ''}`, html];
 }
 
 const ZONAS = [

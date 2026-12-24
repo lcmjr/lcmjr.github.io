@@ -1,8 +1,8 @@
 // Traduz a área desenhada com uma ferramenta na lista de comandos do núcleo.
-import { GRUPOS } from './textos.js?v=53b04a6';
+import { GRUPOS } from './textos.js?v=4ec496e';
 
 /** Ignora o que já está como pedido ou não serve; o núcleo decide o resto. */
-export function comandosDe(ferramenta, area, celula, predios) {
+export function comandosDe(ferramenta, area, celula, padraoDe, predios) {
   const { l0, c0, l1, c1 } = area;
   if (GRUPOS.predios.includes(ferramenta)) {
     return [{ Construir: { linha: l0, coluna: c0, tipo: ferramenta } }];
@@ -12,6 +12,9 @@ export function comandosDe(ferramenta, area, celula, predios) {
     for (let coluna = c0; coluna <= c1; coluna++) celulas.push({ linha, coluna });
   }
   const tipo = ({ linha, coluna }) => celula(linha, coluna);
+  // A ferramenta de alta densidade é a zona com o sufixo "Alta".
+  const zona = ferramenta.replace(/Alta$/, '');
+  const padrao = Number(zona !== ferramenta);
   let comandos;
   if (ferramenta === 'rua') {
     comandos = celulas
@@ -30,13 +33,14 @@ export function comandosDe(ferramenta, area, celula, predios) {
     }
   } else {
     comandos = celulas
-      .filter((p) => ['Livre', ...GRUPOS.zonas].includes(tipo(p)) && tipo(p) !== ferramenta)
-      .map((p) => ({ Zonear: { ...p, zona: ferramenta } }));
+      .filter((p) => ['Livre', ...GRUPOS.zonas].includes(tipo(p)))
+      .filter((p) => tipo(p) !== zona || padraoDe(p.linha, p.coluna) !== padrao)
+      .map((p) => ({ Zonear: { ...p, zona, padrao } }));
   }
   if (comandos.length) return comandos;
   // Nada sobrou: manda uma célula para o núcleo dizer o motivo.
   const p = celulas.find((c) => tipo(c) !== 'Livre') ?? celulas[0];
   if (ferramenta === 'rua') return [{ AbrirRua: p }];
   if (ferramenta === 'Demolir') return [{ Demolir: p }];
-  return [{ Zonear: { ...p, zona: ferramenta } }];
+  return [{ Zonear: { ...p, zona, padrao } }];
 }

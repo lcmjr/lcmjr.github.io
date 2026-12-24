@@ -1,7 +1,9 @@
 // Desenho do mapa e gestos. Não sabe nada das regras: devolve células e áreas tocadas.
-import { meses } from './textos.js?v=53b04a6';
+import { meses } from './textos.js?v=4ec496e';
 
 export const LADO = 96;
+/** Bytes por célula da grade: tipo, ocupação, ligada e padrão. */
+export const CAMPOS = 4;
 export const TIPOS = ['Livre', 'Agua', 'Rua', 'Moradia', 'Comercio', 'Industria', 'Predio', 'Ponte'];
 const CORES = ['#efe6cf', '#1f4e79', '#4a4a4a', '#7cc47a', '#9fd0f0', '#f2d24b'];
 const LETRAS = { 3: 'M', 4: 'C', 5: 'I' };
@@ -207,7 +209,7 @@ export function criarMapa(canvas, animados, opcoes) {
 
     for (let l = de(oy); l < ate(oy, h); l++) {
       for (let c = de(ox); c < ate(ox, w); c++) {
-        const [tipo, ocupacao, ligada] = dados.grade.subarray((l * LADO + c) * 3);
+        const [tipo, ocupacao, ligada, padrao] = dados.grade.subarray((l * LADO + c) * CAMPOS);
         if (TIPOS[tipo] === 'Predio') continue;
         const [x, y] = [ox + c * z, oy + l * z];
         const rua = eRua(tipo);
@@ -220,7 +222,8 @@ export function criarMapa(canvas, animados, opcoes) {
         if (faixa && z >= 8) marcarFaixa(faixa, x, y, z);
         if (TIPOS[tipo] === 'Ponte') guardaCorpo(l, c, x, y, z);
         if (!lote) continue;
-        const porLote = TIPOS[tipo] === 'Moradia' ? dados.porLote.moradia : dados.porLote.emprego;
+        // por_lote segue a ordem das zonas em TIPOS, a partir de Moradia.
+        const porLote = dados.porLote[tipo - TIPOS.indexOf('Moradia')][padrao];
         ctx.fillStyle = `rgba(0,0,0,${(0.28 * ocupacao) / porLote})`;
         ctx.fillRect(x, y, z - fresta, z - fresta);
         // Cobertura: atendido fica claro na cor do serviço; descoberto, vermelho cheio com "!".
@@ -238,11 +241,20 @@ export function criarMapa(canvas, animados, opcoes) {
             ctx.fillRect(x, y, z - fresta, z - fresta);
           }
         }
+        // Depois da cobertura, para não sumir nela.
+        const bordaAlta = padrao === 1 && z >= 8 ? Math.max(2, z / 10) : 0;
+        if (bordaAlta) {
+          ctx.strokeStyle = '#111';
+          ctx.lineWidth = bordaAlta;
+          const lado = z - fresta - bordaAlta;
+          ctx.strokeRect(x + bordaAlta / 2, y + bordaAlta / 2, lado, lado);
+        }
         if (!ligada && z >= 8) {
           ctx.strokeStyle = '#222';
           ctx.lineWidth = 1.5;
           ctx.setLineDash([z / 8, z / 8]);
-          ctx.strokeRect(x + 2, y + 2, z - 5, z - 5);
+          const recuo = bordaAlta + 2;
+          ctx.strokeRect(x + recuo, y + recuo, z - 2 * recuo - 1, z - 2 * recuo - 1);
           ctx.setLineDash([]);
         }
         if (falta && z >= 8) {
@@ -351,7 +363,7 @@ export function criarMapa(canvas, animados, opcoes) {
       [0, 1, x + z - e, y, e, z],
     ]) {
       const [vl, vc] = [l + dl, c + dc];
-      const segue = vl >= 0 && vl < LADO && vc >= 0 && vc < LADO && eRua(dados.grade[(vl * LADO + vc) * 3]);
+      const segue = vl >= 0 && vl < LADO && vc >= 0 && vc < LADO && eRua(dados.grade[(vl * LADO + vc) * CAMPOS]);
       if (!segue) ctx.fillRect(...r);
     }
   }

@@ -87,6 +87,10 @@ main { position: relative; flex: 1; min-height: 0; }
 #demanda i { display: flex; align-items: flex-end; width: 12px; height: 26px; background: #e3e4e6; }
 #demanda b { width: 100%; }
 #demanda-0 { background: #2f7d32; }
+/* A barra dupla não pode alargar a caixa: o aviso ao lado passaria de duas linhas. */
+#demanda:has(.dupla) { gap: 4px; padding-inline: 4px; }
+#demanda i.dupla { width: 22px; gap: 2px; }
+#demanda-alta { background: #0b3512; }
 #demanda-1 { background: #1c6ea4; }
 #demanda-2 { background: #8a6d00; }
 /* Demanda negativa: vermelho e sinal de menos, para não depender só da cor. */

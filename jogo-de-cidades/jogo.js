@@ -1,9 +1,9 @@
-import { carregarPonte } from './ponte.js?v=53b04a6';
-import { criarMapa, LADO, TIPOS } from './mapa.js?v=53b04a6';
-import { comandosDe } from './comandos.js?v=53b04a6';
-import { avisoAtual, META } from './avisos.js?v=53b04a6';
-import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=53b04a6';
-import { NOMES, CURTOS, GRUPOS, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=53b04a6';
+import { carregarPonte } from './ponte.js?v=4ec496e';
+import { criarMapa, CAMPOS, LADO, TIPOS } from './mapa.js?v=4ec496e';
+import { comandosDe } from './comandos.js?v=4ec496e';
+import { avisoAtual, META } from './avisos.js?v=4ec496e';
+import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=4ec496e';
+import { NOMES, CURTOS, GRUPOS, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=4ec496e';
 
 // O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';
@@ -58,7 +58,9 @@ const mapa = criarMapa($('mapa'), $('veiculos'), {
   },
 });
 
-const celula = (linha, coluna) => TIPOS[grade[(linha * LADO + coluna) * 3]];
+const celula = (linha, coluna) => TIPOS[grade[(linha * LADO + coluna) * CAMPOS]];
+const padraoDe = (linha, coluna) => grade[(linha * LADO + coluna) * CAMPOS + 3];
+const vizinhosDe = (linha, coluna) => pedir({ op: 'vizinhos', linha, coluna }).vizinhos;
 
 function pedir(pedido) {
   try {
@@ -81,11 +83,15 @@ function quebrar(erro) {
 
 function avaliarPrevia() {
   if (!previa) return;
-  previa.comandos = comandosDe(ferramenta, previa.area, celula, e.predios);
+  previa.comandos = comandosDe(ferramenta, previa.area, celula, padraoDe, e.predios);
   const r = pedir({ op: 'previa', comandos: previa.comandos });
   previa.custo = r.custo;
   previa.erro = r.erro;
   previa.saem = r.saem;
+  if (!r.erro && ferramenta === 'ComercioAlta') {
+    const { l0, c0, l1, c1 } = previa.area;
+    previa.vizinhos = vizinhosDe((l0 + l1) >> 1, (c0 + c1) >> 1);
+  } else delete previa.vizinhos;
   if (!r.erro && GRUPOS.predios.includes(ferramenta)) {
     const { l0: linha, c0: coluna } = previa.area;
     const { ganho, unidade } = pedir({ op: 'ganho', tipo: ferramenta, linha, coluna });
@@ -113,7 +119,7 @@ function desenharTela() {
   mapa.atualizar({
     grade,
     predios: e.predios.map(({ tipo, linha, coluna, nivel, obra }) => ({ tipo, linha, coluna, nivel, obra })),
-    porLote: { moradia: e.moradores_por_lote, emprego: e.empregos_por_lote },
+    porLote: e.por_lote,
   });
   mapa.marcar(previa && { area: previa.area, ruim: Boolean(previa.erro) });
   const { hora, trajetos } = pedir({ op: 'trajetos' });
@@ -128,14 +134,25 @@ function desenharTela() {
   $('satisfacao').classList.toggle('negativo', e.satisfacao.total < e.satisfacao.neutra);
   $('mes').textContent = inteiro.format(e.mes);
 
+  // Negativa tem altura mínima: um morador saindo já precisa aparecer.
+  const altura = (falta) => `${Math.min(100, falta < 0 ? Math.max(15, -falta * 2) : falta * 2)}%`;
+  // Casas e apartamentos lado a lado; com moradores saindo, uma barra só.
+  const [casas, apartamentos] = e.demanda_moradia;
+  const duas = e.alta.liberada && e.demanda[0] >= 0;
   e.demanda.forEach((falta, n) => {
     const barra = $(`demanda-${n}`);
-    // Negativa tem altura mínima: um morador saindo já precisa aparecer.
-    barra.style.height = `${Math.min(100, falta < 0 ? Math.max(15, -falta * 2) : falta * 2)}%`;
+    barra.style.height = altura(n === 0 && duas ? casas : falta);
     barra.closest('span').classList.toggle('negativa', falta < 0);
   });
+  $('demanda-alta').hidden = !duas;
+  $('demanda-alta').style.height = altura(apartamentos);
+  $('demanda-alta').parentElement.classList.toggle('dupla', duas);
   const rotulo = ['moradia', 'comércio', 'indústria']
-    .map((nome, n) => `${nome} ${e.demanda[n] < 0 ? `menos ${-e.demanda[n]}, caindo` : e.demanda[n]}`)
+    .map((nome, n) => {
+      if (e.demanda[n] < 0) return `${nome} menos ${-e.demanda[n]}, caindo`;
+      const tipos = n === 0 && duas ? ` (casas ${casas}, apartamentos ${apartamentos})` : '';
+      return `${nome} ${e.demanda[n]}${tipos}`;
+    })
     .join('; ');
   $('demanda').setAttribute('aria-label', `Demanda: ${rotulo}`);
 
@@ -179,6 +196,9 @@ function desenharTela() {
       }
       const sai = quemSai(previa.saem);
       if (sai) texto += ` · ${sai}`;
+      if (previa.vizinhos < e.alta.vizinhos) {
+        texto += ` · só abre vagas com ${e.alta.vizinhos} moradores a até ${e.alta.raio} quadradinhos; aqui há ${inteiro.format(previa.vizinhos)}`;
+      }
     }
     $('previa-texto').textContent = texto;
     $('previa').classList.toggle('recusada', Boolean(previa.erro));
@@ -195,7 +215,13 @@ function desenharTela() {
               : `<button data-ferramenta="${s.tipo}" disabled>${CURTOS[s.tipo]}<small>${moradores(s.desbloqueio)}</small></button>`,
           )
           .join('')
-      : (GRUPOS[grupo] ?? []).map((f) => `<button data-ferramenta="${f}">${NOMES[f]}</button>`).join(''),
+      : (GRUPOS[grupo] ?? [])
+          .map((f) =>
+            f.endsWith('Alta') && !e.alta.liberada
+              ? `<button data-ferramenta="${f}" disabled>${NOMES[f]}<small>Prefeitura ${e.alta.prefeitura}</small></button>`
+              : `<button data-ferramenta="${f}">${NOMES[f]}</button>`,
+          )
+          .join(''),
   );
   // Sete serviços e a prévia juntos cobririam o mapa.
   $('opcoes').hidden = !grupo || Boolean(painel) || (grupo === 'predios' && Boolean(previa));
@@ -257,7 +283,8 @@ function desenharPainel() {
   if (painel?.tipo === 'celula') {
     const { linha, coluna } = painel;
     comparacao = celula(linha, coluna) === 'Predio' ? pedir({ op: 'comparar', linha, coluna }) : null;
-    conteudo = painelDaCelula(e, grade, painel, comparacao);
+    const lojaAlta = celula(linha, coluna) === 'Comercio' && padraoDe(linha, coluna) === 1;
+    conteudo = painelDaCelula(e, grade, painel, comparacao, lojaAlta ? vizinhosDe(linha, coluna) : undefined);
   } else if (painel?.tipo === 'satisfacao') conteudo = painelDaSatisfacao(e);
   else if (painel?.tipo === 'financas') conteudo = painelDeFinancas(e);
   else if (painel) {

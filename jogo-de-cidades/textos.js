@@ -2,7 +2,9 @@
 export const NOMES = {
   rua: 'Rua',
   Moradia: 'Moradia',
+  MoradiaAlta: 'Moradia alta',
   Comercio: 'Comércio',
+  ComercioAlta: 'Comércio alto',
   Industria: 'Indústria',
   Demolir: 'Demolir',
   Energia: 'Usina de energia',
@@ -37,7 +39,7 @@ export const VEICULOS = {
   Bombeiros: ['caminhão', 'caminhões'],
 };
 export const VERBAS = ['Econômica', 'Normal', 'Reforçada'];
-export const GRUPOS = { zonas: ['Moradia', 'Comercio', 'Industria'], predios: Object.keys(CURTOS) };
+export const GRUPOS = { zonas: ['Moradia', 'MoradiaAlta', 'Comercio', 'ComercioAlta', 'Industria'], predios: Object.keys(CURTOS) };
 
 export const inteiro = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 export const decimal = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });

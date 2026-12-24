@@ -1,6 +1,6 @@
 // O aviso do topo do mapa: um por vez, do mais urgente ao menos.
-import { TIPOS } from './mapa.js?v=53b04a6';
-import { NOMES, CURTOS, meses, moradores, fraseDoElo } from './textos.js?v=53b04a6';
+import { CAMPOS, TIPOS } from './mapa.js?v=4ec496e';
+import { NOMES, CURTOS, meses, moradores, fraseDoElo } from './textos.js?v=4ec496e';
 
 export const META = 500;
 
@@ -20,7 +20,7 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance }, 
     return [`Caixa negativo: falência em ${meses(e.meses_falencia - e.meses_negativos)}`, financas];
   }
   const predio = (tipo) => e.predios.some((p) => p.tipo === tipo);
-  if (!grade.some((v, i) => i % 3 === 0 && ['Rua', 'Ponte'].includes(TIPOS[v]))) return ['Abra uma rua', usar('rua')];
+  if (!grade.some((v, i) => i % CAMPOS === 0 && ['Rua', 'Ponte'].includes(TIPOS[v]))) return ['Abra uma rua', usar('rua')];
   if (!e.lotes_moradia) return ['Marque moradias ao lado da rua', usar('Moradia')];
   if (!predio('Energia')) return ['Construa energia', usar('Energia')];
   if (!predio('Agua')) return ['Construa água', usar('Agua')];
@@ -66,6 +66,9 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance }, 
   const cheio = semRaio.find((s) => e.consumo * 10 > s.capacidade * 9);
   if (cheio) return [`Uso de ${nome[cheio.tipo]} acima de 90%`, usar(cheio.tipo)];
   if (elo) return elo;
+  if (e.alta.liberada && e.demanda_moradia[1] > 0) {
+    return ['Faltam apartamentos: parte de quem quer um não vem', usar('MoradiaAlta'), true];
+  }
   if (e.populacao < META) return [`Meta: ${META} moradores`, financas];
   const { nivel, moradores: exigidos } = e.prefeitura;
   if (exigidos === null) return null;
