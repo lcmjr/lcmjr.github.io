@@ -14,9 +14,20 @@ export const NOMES = {
   Policia: 'Delegacia',
   Bombeiros: 'Bombeiros',
 };
-export const GRUPOS = { zonas: ['Moradia', 'Comercio', 'Industria'], predios: ['Energia', 'Agua'] };
+// Nomes curtos, para botões e avisos.
+export const CURTOS = {
+  Energia: 'Energia',
+  Agua: 'Água',
+  Lixo: 'Lixo',
+  Saude: 'Saúde',
+  Educacao: 'Escola',
+  Policia: 'Polícia',
+  Bombeiros: 'Bombeiros',
+};
+export const GRUPOS = { zonas: ['Moradia', 'Comercio', 'Industria'], predios: Object.keys(CURTOS) };
 
 export const inteiro = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 export const dinheiro = (centavos) => `${centavos < 0 ? '-' : ''}$${inteiro.format(Math.abs(centavos) / 100)}`;
+export const moradores = (n) => `${inteiro.format(n)} ${n === 1 ? 'morador' : 'moradores'}`;
 export const meses = (n) => `${n} ${n === 1 ? 'mês' : 'meses'}`;
 export const frase = (texto) => texto[0].toUpperCase() + texto.slice(1);

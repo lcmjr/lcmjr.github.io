@@ -1,4 +1,6 @@
 // Desenho do mapa e gestos. Não sabe nada das regras: devolve células e áreas tocadas.
+import { meses } from './textos.js?v=288d57a';
+
 export const LADO = 96;
 export const TIPOS = ['Livre', 'Agua', 'Rua', 'Moradia', 'Comercio', 'Industria', 'Predio'];
 const CORES = ['#efe6cf', '#1f4e79', '#4a4a4a', '#7cc47a', '#9fd0f0', '#f2d24b'];
@@ -29,6 +31,7 @@ export function criarMapa(canvas, opcoes) {
   const dedos = new Map();
   let dados = { grade: new Uint8Array(), predios: [], porLote: {} };
   let marca = null;
+  let camada = null; // { tipo, descobertos, raio, centro }
   let rascunho = null;
   let gesto = null;
   let pedido = false;
@@ -184,7 +187,9 @@ export function criarMapa(canvas, opcoes) {
     const fresta = z >= 12 ? 1 : 0;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = `700 ${Math.round(z * 0.5)}px system-ui, sans-serif`;
+    const fonte = (tamanho) => (ctx.font = `700 ${Math.round(tamanho)}px system-ui, sans-serif`);
+    fonte(z * 0.5);
+    const descobertos = new Set(camada?.descobertos);
 
     for (let l = de(oy); l < ate(oy, h); l++) {
       for (let c = de(ox); c < ate(ox, w); c++) {
@@ -200,6 +205,17 @@ export function criarMapa(canvas, opcoes) {
         const porLote = TIPOS[tipo] === 'Moradia' ? dados.porLote.moradia : dados.porLote.emprego;
         ctx.fillStyle = `rgba(0,0,0,${(0.28 * ocupacao) / porLote})`;
         ctx.fillRect(x, y, z - fresta, z - fresta);
+        // Cobertura: atendido fica claro na cor do serviço; descoberto, vermelho cheio com "!".
+        const coberto = camada && TIPOS[tipo] === 'Moradia' && ocupacao > 0;
+        const falta = coberto && descobertos.has(l * LADO + c);
+        if (coberto) {
+          ctx.fillStyle = falta ? '#d50000' : '#fff';
+          ctx.fillRect(x, y, z - fresta, z - fresta);
+          if (!falta) {
+            ctx.fillStyle = `${PREDIOS[camada.tipo][1]}80`;
+            ctx.fillRect(x, y, z - fresta, z - fresta);
+          }
+        }
         if (!ligada && z >= 8) {
           ctx.strokeStyle = '#222';
           ctx.lineWidth = 1.5;
@@ -207,7 +223,12 @@ export function criarMapa(canvas, opcoes) {
           ctx.strokeRect(x + 2, y + 2, z - 5, z - 5);
           ctx.setLineDash([]);
         }
-        if (comLetras) {
+        if (falta && z >= 8) {
+          ctx.fillStyle = '#fff';
+          fonte(z * 0.8);
+          ctx.fillText('!', x + z / 2, y + z / 2);
+          fonte(z * 0.5);
+        } else if (comLetras) {
           ctx.fillStyle = '#111';
           ctx.fillText(LETRAS[tipo], x + z / 2, y + z / 2);
         }
@@ -219,10 +240,26 @@ export function criarMapa(canvas, opcoes) {
       const [x, y] = [ox + p.coluna * z, oy + p.linha * z];
       ctx.fillStyle = cor;
       ctx.fillRect(x + fresta, y + fresta, 2 * z - 2 * fresta, 2 * z - 2 * fresta);
-      if (comLetras) {
+      if (p.obra) listras(x + fresta, y + fresta, 2 * z - 2 * fresta);
+      ctx.fillStyle = '#fff';
+      if (p.obra && z >= 8) {
+        // Os meses que faltam, sobre uma tarja para ler por cima das listras.
+        const texto = comLetras ? meses(p.obra.meses) : String(p.obra.meses);
+        fonte(Math.max(10, z * 0.42));
+        ctx.fillStyle = '#111';
+        ctx.fillRect(x + fresta, y + z, 2 * z - 2 * fresta, z - fresta);
         ctx.fillStyle = '#fff';
-        ctx.fillText(sigla + p.nivel, x + z, y + z);
+        ctx.fillText(texto, x + z, y + 1.5 * z);
+        fonte(z * 0.5);
       }
+      if (!comLetras) continue;
+      if (p.obra) {
+        // Contorno escuro para a sigla não sumir nas listras.
+        ctx.strokeStyle = '#111';
+        ctx.lineWidth = 4;
+        ctx.strokeText(sigla + p.nivel, x + z, y + 0.55 * z);
+      }
+      ctx.fillText(sigla + p.nivel, x + z, y + (p.obra ? 0.55 : 1) * z);
     }
 
     const destaque = rascunho ? { area: rascunho, ruim: false } : marca;
@@ -235,6 +272,44 @@ export function criarMapa(canvas, opcoes) {
       ctx.lineWidth = 3;
       ctx.strokeRect(...r);
     }
+
+    // Círculo do raio: no prédio aberto ou na prévia.
+    let centro = camada?.centro;
+    if (camada && !centro && destaque) {
+      const { l0, c0, l1, c1 } = destaque.area;
+      centro = { x: (c0 + c1 + 1) / 2, y: (l0 + l1 + 1) / 2 };
+    }
+    if (centro) {
+      ctx.beginPath();
+      ctx.arc(ox + centro.x * z, oy + centro.y * z, camada.raio * z, 0, 2 * Math.PI);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.strokeStyle = PREDIOS[camada.tipo][1];
+      ctx.lineWidth = 3;
+      ctx.setLineDash([10, 6]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    // O que está desenhado, para o teste de tela.
+    canvas.dataset.circulo = centro ? camada.raio : '';
+    canvas.dataset.descobertos = camada ? descobertos.size : '';
+  }
+
+  function listras(x, y, lado) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, lado, lado);
+    ctx.clip();
+    ctx.beginPath();
+    for (let d = 0; d < 2 * lado; d += lado / 4) {
+      ctx.moveTo(x + d, y);
+      ctx.lineTo(x + d - lado, y + lado);
+    }
+    ctx.strokeStyle = '#ffd54a';
+    ctx.lineWidth = lado / 12;
+    ctx.stroke();
+    ctx.restore();
   }
 
   new ResizeObserver(() => {
@@ -257,6 +332,18 @@ export function criarMapa(canvas, opcoes) {
       if (JSON.stringify(nova) === JSON.stringify(marca)) return;
       marca = nova;
       redesenhar();
+    },
+    sobrepor(nova) {
+      if (JSON.stringify(nova) === JSON.stringify(camada)) return;
+      camada = nova;
+      redesenhar();
+    },
+    /** Leva o ponto ao centro; com `raio`, afasta até o círculo caber na largura. */
+    centrarEm(x, y, raio) {
+      if (raio) vista.z = Math.min(vista.z, canvas.clientWidth / (2 * raio + 1));
+      Object.assign(vista, { x, y });
+      canvas.dataset.centro = `${x},${y}`;
+      enquadrar();
     },
     centralizar() {
       Object.assign(vista, { x: 49, y: 50, z: 32 });

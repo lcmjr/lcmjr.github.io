@@ -44,6 +44,9 @@ button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 1px; }
 .negativo { color: var(--ruim); }
 .botoes { display: flex; flex-wrap: wrap; gap: 8px; }
 .botoes > button { flex: 1 1 0; }
+/* Os sete serviços quebram em linhas. */
+#opcoes > button { flex: 1 1 78px; padding: 4px; font-size: 14px; }
+#opcoes small { display: block; font-size: 11px; font-weight: 400; }
 
 #topo { padding: calc(6px + env(safe-area-inset-top)) 8px 8px; border-bottom: 1px solid var(--linha); }
 #numeros { display: grid; grid-template-columns: repeat(4, minmax(0, auto)); justify-content: space-between; gap: 8px; }
@@ -105,6 +108,9 @@ main { position: relative; flex: 1; min-height: 0; }
 #painel p { margin: 6px 0; }
 #painel dl div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
 #painel dd { font-variant-numeric: tabular-nums; }
+/* Os botões do prédio ficam à vista mesmo com a tabela rolando. */
+#painel .acoes { position: sticky; bottom: -14px; margin-bottom: -14px; padding: 6px 0 14px; background: var(--fundo); }
+#painel .acoes p { margin-bottom: 0; }
 #painel table { width: 100%; border-collapse: collapse; margin: 8px 0; table-layout: fixed; font-size: 15px; }
 #painel th, #painel td { padding: 5px 4px; border-bottom: 1px solid var(--linha); text-align: right; }
 #painel th[scope='row'] { text-align: left; font-weight: 400; color: var(--suave); }
