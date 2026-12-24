@@ -1,5 +1,5 @@
 // Traduz a área desenhada com uma ferramenta na lista de comandos do núcleo.
-import { GRUPOS } from './textos.js?v=225e081';
+import { GRUPOS } from './textos.js?v=7ff3ece';
 
 /** Ignora o que já está como pedido ou não serve; o núcleo decide o resto. */
 export function comandosDe(ferramenta, area, celula, predios) {
@@ -14,7 +14,9 @@ export function comandosDe(ferramenta, area, celula, predios) {
   const tipo = ({ linha, coluna }) => celula(linha, coluna);
   let comandos;
   if (ferramenta === 'rua') {
-    comandos = celulas.filter((p) => ['Livre', ...GRUPOS.zonas].includes(tipo(p))).map((p) => ({ AbrirRua: p }));
+    comandos = celulas
+      .filter((p) => ['Livre', 'Agua', ...GRUPOS.zonas].includes(tipo(p)))
+      .map((p) => ({ AbrirRua: p }));
   } else if (ferramenta === 'Demolir') {
     comandos = celulas
       .filter((p) => !['Livre', 'Agua', 'Predio'].includes(tipo(p)))

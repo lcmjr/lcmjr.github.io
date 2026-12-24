@@ -61,7 +61,7 @@ button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 1px; }
 #tempo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
 
 main { position: relative; flex: 1; min-height: 0; }
-#mapa {
+#mapa, #veiculos {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -71,7 +71,9 @@ main { position: relative; flex: 1; min-height: 0; }
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+#veiculos { pointer-events: none; }
 #sobre {
+  z-index: 1;
   position: absolute;
   inset: 8px 8px auto;
   display: flex;
@@ -92,6 +94,29 @@ main { position: relative; flex: 1; min-height: 0; }
 #demanda .negativa b { background: var(--ruim); }
 #demanda .negativa em::before { content: '−'; }
 #aviso { flex: 1; min-width: 0; text-align: left; font-size: 15px; pointer-events: auto; }
+#mapas { position: relative; margin-left: auto; pointer-events: auto; }
+#lista-mapas { position: absolute; top: 100%; right: 0; display: grid; gap: 4px; width: 120px; padding-top: 4px; }
+/* As mesmas cores e marcas das ruas pintadas em mapa.js. */
+#legenda {
+  align-self: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 0 8px 6px;
+  padding: 4px 6px;
+  border: 1px solid #6b7178;
+  border-radius: 8px;
+  background: var(--fundo);
+  font-size: 12px;
+  list-style: none;
+}
+#base > #legenda { pointer-events: none; }
+#legenda li { display: flex; align-items: center; gap: 4px; }
+#legenda i { display: grid; place-items: center; width: 14px; height: 14px; background: #2e9e4f; font: 700 14px/1 system-ui; font-style: normal; }
+#legenda li:nth-child(2) i { background: #ffd21f; }
+#legenda li:nth-child(2) i::before { content: ''; width: 4px; height: 4px; background: #111; }
+#legenda li:nth-child(3) i { background: #c62828; color: #fff; }
+#legenda li:nth-child(3) i::before { content: '×'; }
 
 #base {
   position: absolute;
@@ -126,6 +151,8 @@ main { position: relative; flex: 1; min-height: 0; }
 #painel button.ramo { display: block; width: 100%; margin: 6px 0; padding: 4px 8px; }
 #painel .ramo small { display: block; font-size: 13px; font-weight: 400; }
 #painel button.fator { display: flex; justify-content: space-between; width: 100%; margin: 4px 0; }
+.verba { margin: 8px 0; }
+#painel .verba .botoes > button { padding: 4px; font-size: 14px; }
 .imposto { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
 .imposto span { flex: 1; min-width: 0; }
 .imposto small { display: block; color: var(--suave); }

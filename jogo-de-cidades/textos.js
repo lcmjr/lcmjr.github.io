@@ -30,9 +30,17 @@ export const RAMOS = {
   Energia: { Eficiencia: EFICIENCIA, Funcao: ['Venda de energia', 'Vende a energia que sobra.'] },
   Educacao: { Eficiencia: EFICIENCIA, Funcao: ['Faculdade', 'Aumenta a receita de comércio e indústria.'] },
 };
+// Como se chama o veículo de cada serviço de socorro.
+export const VEICULOS = {
+  Saude: ['ambulância', 'ambulâncias'],
+  Policia: ['viatura', 'viaturas'],
+  Bombeiros: ['caminhão', 'caminhões'],
+};
+export const VERBAS = ['Econômica', 'Normal', 'Reforçada'];
 export const GRUPOS = { zonas: ['Moradia', 'Comercio', 'Industria'], predios: Object.keys(CURTOS) };
 
 export const inteiro = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
+export const decimal = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 export const dinheiro = (centavos) => `${centavos < 0 ? '-' : ''}$${inteiro.format(Math.abs(centavos) / 100)}`;
 export const moradores = (n) => `${inteiro.format(n)} ${n === 1 ? 'morador' : 'moradores'}`;
 /** "saem 12 moradores e 4 empregos", ou nada se ninguém sai. */

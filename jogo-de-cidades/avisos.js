@@ -1,11 +1,18 @@
 // O aviso do topo do mapa: um por vez, do mais urgente ao menos.
-import { TIPOS } from './mapa.js?v=225e081';
-import { NOMES, CURTOS, meses, moradores } from './textos.js?v=225e081';
+import { TIPOS } from './mapa.js?v=7ff3ece';
+import { NOMES, CURTOS, meses, moradores } from './textos.js?v=7ff3ece';
 
 export const META = 500;
 
+// Por causa de perda, na ordem de `chamados`: longe, sem veículo, sem leito.
+const SOCORRO = {
+  Saude: ['Doentes longe demais do hospital', 'Faltam ambulâncias', 'Hospital sem leitos'],
+  Policia: ['Ocorrências longe demais da delegacia', 'Faltam viaturas'],
+  Bombeiros: ['Incêndios longe demais dos bombeiros', 'Faltam caminhões de bombeiros'],
+};
+
 /** [texto, ação ao tocar] do aviso mais importante, ou nada. */
-export function avisoAtual({ e, grade, velocidade, falhaAoSalvar }, acoes) {
+export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance }, acoes) {
   const financas = acoes.financas;
   const usar = (f) => () => acoes.usar(f);
   if (falhaAoSalvar) return ['Não foi possível salvar neste aparelho. Exporte a cidade em Finanças.', financas];
@@ -13,13 +20,13 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar }, acoes) {
     return [`Caixa negativo: falência em ${meses(e.meses_falencia - e.meses_negativos)}`, financas];
   }
   const predio = (tipo) => e.predios.some((p) => p.tipo === tipo);
-  if (!grade.some((v, i) => i % 3 === 0 && TIPOS[v] === 'Rua')) return ['Abra uma rua', usar('rua')];
+  if (!grade.some((v, i) => i % 3 === 0 && ['Rua', 'Ponte'].includes(TIPOS[v]))) return ['Abra uma rua', usar('rua')];
   if (!e.lotes_moradia) return ['Marque moradias ao lado da rua', usar('Moradia')];
   if (!predio('Energia')) return ['Construa energia', usar('Energia')];
   if (!predio('Agua')) return ['Construa água', usar('Agua')];
   if (!e.populacao && !velocidade) return ['Solte o tempo', acoes.soltar];
-  const semRaio = e.servicos.filter((s) => s.ativo && !s.raio);
-  const comRaio = e.servicos.filter((s) => s.ativo && s.raio);
+  const semRaio = e.servicos.filter((s) => s.ativo && !s.raio && !s.socorro);
+  const locais = e.servicos.filter((s) => s.ativo && (s.raio || s.socorro));
   const nome = { Energia: 'energia', Agua: 'água', Lixo: 'coleta de lixo' };
   const falta = semRaio.find((s) => e.consumo > s.capacidade);
   const indoEmbora = e.atracao < 0 && e.populacao > 0;
@@ -27,13 +34,24 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar }, acoes) {
     const efeito = indoEmbora ? ': moradores indo embora' : ': a demanda está caindo';
     return [`Falta ${nome[falta.tipo]}${falta.tipo === 'Lixo' ? '' : efeito}`, usar(falta.tipo)];
   }
-  const ausente = comRaio.find((s) => !s.capacidade);
+  const ausente = locais.find((s) => !s.capacidade);
   if (ausente) return [`Falta ${NOMES[ausente.tipo].toLowerCase()}`, usar(ausente.tipo)];
-  const fraco = comRaio.find((s) => s.atendidos * 10 < e.populacao * 8);
-  if (fraco) {
-    const atende = fraco.tipo === 'Bombeiros' ? 'atendem' : 'atende';
-    const parte = Math.floor((fraco.atendidos * 100) / e.populacao);
-    return [`${CURTOS[fraco.tipo]} ${atende} só ${parte}% dos moradores`, usar(fraco.tipo)];
+  if (e.adaptacao && semAlcance()) {
+    return ['Novo: o socorro anda pelas ruas. Veja quem ficou sem caminho', () => acoes.mapa('Saude')];
+  }
+  for (const s of locais) {
+    if (s.socorro) {
+      const [, ...perdas] = s.chamados;
+      const causa = perdas.indexOf(Math.max(...perdas));
+      if (s.cobertura >= 800 || !perdas[causa]) continue;
+      // Longe pede um prédio em outro lugar; o resto, olhar os que já existem.
+      const abrir = causa === 0 ? usar(s.tipo) : () => acoes.sede(e.predios.find((p) => p.tipo === s.tipo));
+      return [SOCORRO[s.tipo][causa], abrir];
+    }
+    if (s.atendidos * 10 < e.populacao * 8) {
+      const parte = Math.floor((s.atendidos * 100) / e.populacao);
+      return [`${CURTOS[s.tipo]} atende só ${parte}% dos moradores`, usar(s.tipo)];
+    }
   }
   const { media, neutra, total } = e.satisfacao;
   if (indoEmbora && media >= neutra && total < neutra) {

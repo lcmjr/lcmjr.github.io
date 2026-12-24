@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#ffffff">
   <title>Jogo de cidades</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="estilo.css?v=225e081">
-  <script type="module" src="jogo.js?v=225e081"></script>
+  <link rel="stylesheet" href="estilo.css?v=7ff3ece">
+  <script type="module" src="jogo.js?v=7ff3ece"></script>
 </head>
 <body>
   <header id="topo">
@@ -28,6 +28,7 @@
 
   <main>
     <canvas id="mapa" role="img" aria-label="Mapa da cidade"></canvas>
+    <canvas id="veiculos" aria-hidden="true"></canvas>
     <div id="sobre">
       <div id="demanda" role="img" aria-label="Demanda">
         <span><i><b id="demanda-0"></b></i><em>M</em></span>
@@ -35,8 +36,23 @@
         <span><i><b id="demanda-2"></b></i><em>I</em></span>
       </div>
       <button id="aviso" aria-live="polite" hidden></button>
+      <div id="mapas">
+        <button id="botao-mapas" data-acao="mapas" aria-expanded="false" aria-controls="lista-mapas">Mapas</button>
+        <div id="lista-mapas" role="group" aria-label="Mapas" hidden>
+          <button data-mapa="">Normal</button>
+          <button data-mapa="Saude">Saúde</button>
+          <button data-mapa="Educacao">Escola</button>
+          <button data-mapa="Policia">Polícia</button>
+          <button data-mapa="Bombeiros">Bombeiros</button>
+        </div>
+      </div>
     </div>
     <div id="base">
+      <ul id="legenda" aria-label="Legenda das ruas" hidden>
+        <li><i></i>até metade do prazo</li>
+        <li><i></i>no prazo</li>
+        <li><i></i>tarde demais</li>
+      </ul>
       <div id="previa" hidden>
         <p id="previa-texto" role="status"></p>
         <div class="botoes">

@@ -1,8 +1,8 @@
 // Desenho do mapa e gestos. Não sabe nada das regras: devolve células e áreas tocadas.
-import { meses } from './textos.js?v=225e081';
+import { meses } from './textos.js?v=7ff3ece';
 
 export const LADO = 96;
-export const TIPOS = ['Livre', 'Agua', 'Rua', 'Moradia', 'Comercio', 'Industria', 'Predio'];
+export const TIPOS = ['Livre', 'Agua', 'Rua', 'Moradia', 'Comercio', 'Industria', 'Predio', 'Ponte'];
 const CORES = ['#efe6cf', '#1f4e79', '#4a4a4a', '#7cc47a', '#9fd0f0', '#f2d24b'];
 const LETRAS = { 3: 'M', 4: 'C', 5: 'I' };
 const PREDIOS = {
@@ -15,8 +15,12 @@ const PREDIOS = {
   Policia: ['Po', '#1c2f52'],
   Bombeiros: ['Bo', '#8c1c13'],
 };
+// Na ordem das faixas do núcleo: até metade do prazo, no prazo, tarde demais.
+const FAIXAS = ['#2e9e4f', '#ffd21f', '#c62828'];
 const ZOOM_MAXIMO = 48;
 const FOLGA_DO_TOQUE = 8;
+// Cidade grande tem dezenas de chamados por dia: além disto, a tela vira confusão.
+const MAXIMO_DE_VEICULOS = 40;
 
 const limitar = (v, min, max) => Math.min(max, Math.max(min, v));
 
@@ -24,14 +28,20 @@ const limitar = (v, min, max) => Math.min(max, Math.max(min, v));
  * opcoes.forma(): null (mover e tocar), 'linha', 'retangulo' ou 'predio'.
  * opcoes.tocar(linha, coluna) e opcoes.area({ l0, c0, l1, c1 }) recebem o resultado.
  */
-export function criarMapa(canvas, opcoes) {
+export function criarMapa(canvas, animados, opcoes) {
   const ctx = canvas.getContext('2d');
+  // Veículos em um canvas à parte: andar a 60 quadros não redesenha o mapa.
+  const por_cima = animados.getContext('2d');
+  // O relógio vai de `hora + 24 × de` até `hora + 24` em `duracao` ms; 0 é parado.
+  let transito = { hora: 0, lista: [], de: 0, inicio: 0, duracao: 0 };
+  let quadro = 0;
+  let quadros = 0;
   // Centro da vista em células (x = coluna, y = linha) e pixels CSS por célula.
   const vista = { x: 49, y: 50, z: 32 };
   const dedos = new Map();
   let dados = { grade: new Uint8Array(), predios: [], porLote: {} };
   let marca = null;
-  let camada = null; // { tipo, descobertos, raio, centro }
+  let camada = null; // { tipo, descobertos, raio, centro, faixas }
   let rascunho = null;
   let gesto = null;
   let pedido = false;
@@ -190,25 +200,34 @@ export function criarMapa(canvas, opcoes) {
     const fonte = (tamanho) => (ctx.font = `700 ${Math.round(tamanho)}px system-ui, sans-serif`);
     fonte(z * 0.5);
     const descobertos = new Set(camada?.descobertos);
+    const faixas = camada?.faixas && new Map(camada.faixas);
 
     for (let l = de(oy); l < ate(oy, h); l++) {
       for (let c = de(ox); c < ate(ox, w); c++) {
         const [tipo, ocupacao, ligada] = dados.grade.subarray((l * LADO + c) * 3);
         if (TIPOS[tipo] === 'Predio') continue;
         const [x, y] = [ox + c * z, oy + l * z];
-        const lote = tipo >= 3;
+        const rua = eRua(tipo);
+        const lote = tipo >= 3 && !rua;
         // Água e rua são contínuas; o resto mostra a divisa da célula.
-        const borda = TIPOS[tipo] === 'Agua' || TIPOS[tipo] === 'Rua' ? 0 : fresta;
-        ctx.fillStyle = CORES[tipo];
+        const borda = TIPOS[tipo] === 'Agua' || rua ? 0 : fresta;
+        const faixa = rua ? faixas?.get(l * LADO + c) : undefined;
+        ctx.fillStyle = FAIXAS[faixa] ?? CORES[rua ? TIPOS.indexOf('Rua') : tipo];
         ctx.fillRect(x, y, z - borda + 0.5 * !borda, z - borda + 0.5 * !borda);
+        if (faixa && z >= 8) marcarFaixa(faixa, x, y, z);
+        if (TIPOS[tipo] === 'Ponte') guardaCorpo(l, c, x, y, z);
         if (!lote) continue;
         const porLote = TIPOS[tipo] === 'Moradia' ? dados.porLote.moradia : dados.porLote.emprego;
         ctx.fillStyle = `rgba(0,0,0,${(0.28 * ocupacao) / porLote})`;
         ctx.fillRect(x, y, z - fresta, z - fresta);
         // Cobertura: atendido fica claro na cor do serviço; descoberto, vermelho cheio com "!".
-        const coberto = camada && TIPOS[tipo] === 'Moradia' && ocupacao > 0;
-        const falta = coberto && descobertos.has(l * LADO + c);
-        if (coberto) {
+        // Com ruas pintadas, os lotes esmaecem para as faixas aparecerem.
+        const coberto = camada && !faixas && TIPOS[tipo] === 'Moradia' && ocupacao > 0;
+        const falta = (coberto || faixas) && descobertos.has(l * LADO + c);
+        if (faixas) {
+          ctx.fillStyle = falta ? '#d50000' : 'rgba(255,255,255,.65)';
+          ctx.fillRect(x, y, z - fresta, z - fresta);
+        } else if (coberto) {
           ctx.fillStyle = falta ? '#d50000' : '#fff';
           ctx.fillRect(x, y, z - fresta, z - fresta);
           if (!falta) {
@@ -274,8 +293,8 @@ export function criarMapa(canvas, opcoes) {
     }
 
     // Círculo do raio: no prédio aberto ou na prévia.
-    let centro = camada?.centro;
-    if (camada && !centro && destaque) {
+    let centro = camada?.raio ? camada.centro : null;
+    if (camada?.raio && !centro && destaque) {
       const { l0, c0, l1, c1 } = destaque.area;
       centro = { x: (c0 + c1 + 1) / 2, y: (l0 + l1 + 1) / 2 };
     }
@@ -294,6 +313,106 @@ export function criarMapa(canvas, opcoes) {
     // O que está desenhado, para o teste de tela.
     canvas.dataset.circulo = centro ? camada.raio : '';
     canvas.dataset.descobertos = camada ? descobertos.size : '';
+    // Quantas ruas de cada faixa.
+    canvas.dataset.faixas = faixas ? FAIXAS.map((_, n) => camada.faixas.filter((f) => f[1] === n).length) : '';
+    pintarTransito();
+  }
+
+  const eRua = (tipo) => TIPOS[tipo] === 'Rua' || TIPOS[tipo] === 'Ponte';
+
+  /** Além da cor: ponto preto no amarelo, X branco no vermelho. */
+  function marcarFaixa(faixa, x, y, z) {
+    if (faixa === 1) {
+      ctx.fillStyle = '#111';
+      ctx.fillRect(x + 0.4 * z, y + 0.4 * z, 0.2 * z, 0.2 * z);
+      return;
+    }
+    ctx.beginPath();
+    for (const [de, ate] of [[0.3, 0.7], [0.7, 0.3]]) {
+      ctx.moveTo(x + de * z, y + 0.3 * z);
+      ctx.lineTo(x + ate * z, y + 0.7 * z);
+    }
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = Math.max(1, z / 12);
+    ctx.stroke();
+  }
+
+  /** Linha clara nos lados da ponte que não continuam em rua. */
+  function guardaCorpo(l, c, x, y, z) {
+    const e = Math.max(1, z / 8);
+    ctx.fillStyle = '#e8e2cf';
+    for (const [dl, dc, ...r] of [
+      [-1, 0, x, y, z, e],
+      [1, 0, x, y + z - e, z, e],
+      [0, -1, x, y, e, z],
+      [0, 1, x + z - e, y, e, z],
+    ]) {
+      const [vl, vc] = [l + dl, c + dc];
+      const segue = vl >= 0 && vl < LADO && vc >= 0 && vc < LADO && eRua(dados.grade[(vl * LADO + vc) * 3]);
+      if (!segue) ctx.fillRect(...r);
+    }
+  }
+
+  const fracao = (agora) => {
+    const { de, inicio, duracao } = transito;
+    return duracao ? Math.min(1, de + ((1 - de) * (agora - inicio)) / duracao) : de;
+  };
+
+  function pintarTransito() {
+    cancelAnimationFrame(quadro);
+    quadro = 0;
+    const [w, h, z] = [canvas.clientWidth, canvas.clientHeight, vista.z];
+    const escala = window.devicePixelRatio || 1;
+    por_cima.setTransform(escala, 0, 0, escala, 0, 0);
+    por_cima.clearRect(0, 0, w, h);
+    const agora = performance.now();
+    const f = fracao(agora);
+    const t = transito.hora + 24 * f;
+    const ox = w / 2 - vista.x * z;
+    const oy = h / 2 - vista.y * z;
+    const canto = (i) => [ox + (i % LADO) * z, oy + Math.floor(i / LADO) * z];
+    const aVista = (i) => {
+      const [x, y] = canto(i);
+      return x > -z && x < w && y > -z && y < h;
+    };
+    const lado = Math.max(6, z / 2);
+    const veiculos = [];
+    let vivos = false;
+    for (const { tipo, saida, chegada, volta, caminho, alvo = caminho.at(-1) } of transito.lista) {
+      if (volta <= t || !(caminho.some(aVista) || aVista(alvo))) continue;
+      vivos = true;
+      if (t < saida) continue;
+      if (veiculos.length >= MAXIMO_DE_VEICULOS) break;
+      const cor = PREDIOS[tipo][1];
+      if (t < chegada) {
+        const [x, y] = canto(alvo);
+        for (const [traco, largura] of [['#fff', 6], [cor, 3]]) {
+          por_cima.strokeStyle = traco;
+          por_cima.lineWidth = largura;
+          por_cima.strokeRect(x + 1.5, y + 1.5, z - 3, z - 3);
+        }
+      }
+      // Vai, espera no local e volta no mesmo tempo da ida.
+      const ida = chegada - saida || 1;
+      const parte = Math.min(1, (t - saida) / ida, (volta - t) / ida);
+      const passo = parte * (caminho.length - 1);
+      const [a, b] = [caminho[Math.floor(passo)], caminho[Math.ceil(passo)]];
+      const resto = passo % 1;
+      const [ax, ay] = canto(a);
+      const [bx, by] = canto(b);
+      const x = ax + (bx - ax) * resto + z / 2;
+      const y = ay + (by - ay) * resto + z / 2;
+      por_cima.fillStyle = cor;
+      por_cima.fillRect(x - lado / 2, y - lado / 2, lado, lado);
+      por_cima.strokeStyle = '#fff';
+      por_cima.lineWidth = 2;
+      por_cima.strokeRect(x - lado / 2, y - lado / 2, lado, lado);
+      veiculos.push(`${((x - ox) / z).toFixed(2)},${((y - oy) / z).toFixed(2)}`);
+    }
+    // O que está desenhado, para o teste de tela.
+    animados.dataset.veiculos = veiculos.join(' ');
+    animados.dataset.quadros = ++quadros;
+    if (vivos && transito.duracao && f < 1) quadro = requestAnimationFrame(pintarTransito);
   }
 
   function listras(x, y, lado) {
@@ -316,6 +435,8 @@ export function criarMapa(canvas, opcoes) {
     const escala = window.devicePixelRatio || 1;
     canvas.width = Math.round(canvas.clientWidth * escala);
     canvas.height = Math.round(canvas.clientHeight * escala);
+    animados.width = canvas.width;
+    animados.height = canvas.height;
     enquadrar();
   }).observe(canvas);
 
@@ -337,6 +458,16 @@ export function criarMapa(canvas, opcoes) {
       if (JSON.stringify(nova) === JSON.stringify(camada)) return;
       camada = nova;
       redesenhar();
+    },
+    /** Viagens do dia que começa em `hora`; o dia passa em `duracao` ms, ou está parado (0). */
+    animar(hora, lista, duracao) {
+      const agora = performance.now();
+      if (hora !== transito.hora || duracao !== transito.duracao) {
+        // Dia novo recomeça; pausar e soltar continuam de onde estava.
+        const de = hora === transito.hora ? fracao(agora) : 0;
+        transito = { hora, lista, de, inicio: agora, duracao };
+      } else transito.lista = lista;
+      pintarTransito();
     },
     /** Leva o ponto ao centro; com `raio`, afasta até o círculo caber na largura. */
     centrarEm(x, y, raio) {

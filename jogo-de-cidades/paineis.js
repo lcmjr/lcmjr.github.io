@@ -1,6 +1,6 @@
 // Conteúdo dos painéis: cada função devolve [título, html].
-import { LADO, TIPOS } from './mapa.js?v=225e081';
-import { NOMES, CURTOS, RAMOS, inteiro, dinheiro, porMes, meses, moradores, porCento, frase } from './textos.js?v=225e081';
+import { LADO, TIPOS } from './mapa.js?v=7ff3ece';
+import { NOMES, CURTOS, RAMOS, VEICULOS, VERBAS, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase } from './textos.js?v=7ff3ece';
 
 const linhas = (itens) =>
   `<dl>${itens.map(([nome, valor]) => `<div><dt>${nome}</dt><dd>${valor}</dd></div>`).join('')}</dl>`;
@@ -13,7 +13,8 @@ function proximoNivel(e, p) {
   const { nivel, moradores: exigidos } = e.prefeitura;
   if (exigidos === null) return '';
   const tambem =
-    (nivel + 1 === e.impostos.prefeitura ? ' e impostos por zona' : '') +
+    (nivel + 1 === e.impostos.prefeitura ? ', impostos por zona' : '') +
+    (nivel + 1 === e.verbas.prefeitura ? ', verbas por serviço' : '') +
     (nivel + 1 === 3 ? ', com especialização de usinas e escolas' : '');
   const falta = (tem, preciso, formato) => (tem < preciso ? ` (faltam ${formato(preciso - tem)})` : '');
   return `<p>Para o nível ${nivel + 1}: ${moradores(exigidos)}${falta(e.populacao, exigidos, inteiro.format)}
@@ -35,11 +36,30 @@ function botoesDeRamo(p, ramos) {
   return `<p>Efeito no saldo com a cidade de agora:</p>${botoes.join('')}`;
 }
 
+/** Veículos, leitos e o último mês de chamados. */
+function socorro(p, servico) {
+  const [um, varios] = VEICULOS[p.tipo];
+  const { veiculos, na_rua, leitos, ocupados } = p.frota;
+  let html = `<p>${veiculos} ${veiculos === 1 ? um : varios}, ${na_rua} na rua.</p>`;
+  if (leitos) html += `<p>${ocupados} de ${leitos} leitos ocupados.</p>`;
+  const [atendidos, ...perdas] = servico.chamados;
+  const causas = perdas
+    .map((n, causa) => n && `${inteiro.format(n)} ${['longe demais', `sem ${um}`, 'sem leito'][causa]}`)
+    .filter(Boolean);
+  const perdidos = perdas.reduce((soma, n) => soma + n);
+  const conta = (n, nome) => `${n ? inteiro.format(n) : 'nenhum'} ${nome}${n > 1 ? 's' : ''}`;
+  return `${html}<p>Último mês na cidade: ${conta(atendidos, 'atendido')}, ${conta(perdidos, 'perdido')}${
+    causas.length ? ` (${causas.join(', ')})` : ''
+  }.</p>`;
+}
+
 /** `comparacao` é a resposta de `comparar` para este prédio. */
 function painelDoPredio(e, p, comparacao) {
   const servico = e.servicos.find((s) => s.tipo === p.tipo);
   let html = '';
-  if (servico?.raio) {
+  if (servico?.socorro) {
+    html += socorro(p, servico);
+  } else if (servico?.raio) {
     html += `<p>${inteiro.format(servico.atendidos)} de ${moradores(e.populacao)} da cidade atendidos.</p>`;
   } else if (servico) {
     html += `<p>${inteiro.format(servico.atendidos)} de ${inteiro.format(servico.capacidade)} unidades usadas: moradores e empregos consomem.</p>`;
@@ -63,7 +83,11 @@ function painelDoPredio(e, p, comparacao) {
       `<tr><th scope="row">${nome}</th>${colunas.map((c) => `<td>${valor(c)}</td>`).join('')}</tr>`;
     html += `<table><thead><tr><td></td>${colunas.map((c) => `<th scope="col">${c[0]}</th>`).join('')}</tr></thead><tbody>`;
     html += linha('Custo', (c) => dinheiro(c[1].custo));
-    if (servico) {
+    if (servico?.socorro) {
+      html += linha('Veículos', (c) => `+${c[1].veiculos}`);
+      if (p.frota.leitos) html += linha('Leitos', (c) => `+${c[1].leitos}`);
+      html += linha('Chamados a mais por mês', (c) => (c[3] === undefined ? 'sem lugar' : `+${decimal.format(c[3] / 1000)}`));
+    } else if (servico) {
       html += linha('Capacidade', (c) => `+${inteiro.format(c[1].capacidade)}`);
       html += linha('Atende a mais', (c) => (c[3] === undefined ? 'sem lugar' : `+${inteiro.format(c[3])}`));
     }
@@ -95,7 +119,8 @@ export function painelDaCelula(e, grade, alvo, comparacao) {
   const tipo = TIPOS[grade[i]];
   if (tipo === 'Predio') return painelDoPredio(e, predioEm(e, alvo), comparacao);
   if (tipo === 'Rua') return ['Rua', `<p>Manutenção: ${dinheiro(e.rua_manutencao)} por mês.</p>`];
-  if (tipo === 'Agua') return ['Água', '<p>Rio: não se constrói nem se demole.</p>'];
+  if (tipo === 'Ponte') return ['Ponte', `<p>Manutenção: ${dinheiro(e.ponte_manutencao)} por mês.</p>`];
+  if (tipo === 'Agua') return ['Água', '<p>Rio: não se demole. A ferramenta Rua abre uma ponte.</p>'];
   if (tipo === 'Livre') return null;
   const [, ocupacao, ligada] = grade.subarray(i);
   const casa = tipo === 'Moradia';
@@ -132,6 +157,28 @@ function impostos(e) {
     no comércio, fecha ${comercio}% das vagas; na indústria, ${industria}%. Abaixo, o efeito se inverte.</p>`;
 }
 
+/** Uma linha por serviço que já tem prédio. */
+function verbas(e) {
+  const { liberadas, prefeitura, opcoes } = e.verbas;
+  if (!liberadas) return `<p>Liberado com a prefeitura no nível ${prefeitura}.</p>`;
+  const linhasDeVerba = e.servicos
+    .filter((s) => e.predios.some((p) => p.tipo === s.tipo))
+    .map((s) => {
+      const botoes = VERBAS.map(
+        (nome, n) =>
+          `<button data-acao="verba" data-tipo="${s.tipo}" data-verba="${n}" aria-pressed="${s.verba === n}" aria-label="Verba ${nome} de ${CURTOS[s.tipo]}">${nome}</button>`,
+      ).join('');
+      return `<div class="verba" role="group" aria-label="${CURTOS[s.tipo]}"><span>${CURTOS[s.tipo]}</span><div class="botoes">${botoes}</div></div>`;
+    })
+    .join('');
+  const efeitos = opcoes
+    .map(({ manutencao, efeito }, n) => `${VERBAS[n]}: manutenção ${porCento(manutencao)}, efeito ${porCento(efeito)}.`)
+    .join('<br>');
+  return `${linhasDeVerba}<p>${efeitos}</p>
+    <p>O efeito é a capacidade do serviço; no socorro, a pressa dos veículos e os leitos.</p>
+    <p>Baixar a verba só economiza a partir do próximo mês.</p>`;
+}
+
 /** A conta que o núcleo faz; tocar num fator abre o que o melhora. */
 export function painelDaSatisfacao(e) {
   const { servicos, emprego, media, imposto, total, neutra } = e.satisfacao;
@@ -150,7 +197,7 @@ export function painelDeFinancas(e) {
   const r = e.receitas;
   const d = e.despesas;
   const valores = (itens) => linhas(itens.map(([nome, v]) => [nome, dinheiro(v)]));
-  let html = `<h3>Impostos</h3>${impostos(e)}`;
+  let html = `<h3>Impostos</h3>${impostos(e)}<h3>Verbas</h3>${verbas(e)}`;
   html += '<h3>Receitas do mês</h3>';
   html += valores([
     ['Moradia', r.moradia],
