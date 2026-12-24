@@ -1,9 +1,9 @@
-import { carregarPonte } from './ponte.js?v=b011d04';
-import { criarMapa, LADO, TIPOS } from './mapa.js?v=b011d04';
-import { comandosDe } from './comandos.js?v=b011d04';
-import { avisoAtual, META } from './avisos.js?v=b011d04';
-import { painelDaCelula, painelDeFinancas, predioEm, CONFIRMACOES } from './paineis.js?v=b011d04';
-import { NOMES, CURTOS, GRUPOS, inteiro, dinheiro, moradores, quemSai, frase } from './textos.js?v=b011d04';
+import { carregarPonte } from './ponte.js?v=225e081';
+import { criarMapa, LADO, TIPOS } from './mapa.js?v=225e081';
+import { comandosDe } from './comandos.js?v=225e081';
+import { avisoAtual, META } from './avisos.js?v=225e081';
+import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=225e081';
+import { NOMES, CURTOS, GRUPOS, inteiro, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=225e081';
 
 // O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';
@@ -34,6 +34,8 @@ let previa = null; // { area, comandos, custo | erro, saem, ganho }
 let painel = null; // { tipo, linha, coluna }
 let comparacao; // `comparar` do prédio do painel aberto
 let falhaAoSalvar = false;
+// Reescrever o painel no meio de um toque trocaria o botão e perderia o clique.
+let dedoNoPainel = false;
 
 const mapa = criarMapa($('mapa'), {
   forma: () => {
@@ -118,6 +120,8 @@ function desenharTela() {
   $('saldo').textContent = (e.saldo > 0 ? '+' : '') + dinheiro(e.saldo);
   $('saldo').classList.toggle('negativo', e.saldo < 0);
   $('moradores').textContent = inteiro.format(e.populacao);
+  $('satisfacao').textContent = porCento(e.satisfacao.total);
+  $('satisfacao').classList.toggle('negativo', e.satisfacao.total < e.satisfacao.neutra);
   $('mes').textContent = inteiro.format(e.mes);
 
   e.demanda.forEach((falta, n) => {
@@ -209,7 +213,8 @@ function desenharPainel() {
     const { linha, coluna } = painel;
     comparacao = celula(linha, coluna) === 'Predio' ? pedir({ op: 'comparar', linha, coluna }) : null;
     conteudo = painelDaCelula(e, grade, painel, comparacao);
-  } else if (painel?.tipo === 'financas') conteudo = painelDeFinancas(e);
+  } else if (painel?.tipo === 'satisfacao') conteudo = painelDaSatisfacao(e);
+  else if (painel?.tipo === 'financas') conteudo = painelDeFinancas(e);
   else if (painel) {
     const [titulo, texto, sim] = CONFIRMACOES[painel.tipo];
     conteudo = [
@@ -222,7 +227,10 @@ function desenharPainel() {
   $('painel').hidden = !conteudo;
   if (!conteudo) return void (painel = null);
   $('painel-titulo').textContent = conteudo[0];
-  escrever($('painel-corpo'), conteudo[1]);
+  // Reescrever o painel leva o foco junto: volta ao botão de mesmo nome.
+  const focado = $('painel-corpo').contains(document.activeElement) && document.activeElement.ariaLabel;
+  if (!dedoNoPainel) escrever($('painel-corpo'), conteudo[1]);
+  if (focado) $('painel-corpo').querySelector(`[aria-label="${focado}"]`)?.focus({ preventScroll: true });
 }
 
 function abrirPainel(novo) {
@@ -250,6 +258,16 @@ function abrirGrupo(nome) {
 function melhorar() {
   const { linha, coluna } = predioEm(e, painel);
   executar([{ Melhorar: { linha, coluna, ramo: null } }]);
+}
+
+function escolherRamo(ramo) {
+  const { linha, coluna } = predioEm(e, painel);
+  executar([{ Melhorar: { linha, coluna, ramo } }]);
+}
+
+function trocarRamo() {
+  const { linha, coluna } = predioEm(e, painel);
+  executar([{ TrocarRamo: { linha, coluna } }]);
 }
 
 /** Escolhe a ferramenta do prédio aberto e mostra a prévia no lugar sugerido. */
@@ -385,6 +403,12 @@ function dialogo(titulo, texto, botoes) {
 
 // ---- Eventos ----
 
+$('painel').addEventListener('pointerdown', () => (dedoNoPainel = true));
+for (const fim of ['pointerup', 'pointercancel']) {
+  // O clique, se houver, vem antes deste adiamento e já libera o painel.
+  addEventListener(fim, () => setTimeout(() => (dedoNoPainel = false)));
+}
+
 $('dialogo').addEventListener('cancel', (evento) => evento.preventDefault());
 $('confirmar').onclick = () => previa && !previa.erro && executar(previa.comandos);
 $('cancelar').onclick = () => {
@@ -399,6 +423,7 @@ $('arquivo').onchange = () => {
 };
 
 document.addEventListener('click', (evento) => {
+  dedoNoPainel = false;
   const botao = evento.target.closest('button');
   if (!botao || !aberta) return;
   const { ferramenta: f, grupo: g, velocidade: v, acao } = botao.dataset;
@@ -406,8 +431,15 @@ document.addEventListener('click', (evento) => {
   else if (g) abrirGrupo(g);
   else if (v !== undefined) mudarVelocidade(Number(v));
   else if (acao === 'financas') abrirPainel(painel?.tipo === 'financas' ? null : { tipo: 'financas' });
+  else if (acao === 'satisfacao') abrirPainel(painel?.tipo === 'satisfacao' ? null : { tipo: 'satisfacao' });
   else if (acao === 'melhorar') melhorar();
   else if (acao === 'construir') construirOutro();
+  else if (acao === 'ramo') escolherRamo(botao.dataset.ramo);
+  else if (acao === 'trocar') trocarRamo();
+  else if (acao === 'imposto') {
+    const { zona, aliquota } = botao.dataset;
+    executar([{ MudarImposto: { zona, aliquota: Number(aliquota) } }]);
+  }
   else if (acao === 'emprestimo') executar(['PedirEmprestimo']);
   else if (acao === 'exportar') baixar(`cidade-mes-${e.mes}.json`, pedir({ op: 'salvar' }).texto);
   else if (acao === 'importar' || acao === 'nova') abrirPainel({ tipo: acao });

@@ -1,5 +1,5 @@
 // Desenho do mapa e gestos. Não sabe nada das regras: devolve células e áreas tocadas.
-import { meses } from './textos.js?v=b011d04';
+import { meses } from './textos.js?v=225e081';
 
 export const LADO = 96;
 export const TIPOS = ['Livre', 'Agua', 'Rua', 'Moradia', 'Comercio', 'Industria', 'Predio'];

@@ -24,6 +24,12 @@ export const CURTOS = {
   Policia: 'Polícia',
   Bombeiros: 'Bombeiros',
 };
+// Só a energia e a educação se ramificam: nome do ramo e o que ele faz.
+const EFICIENCIA = ['Eficiência', 'Custa menos para manter.'];
+export const RAMOS = {
+  Energia: { Eficiencia: EFICIENCIA, Funcao: ['Venda de energia', 'Vende a energia que sobra.'] },
+  Educacao: { Eficiencia: EFICIENCIA, Funcao: ['Faculdade', 'Aumenta a receita de comércio e indústria.'] },
+};
 export const GRUPOS = { zonas: ['Moradia', 'Comercio', 'Industria'], predios: Object.keys(CURTOS) };
 
 export const inteiro = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
@@ -38,4 +44,7 @@ export function quemSai({ moradores: gente, vagas }) {
   return `${gente + vagas === 1 ? 'sai' : 'saem'} ${partes.join(' e ')}`;
 }
 export const meses = (n) => `${n} ${n === 1 ? 'mês' : 'meses'}`;
+export const porMes = (centavos) =>
+  `${centavos > 0 ? '+' : centavos < 0 ? '−' : ''}${dinheiro(Math.abs(centavos))} por mês`;
+export const porCento = (porMil) => `${Math.floor(porMil / 10)}%`;
 export const frase = (texto) => texto[0].toUpperCase() + texto.slice(1);

@@ -1,6 +1,6 @@
 // Conteúdo dos painéis: cada função devolve [título, html].
-import { LADO, TIPOS } from './mapa.js?v=b011d04';
-import { NOMES, inteiro, dinheiro, meses, moradores, frase } from './textos.js?v=b011d04';
+import { LADO, TIPOS } from './mapa.js?v=225e081';
+import { NOMES, CURTOS, RAMOS, inteiro, dinheiro, porMes, meses, moradores, porCento, frase } from './textos.js?v=225e081';
 
 const linhas = (itens) =>
   `<dl>${itens.map(([nome, valor]) => `<div><dt>${nome}</dt><dd>${valor}</dd></div>`).join('')}</dl>`;
@@ -11,11 +11,28 @@ export const predioEm = (e, { linha, coluna }) =>
 /** O que falta para a prefeitura subir de nível e o que isso libera. */
 function proximoNivel(e, p) {
   const { nivel, moradores: exigidos } = e.prefeitura;
-  if (exigidos === null) return p.melhoria ? `<p>Nível ${nivel + 1}: disponível em uma próxima versão.</p>` : '';
+  if (exigidos === null) return '';
+  const tambem =
+    (nivel + 1 === e.impostos.prefeitura ? ' e impostos por zona' : '') +
+    (nivel + 1 === 3 ? ', com especialização de usinas e escolas' : '');
   const falta = (tem, preciso, formato) => (tem < preciso ? ` (faltam ${formato(preciso - tem)})` : '');
   return `<p>Para o nível ${nivel + 1}: ${moradores(exigidos)}${falta(e.populacao, exigidos, inteiro.format)}
     e ${dinheiro(p.melhoria.custo)}${falta(e.caixa, p.melhoria.custo, dinheiro)}.</p>
-    <p>Libera: prédios de nível ${nivel + 1}.</p>`;
+    <p>Libera: prédios de nível ${nivel + 1}${tambem}.</p>`;
+}
+
+/** Melhorar em um dos ramos, ou trocar o ramo de um prédio que já tem. */
+function botoesDeRamo(p, ramos) {
+  if (!ramos.length) return '';
+  const botoes = ramos.map(({ ramo, efeito, custo, erro }) => {
+    const [nome, faz] = RAMOS[p.tipo][ramo];
+    const [acao, titulo, detalhe] = p.ramo
+      ? ['trocar', `Trocar para ${nome} por ${dinheiro(custo)}`, porMes(efeito)]
+      : ['ramo', `${nome} · ${porMes(efeito)}`, dinheiro(custo)];
+    return `<button class="ramo" data-acao="${acao}" data-ramo="${ramo}"${erro ? ' disabled' : ''}>${titulo}
+      <small>${detalhe} · ${faz}</small></button>`;
+  });
+  return `<p>Efeito no saldo com a cidade de agora:</p>${botoes.join('')}`;
 }
 
 /** `comparacao` é a resposta de `comparar` para este prédio. */
@@ -30,11 +47,14 @@ function painelDoPredio(e, p, comparacao) {
       html += `<p class="negativo">Faltam ${inteiro.format(e.consumo - servico.capacidade)} unidades.</p>`;
     }
   }
-  if (p.obra) html += `<p><strong>Em obra: nível ${p.obra.nivel} em ${meses(p.obra.meses)}.</strong></p>`;
-  else if (!servico) html += proximoNivel(e, p);
+  if (p.obra) {
+    const troca = p.obra.nivel === p.nivel;
+    const destino = troca ? RAMOS[p.tipo][p.obra.ramo][0] : `nível ${p.obra.nivel}`;
+    html += `<p><strong>Em obra: ${destino} em ${meses(p.obra.meses)}.</strong></p>`;
+  } else if (!servico) html += proximoNivel(e, p);
   html += `<p>Manutenção: ${dinheiro(p.manutencao)} por mês.</p>`;
   const melhoria = !p.obra && p.melhoria;
-  const { melhorar, construir } = comparacao;
+  const { melhorar, construir, ramos } = comparacao;
   const colunas = [];
   if (melhoria) colunas.push(['Melhorar', melhoria, meses(melhoria.meses), melhorar.ganho]);
   if (p.novo) colunas.push(['Construir outro', p.novo, 'na hora', construir?.ganho]);
@@ -47,22 +67,27 @@ function painelDoPredio(e, p, comparacao) {
       html += linha('Capacidade', (c) => `+${inteiro.format(c[1].capacidade)}`);
       html += linha('Atende a mais', (c) => (c[3] === undefined ? 'sem lugar' : `+${inteiro.format(c[3])}`));
     }
-    html += linha('Manutenção', (c) => `+${dinheiro(c[1].manutencao)}`);
+    html += linha('Manutenção', (c) => (c[1].ramos ? 'conforme o ramo' : `+${dinheiro(c[1].manutencao)}`));
     html += linha('Pronto', (c) => (c[2] === 'na hora' ? c[2] : `em ${c[2]}`));
     html += '</tbody></table>';
   }
   const botoes = [];
-  if (melhoria) {
+  const direta = melhoria && !melhoria.ramos;
+  if (direta) {
     botoes.push(
       `<button class="principal" data-acao="melhorar"${melhorar.erro ? ' disabled' : ''}>Melhorar por ${dinheiro(melhoria.custo)}</button>`,
     );
   }
   if (p.novo) botoes.push('<button data-acao="construir">Construir outro</button>');
-  if (botoes.length) {
-    const motivo = melhoria && melhorar.erro ? `<p class="negativo">${frase(melhorar.erro)}.</p>` : '';
-    html += `<div class="acoes"><div class="botoes">${botoes.join('')}</div>${motivo}</div>`;
+  const escolha = botoesDeRamo(p, ramos);
+  if (botoes.length || escolha) {
+    // Os dois ramos costumam ser recusados pelo mesmo motivo: aparece uma vez.
+    const erros = new Set([direta && melhorar.erro, ...ramos.map((r) => r.erro)].filter(Boolean));
+    const motivos = [...erros].map((erro) => `<p class="negativo">${frase(erro)}.</p>`).join('');
+    html += `<div class="acoes">${escolha}<div class="botoes">${botoes.join('')}</div>${motivos}</div>`;
   }
-  return [`${NOMES[p.tipo]}, nível ${p.nivel}`, html];
+  const ramo = p.ramo ? ` (${RAMOS[p.tipo][p.ramo][0]})` : '';
+  return [`${NOMES[p.tipo]}, nível ${p.nivel}${ramo}`, html];
 }
 
 export function painelDaCelula(e, grade, alvo, comparacao) {
@@ -82,11 +107,51 @@ export function painelDaCelula(e, grade, alvo, comparacao) {
   ];
 }
 
+const ZONAS = [
+  ['Moradia', 'moradia', 'da moradia'],
+  ['Comercio', 'comercio', 'do comércio'],
+  ['Industria', 'industria', 'da indústria'],
+];
+
+function impostos(e) {
+  const { aliquotas, maxima, referencia, liberados, prefeitura, pesos } = e.impostos;
+  if (!liberados) {
+    const atuais = linhas(ZONAS.map(([zona], n) => [NOMES[zona], `${aliquotas[n]}%`]));
+    return `<p>Liberado com a prefeitura no nível ${prefeitura}.</p>${atuais}`;
+  }
+  const [satisfacao, comercio, industria] = pesos.map((peso) => inteiro.format(peso / 10));
+  const linhasDeImposto = ZONAS.map(([zona, receita, da], n) => {
+    const botao = (sinal, verbo, nova) =>
+      `<button data-acao="imposto" data-zona="${zona}" data-aliquota="${nova}" aria-label="${verbo} imposto ${da}"${
+        nova < 0 || nova > maxima ? ' disabled' : ''
+      }>${sinal}</button>`;
+    return `<div class="imposto"><span>${NOMES[zona]}<small>${dinheiro(e.receitas[receita])} por mês</small></span>
+      ${botao('−', 'Diminuir', aliquotas[n] - 1)}<b>${aliquotas[n]}%</b>${botao('+', 'Aumentar', aliquotas[n] + 1)}</div>`;
+  }).join('');
+  return `${linhasDeImposto}<p>Cada ponto acima de ${referencia}%: na moradia, tira ${satisfacao} pontos da satisfação;
+    no comércio, fecha ${comercio}% das vagas; na indústria, ${industria}%. Abaixo, o efeito se inverte.</p>`;
+}
+
+/** A conta que o núcleo faz; tocar num fator abre o que o melhora. */
+export function painelDaSatisfacao(e) {
+  const { servicos, emprego, media, imposto, total, neutra } = e.satisfacao;
+  const fator = (nome, valor, dados) =>
+    `<button class="fator" ${dados}><span>${nome}</span><b${valor < neutra ? ' class="negativo"' : ''}>${porCento(valor)}</b></button>`;
+  let html = `<p>Abaixo de ${porCento(neutra)}, os moradores vão embora. Falta de energia ou água também os afasta.</p>`;
+  html += servicos.map((s) => fator(CURTOS[s.tipo], s.valor, `data-ferramenta="${s.tipo}"`)).join('');
+  if (emprego !== null) html += fator('Emprego', emprego, 'data-grupo="zonas"');
+  const pontos = `${imposto > 0 ? '+' : imposto < 0 ? '−' : ''}${inteiro.format(Math.abs(imposto) / 10)} pontos`;
+  html += linhas([['Média', porCento(media)], ['Imposto da moradia', pontos], ['Satisfação', porCento(total)]]);
+  html += '<div class="botoes"><button data-acao="financas">Mudar impostos</button></div>';
+  return ['Satisfação', html];
+}
+
 export function painelDeFinancas(e) {
   const r = e.receitas;
   const d = e.despesas;
   const valores = (itens) => linhas(itens.map(([nome, v]) => [nome, dinheiro(v)]));
-  let html = '<h3>Receitas do mês</h3>';
+  let html = `<h3>Impostos</h3>${impostos(e)}`;
+  html += '<h3>Receitas do mês</h3>';
   html += valores([
     ['Moradia', r.moradia],
     ['Comércio', r.comercio],

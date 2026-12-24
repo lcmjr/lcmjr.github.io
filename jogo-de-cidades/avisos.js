@@ -1,6 +1,6 @@
 // O aviso do topo do mapa: um por vez, do mais urgente ao menos.
-import { TIPOS } from './mapa.js?v=b011d04';
-import { NOMES, CURTOS, meses, moradores } from './textos.js?v=b011d04';
+import { TIPOS } from './mapa.js?v=225e081';
+import { NOMES, CURTOS, meses, moradores } from './textos.js?v=225e081';
 
 export const META = 500;
 
@@ -35,6 +35,10 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar }, acoes) {
     const parte = Math.floor((fraco.atendidos * 100) / e.populacao);
     return [`${CURTOS[fraco.tipo]} ${atende} só ${parte}% dos moradores`, usar(fraco.tipo)];
   }
+  const { media, neutra, total } = e.satisfacao;
+  if (indoEmbora && media >= neutra && total < neutra) {
+    return ['Moradores indo embora: imposto da moradia alto', financas];
+  }
   if (indoEmbora) {
     const ir = e.empregados < e.trabalhadores ? acoes.zonas : acoes.predios;
     return ['Moradores indo embora: melhore serviços e empregos', ir];
@@ -42,6 +46,12 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar }, acoes) {
   const cheio = semRaio.find((s) => e.consumo * 10 > s.capacidade * 9);
   if (cheio) return [`Uso de ${nome[cheio.tipo]} acima de 90%`, usar(cheio.tipo)];
   if (e.populacao >= e.emprego_desbloqueio && e.empregados < e.trabalhadores) {
+    const [, comercio, industria] = e.impostos.aliquotas;
+    const [, faltaComercio, faltaIndustria] = e.demanda;
+    // Sobra lote: marcar mais zona não abre vaga, baixar o imposto abre.
+    if (Math.max(comercio, industria) > e.impostos.referencia && faltaComercio <= 0 && faltaIndustria <= 0) {
+      return ['Faltam empregos: imposto das empresas alto', financas];
+    }
     return ['Faltam empregos: marque comércio e indústria', acoes.zonas];
   }
   if (e.populacao < META) return [`Meta: ${META} moradores`, financas];

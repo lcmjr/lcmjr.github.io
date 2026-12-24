@@ -49,9 +49,15 @@ button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 1px; }
 #opcoes small { display: block; font-size: 11px; font-weight: 400; }
 
 #topo { padding: calc(6px + env(safe-area-inset-top)) 8px 8px; border-bottom: 1px solid var(--linha); }
-#numeros { display: grid; grid-template-columns: repeat(4, minmax(0, auto)); justify-content: space-between; gap: 8px; }
+#numeros { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 6px; }
 #numeros dt { font-size: 12px; color: var(--suave); }
-#numeros dd { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#numeros dd { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 400px) { #numeros dd { font-size: 15px; } }
+/* Área de toque de 44 px sem aumentar o topo: cobre também o rótulo. */
+#satisfacao {
+  display: block; min-width: 48px; min-height: 0; margin: -24px 0 -4px; padding: 24px 0 4px;
+  border: 0; background: none; font: inherit; text-align: left; text-decoration: underline dotted; text-underline-offset: 3px;
+}
 #tempo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
 
 main { position: relative; flex: 1; min-height: 0; }
@@ -109,6 +115,7 @@ main { position: relative; flex: 1; min-height: 0; }
 }
 #painel header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 #painel h2 { font-size: 18px; min-width: 0; }
+#fechar { flex: none; }
 #painel h3 { font-size: 14px; color: var(--suave); margin: 14px 0 4px; }
 #painel p { margin: 6px 0; }
 #painel dl div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
@@ -116,6 +123,13 @@ main { position: relative; flex: 1; min-height: 0; }
 /* Os botões do prédio ficam à vista mesmo com a tabela rolando. */
 #painel .acoes { position: sticky; bottom: -14px; margin-bottom: -14px; padding: 6px 0 14px; background: var(--fundo); }
 #painel .acoes p { margin-bottom: 0; }
+#painel button.ramo { display: block; width: 100%; margin: 6px 0; padding: 4px 8px; }
+#painel .ramo small { display: block; font-size: 13px; font-weight: 400; }
+#painel button.fator { display: flex; justify-content: space-between; width: 100%; margin: 4px 0; }
+.imposto { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.imposto span { flex: 1; min-width: 0; }
+.imposto small { display: block; color: var(--suave); }
+.imposto b { min-width: 3em; text-align: center; font-variant-numeric: tabular-nums; }
 #painel table { width: 100%; border-collapse: collapse; margin: 8px 0; table-layout: fixed; font-size: 15px; }
 #painel th, #painel td { padding: 5px 4px; border-bottom: 1px solid var(--linha); text-align: right; }
 #painel th[scope='row'] { text-align: left; font-weight: 400; color: var(--suave); }
