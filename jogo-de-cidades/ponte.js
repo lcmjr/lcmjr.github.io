@@ -1,6 +1,6 @@
 // Carrega o wasm e troca JSON com ele pelo buffer.
 export async function carregarPonte() {
-  const resposta = await fetch(new URL('jogo.wasm?v=288d57a', import.meta.url));
+  const resposta = await fetch(new URL('jogo.wasm?v=b011d04', import.meta.url));
   if (!resposta.ok) throw new Error(`jogo.wasm: ${resposta.status}`);
   const { instance } = await WebAssembly.instantiate(await resposta.arrayBuffer());
   const x = instance.exports;

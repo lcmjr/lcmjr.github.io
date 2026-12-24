@@ -1,6 +1,6 @@
 // O aviso do topo do mapa: um por vez, do mais urgente ao menos.
-import { TIPOS } from './mapa.js?v=288d57a';
-import { NOMES, CURTOS, meses, moradores } from './textos.js?v=288d57a';
+import { TIPOS } from './mapa.js?v=b011d04';
+import { NOMES, CURTOS, meses, moradores } from './textos.js?v=b011d04';
 
 export const META = 500;
 
@@ -21,8 +21,12 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar }, acoes) {
   const semRaio = e.servicos.filter((s) => s.ativo && !s.raio);
   const comRaio = e.servicos.filter((s) => s.ativo && s.raio);
   const nome = { Energia: 'energia', Agua: 'água', Lixo: 'coleta de lixo' };
-  const falta = semRaio.find((s) => e.populacao > s.capacidade);
-  if (falta) return [`Falta ${nome[falta.tipo]}`, usar(falta.tipo)];
+  const falta = semRaio.find((s) => e.consumo > s.capacidade);
+  const indoEmbora = e.atracao < 0 && e.populacao > 0;
+  if (falta) {
+    const efeito = indoEmbora ? ': moradores indo embora' : ': a demanda está caindo';
+    return [`Falta ${nome[falta.tipo]}${falta.tipo === 'Lixo' ? '' : efeito}`, usar(falta.tipo)];
+  }
   const ausente = comRaio.find((s) => !s.capacidade);
   if (ausente) return [`Falta ${NOMES[ausente.tipo].toLowerCase()}`, usar(ausente.tipo)];
   const fraco = comRaio.find((s) => s.atendidos * 10 < e.populacao * 8);
@@ -31,7 +35,11 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar }, acoes) {
     const parte = Math.floor((fraco.atendidos * 100) / e.populacao);
     return [`${CURTOS[fraco.tipo]} ${atende} só ${parte}% dos moradores`, usar(fraco.tipo)];
   }
-  const cheio = semRaio.find((s) => e.populacao * 10 > s.capacidade * 9);
+  if (indoEmbora) {
+    const ir = e.empregados < e.trabalhadores ? acoes.zonas : acoes.predios;
+    return ['Moradores indo embora: melhore serviços e empregos', ir];
+  }
+  const cheio = semRaio.find((s) => e.consumo * 10 > s.capacidade * 9);
   if (cheio) return [`Uso de ${nome[cheio.tipo]} acima de 90%`, usar(cheio.tipo)];
   if (e.populacao >= e.emprego_desbloqueio && e.empregados < e.trabalhadores) {
     return ['Faltam empregos: marque comércio e indústria', acoes.zonas];

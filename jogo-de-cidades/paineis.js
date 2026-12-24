@@ -1,6 +1,6 @@
 // Conteúdo dos painéis: cada função devolve [título, html].
-import { LADO, TIPOS } from './mapa.js?v=288d57a';
-import { NOMES, inteiro, dinheiro, meses, moradores, frase } from './textos.js?v=288d57a';
+import { LADO, TIPOS } from './mapa.js?v=b011d04';
+import { NOMES, inteiro, dinheiro, meses, moradores, frase } from './textos.js?v=b011d04';
 
 const linhas = (itens) =>
   `<dl>${itens.map(([nome, valor]) => `<div><dt>${nome}</dt><dd>${valor}</dd></div>`).join('')}</dl>`;
@@ -25,9 +25,9 @@ function painelDoPredio(e, p, comparacao) {
   if (servico?.raio) {
     html += `<p>${inteiro.format(servico.atendidos)} de ${moradores(e.populacao)} da cidade atendidos.</p>`;
   } else if (servico) {
-    html += `<p>${inteiro.format(servico.atendidos)} de ${inteiro.format(servico.capacidade)} moradores atendidos na cidade.</p>`;
-    if (e.populacao > servico.capacidade) {
-      html += `<p class="negativo">${moradores(e.populacao - servico.capacidade)} sem atendimento.</p>`;
+    html += `<p>${inteiro.format(servico.atendidos)} de ${inteiro.format(servico.capacidade)} unidades usadas: moradores e empregos consomem.</p>`;
+    if (e.consumo > servico.capacidade) {
+      html += `<p class="negativo">Faltam ${inteiro.format(e.consumo - servico.capacidade)} unidades.</p>`;
     }
   }
   if (p.obra) html += `<p><strong>Em obra: nível ${p.obra.nivel} em ${meses(p.obra.meses)}.</strong></p>`;
@@ -77,7 +77,7 @@ export function painelDaCelula(e, grade, alvo, comparacao) {
   const total = casa ? e.moradores_por_lote : e.empregos_por_lote;
   return [
     `Lote de ${NOMES[tipo].toLowerCase()}`,
-    `<p>${ocupacao} de ${total} ${casa ? 'moradores' : 'empregos ocupados'}.</p>` +
+    `<p>${ocupacao} de ${total} ${casa ? 'moradores' : 'vagas abertas'}.</p>` +
       (ligada ? '' : '<p class="negativo">Falta rua encostada: o lote fica vazio.</p>'),
   ];
 }

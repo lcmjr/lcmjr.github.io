@@ -1,9 +1,9 @@
-import { carregarPonte } from './ponte.js?v=288d57a';
-import { criarMapa, LADO, TIPOS } from './mapa.js?v=288d57a';
-import { comandosDe } from './comandos.js?v=288d57a';
-import { avisoAtual, META } from './avisos.js?v=288d57a';
-import { painelDaCelula, painelDeFinancas, predioEm, CONFIRMACOES } from './paineis.js?v=288d57a';
-import { NOMES, CURTOS, GRUPOS, inteiro, dinheiro, moradores, frase } from './textos.js?v=288d57a';
+import { carregarPonte } from './ponte.js?v=b011d04';
+import { criarMapa, LADO, TIPOS } from './mapa.js?v=b011d04';
+import { comandosDe } from './comandos.js?v=b011d04';
+import { avisoAtual, META } from './avisos.js?v=b011d04';
+import { painelDaCelula, painelDeFinancas, predioEm, CONFIRMACOES } from './paineis.js?v=b011d04';
+import { NOMES, CURTOS, GRUPOS, inteiro, dinheiro, moradores, quemSai, frase } from './textos.js?v=b011d04';
 
 // O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';
@@ -30,7 +30,7 @@ let velocidade = 0;
 let relogio;
 let ferramenta = null;
 let grupo = null;
-let previa = null; // { area, comandos, custo | erro, ganho }
+let previa = null; // { area, comandos, custo | erro, saem, ganho }
 let painel = null; // { tipo, linha, coluna }
 let comparacao; // `comparar` do prédio do painel aberto
 let falhaAoSalvar = false;
@@ -82,6 +82,7 @@ function avaliarPrevia() {
   const r = pedir({ op: 'previa', comandos: previa.comandos });
   previa.custo = r.custo;
   previa.erro = r.erro;
+  previa.saem = r.saem;
   if (!r.erro && GRUPOS.predios.includes(ferramenta)) {
     const { l0: linha, c0: coluna } = previa.area;
     previa.ganho = pedir({ op: 'ganho', tipo: ferramenta, linha, coluna }).ganho;
@@ -119,14 +120,20 @@ function desenharTela() {
   $('moradores').textContent = inteiro.format(e.populacao);
   $('mes').textContent = inteiro.format(e.mes);
 
-  const [m, c, i] = e.demanda;
-  [m, c, i].forEach((falta, n) => {
-    $(`demanda-${n}`).style.height = `${Math.min(100, falta * 2)}%`;
+  e.demanda.forEach((falta, n) => {
+    const barra = $(`demanda-${n}`);
+    // Negativa tem altura mínima: um morador saindo já precisa aparecer.
+    barra.style.height = `${Math.min(100, falta < 0 ? Math.max(15, -falta * 2) : falta * 2)}%`;
+    barra.closest('span').classList.toggle('negativa', falta < 0);
   });
-  $('demanda').setAttribute('aria-label', `Demanda: moradia ${m}, comércio ${c}, indústria ${i}`);
+  const rotulo = ['moradia', 'comércio', 'indústria']
+    .map((nome, n) => `${nome} ${e.demanda[n] < 0 ? `menos ${-e.demanda[n]}, caindo` : e.demanda[n]}`)
+    .join('; ');
+  $('demanda').setAttribute('aria-label', `Demanda: ${rotulo}`);
 
   const aviso = avisoAtual({ e, grade, velocidade, falhaAoSalvar }, {
     financas: () => abrirPainel({ tipo: 'financas' }),
+    predios: () => abrirGrupo('predios'),
     usar: escolher,
     zonas: () => abrirGrupo('zonas'),
     soltar: () => mudarVelocidade(1),
@@ -143,8 +150,17 @@ function desenharTela() {
 
   $('previa').hidden = !previa;
   if (previa) {
-    const ganho = previa.ganho === undefined ? '' : ` · atende mais ${moradores(previa.ganho)}`;
-    $('previa-texto').textContent = previa.erro ? frase(previa.erro) : `Custo: ${dinheiro(previa.custo)}${ganho}`;
+    let texto = previa.erro ? frase(previa.erro) : `Custo: ${dinheiro(previa.custo)}`;
+    if (!previa.erro) {
+      if (previa.ganho !== undefined) {
+        // Sem raio conta consumo, que não são só moradores.
+        const raio = e.servicos.find((s) => s.tipo === ferramenta)?.raio;
+        texto += ` · atende mais ${raio ? moradores(previa.ganho) : inteiro.format(previa.ganho)}`;
+      }
+      const sai = quemSai(previa.saem);
+      if (sai) texto += ` · ${sai}`;
+    }
+    $('previa-texto').textContent = texto;
     $('previa').classList.toggle('recusada', Boolean(previa.erro));
     $('confirmar').disabled = Boolean(previa.erro);
   }

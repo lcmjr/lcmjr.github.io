@@ -80,6 +80,11 @@ main { position: relative; flex: 1; min-height: 0; }
 #demanda-0 { background: #2f7d32; }
 #demanda-1 { background: #1c6ea4; }
 #demanda-2 { background: #8a6d00; }
+/* Demanda negativa: vermelho e sinal de menos, para não depender só da cor. */
+#demanda em { font-style: normal; }
+#demanda .negativa { color: var(--ruim); }
+#demanda .negativa b { background: var(--ruim); }
+#demanda .negativa em::before { content: '−'; }
 #aviso { flex: 1; min-width: 0; text-align: left; font-size: 15px; pointer-events: auto; }
 
 #base {
