@@ -1,9 +1,9 @@
 // Desenho do mapa e gestos. Não sabe nada das regras: devolve células e áreas tocadas.
-import { meses } from './textos.js?v=4ec496e';
+import { meses } from './textos.js?v=a363bfa';
 
 export const LADO = 96;
-/** Bytes por célula da grade: tipo, ocupação, ligada e padrão. */
-export const CAMPOS = 4;
+/** Bytes por célula da grade: tipo, ocupação, ligada, padrão e nível. */
+export const CAMPOS = 5;
 export const TIPOS = ['Livre', 'Agua', 'Rua', 'Moradia', 'Comercio', 'Industria', 'Predio', 'Ponte'];
 const CORES = ['#efe6cf', '#1f4e79', '#4a4a4a', '#7cc47a', '#9fd0f0', '#f2d24b'];
 const LETRAS = { 3: 'M', 4: 'C', 5: 'I' };
@@ -206,10 +206,12 @@ export function criarMapa(canvas, animados, opcoes) {
     fonte(z * 0.5);
     const descobertos = new Set(camada?.descobertos);
     const faixas = camada?.faixas && new Map(camada.faixas);
+    // Lotes desenhados com 1, 2 e 3 pontos.
+    const comPontos = [0, 0, 0];
 
     for (let l = de(oy); l < ate(oy, h); l++) {
       for (let c = de(ox); c < ate(ox, w); c++) {
-        const [tipo, ocupacao, ligada, padrao] = dados.grade.subarray((l * LADO + c) * CAMPOS);
+        const [tipo, ocupacao, ligada, padrao, nivel] = dados.grade.subarray((l * LADO + c) * CAMPOS);
         if (TIPOS[tipo] === 'Predio') continue;
         const [x, y] = [ox + c * z, oy + l * z];
         const rua = eRua(tipo);
@@ -256,6 +258,10 @@ export function criarMapa(canvas, animados, opcoes) {
           const recuo = bordaAlta + 2;
           ctx.strokeRect(x + recuo, y + recuo, z - 2 * recuo - 1, z - 2 * recuo - 1);
           ctx.setLineDash([]);
+        }
+        if (!camada && ocupacao > 0 && z >= 12) {
+          pontos(nivel, x + (z - fresta) / 2, y + bordaAlta, z);
+          comPontos[nivel - 1]++;
         }
         if (falta && z >= 8) {
           ctx.fillStyle = '#fff';
@@ -328,9 +334,25 @@ export function criarMapa(canvas, animados, opcoes) {
     // O que está desenhado, para o teste de tela.
     canvas.dataset.circulo = centro ? camada.raio : '';
     canvas.dataset.descobertos = camada ? descobertos.size : '';
+    canvas.dataset.pontos = comPontos.some(Boolean) ? comPontos : '';
     // Quantas ruas de cada faixa.
     canvas.dataset.faixas = faixas ? FAIXAS.map((_, n) => camada.faixas.filter((f) => f[1] === n).length) : '';
     pintarTransito();
+  }
+
+  /** O nível do lote no alto dele: pontos escuros com aro branco, acima da letra. */
+  function pontos(quantos, meio, topo, z) {
+    const raio = Math.max(1.5, z * 0.07);
+    ctx.fillStyle = '#111';
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1;
+    for (let n = 0; n < quantos; n++) {
+      ctx.beginPath();
+      ctx.arc(meio + (n - (quantos - 1) / 2) * (2 * raio + 2), topo + raio + 1, raio, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#111';
   }
 
   const eRua = (tipo) => TIPOS[tipo] === 'Rua' || TIPOS[tipo] === 'Ponte';

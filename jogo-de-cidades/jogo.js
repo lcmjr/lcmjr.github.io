@@ -1,9 +1,9 @@
-import { carregarPonte } from './ponte.js?v=4ec496e';
-import { criarMapa, CAMPOS, LADO, TIPOS } from './mapa.js?v=4ec496e';
-import { comandosDe } from './comandos.js?v=4ec496e';
-import { avisoAtual, META } from './avisos.js?v=4ec496e';
-import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=4ec496e';
-import { NOMES, CURTOS, GRUPOS, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=4ec496e';
+import { carregarPonte } from './ponte.js?v=a363bfa';
+import { criarMapa, CAMPOS, LADO, TIPOS } from './mapa.js?v=a363bfa';
+import { comandosDe } from './comandos.js?v=a363bfa';
+import { avisoAtual, META } from './avisos.js?v=a363bfa';
+import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=a363bfa';
+import { NOMES, CURTOS, GRUPOS, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=a363bfa';
 
 // O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';
@@ -284,7 +284,9 @@ function desenharPainel() {
     const { linha, coluna } = painel;
     comparacao = celula(linha, coluna) === 'Predio' ? pedir({ op: 'comparar', linha, coluna }) : null;
     const lojaAlta = celula(linha, coluna) === 'Comercio' && padraoDe(linha, coluna) === 1;
-    conteudo = painelDaCelula(e, grade, painel, comparacao, lojaAlta ? vizinhosDe(linha, coluna) : undefined);
+    const ocupado = GRUPOS.zonas.includes(celula(linha, coluna)) && grade[(linha * LADO + coluna) * CAMPOS + 1] > 0;
+    const lote = ocupado ? pedir({ op: 'lote', linha, coluna }).lote : undefined;
+    conteudo = painelDaCelula(e, grade, painel, comparacao, lojaAlta ? vizinhosDe(linha, coluna) : undefined, lote);
   } else if (painel?.tipo === 'satisfacao') conteudo = painelDaSatisfacao(e);
   else if (painel?.tipo === 'financas') conteudo = painelDeFinancas(e);
   else if (painel) {

@@ -1,6 +1,6 @@
 // O aviso do topo do mapa: um por vez, do mais urgente ao menos.
-import { CAMPOS, TIPOS } from './mapa.js?v=4ec496e';
-import { NOMES, CURTOS, meses, moradores, fraseDoElo } from './textos.js?v=4ec496e';
+import { CAMPOS, TIPOS } from './mapa.js?v=a363bfa';
+import { NOMES, CURTOS, meses, moradores, fraseDoElo } from './textos.js?v=a363bfa';
 
 export const META = 500;
 
@@ -60,6 +60,12 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance }, 
   }
   if (onda?.procura > 1000 && e.demanda[2] > 0) {
     return ['Procura de fora em alta: marque mais indústria', usar('Industria'), true];
+  }
+  const { descendo, servico } = e.niveis;
+  if (descendo) {
+    const quem = descendo === 1 ? '1 lote vai' : `${descendo} lotes vão`;
+    const falta = servico && `${servico === 'Bombeiros' ? 'faltam' : 'falta'} ${CURTOS[servico].toLowerCase()}`;
+    return [`${quem} perder nível: ${falta ?? 'veja a satisfação'}`, servico ? usar(servico) : acoes.porque, true];
   }
   const elo = e.elo && [fraseDoElo(e), acoes.porque, true];
   if (indoEmbora) return elo || ['Moradores indo embora: veja por quê', acoes.porque];
