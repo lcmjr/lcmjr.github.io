@@ -1,0 +1,409 @@
+import { carregarPonte } from './ponte.js?v=28bb248';
+import { criarMapa, LADO, TIPOS } from './mapa.js?v=28bb248';
+import { comandosDe } from './comandos.js?v=28bb248';
+import { painelDaCelula, painelDeFinancas, CONFIRMACOES } from './paineis.js?v=28bb248';
+import { NOMES, GRUPOS, inteiro, dinheiro, meses, frase } from './textos.js?v=28bb248';
+
+// O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
+const CHAVE = 'jogo-de-cidades';
+const CHAVE_META = 'jogo-de-cidades.meta';
+const META = 500;
+const ARQUIVO_MAXIMO = 1_000_000;
+
+const $ = (id) => document.getElementById(id);
+
+// O detalhe do leitor de JSON vem em inglês e não ajuda o jogador.
+const motivo = (erro) => erro.replace(/^(texto|pedido) inválido: .*/s, 'o arquivo está danificado');
+
+/** Só reescreve quando muda, para não perder foco nem toque a cada dia. */
+function escrever(elemento, html) {
+  if (elemento.dataset.html === html) return;
+  elemento.dataset.html = html;
+  elemento.innerHTML = html;
+}
+
+let ponte;
+let e; // estado dos painéis
+let grade;
+let aberta = false; // há cidade carregada: só então se salva
+let velocidade = 0;
+let relogio;
+let ferramenta = null;
+let grupo = null;
+let previa = null; // { area, comandos, custo | erro }
+let painel = null; // { tipo, linha, coluna }
+let falhaAoSalvar = false;
+
+const mapa = criarMapa($('mapa'), {
+  forma: () => {
+    if (!aberta || !ferramenta) return null;
+    if (ferramenta === 'rua') return 'linha';
+    return GRUPOS.predios.includes(ferramenta) ? 'predio' : 'retangulo';
+  },
+  tocar(linha, coluna) {
+    if (!aberta) return;
+    const tipo = celula(linha, coluna);
+    painel = tipo === 'Livre' ? null : { tipo: 'celula', linha, coluna };
+    desenharTela();
+  },
+  area(area) {
+    painel = null;
+    previa = { area };
+    avaliarPrevia();
+    desenharTela();
+  },
+});
+
+const celula = (linha, coluna) => TIPOS[grade[(linha * LADO + coluna) * 3]];
+
+function pedir(pedido) {
+  try {
+    return ponte.pedir(pedido);
+  } catch (erro) {
+    quebrar(erro);
+    throw erro;
+  }
+}
+
+/** Depois de um erro dentro do wasm não se confia mais na memória dele: não salvar. */
+function quebrar(erro) {
+  console.error(erro);
+  aberta = false;
+  mudarVelocidade(0);
+  dialogo('O jogo parou', 'Recarregue a página. O último jogo salvo continua guardado.', [
+    ['Recarregar', () => location.reload()],
+  ]);
+}
+
+function avaliarPrevia() {
+  if (!previa) return;
+  previa.comandos = comandosDe(ferramenta, previa.area, celula, e.predios);
+  const r = pedir({ op: 'previa', comandos: previa.comandos });
+  previa.custo = r.custo;
+  previa.erro = r.erro;
+}
+
+function executar(comandos) {
+  const r = pedir({ op: 'executar', comandos });
+  if (!r.erro) {
+    previa = null;
+    salvar();
+  }
+  desenharTela();
+}
+
+// ---- Tela ----
+
+function desenharTela() {
+  if (!aberta) return;
+  e = pedir({ op: 'estado' });
+  grade = ponte.grade();
+  avaliarPrevia();
+
+  mapa.atualizar({
+    grade,
+    predios: e.predios.map(({ tipo, linha, coluna, nivel }) => ({ tipo, linha, coluna, nivel })),
+    porLote: { moradia: e.moradores_por_lote, emprego: e.empregos_por_lote },
+  });
+  mapa.marcar(previa && { area: previa.area, ruim: Boolean(previa.erro) });
+
+  $('caixa').textContent = dinheiro(e.caixa);
+  $('caixa').classList.toggle('negativo', e.caixa < 0);
+  $('saldo').textContent = (e.saldo > 0 ? '+' : '') + dinheiro(e.saldo);
+  $('saldo').classList.toggle('negativo', e.saldo < 0);
+  $('moradores').textContent = inteiro.format(e.populacao);
+  $('mes').textContent = inteiro.format(e.mes);
+
+  const [m, c, i] = e.demanda;
+  [m, c, i].forEach((falta, n) => {
+    $(`demanda-${n}`).style.height = `${Math.min(100, falta * 2)}%`;
+  });
+  $('demanda').setAttribute('aria-label', `Demanda: moradia ${m}, comércio ${c}, indústria ${i}`);
+
+  const aviso = avisoAtual();
+  $('aviso').hidden = !aviso;
+  if (aviso) {
+    if ($('aviso').textContent !== aviso[0]) $('aviso').textContent = aviso[0];
+    $('aviso').onclick = aviso[1];
+  }
+
+  $('previa').hidden = !previa;
+  if (previa) {
+    $('previa-texto').textContent = previa.erro ? frase(previa.erro) : `Custo: ${dinheiro(previa.custo)}`;
+    $('previa').classList.toggle('recusada', Boolean(previa.erro));
+    $('confirmar').disabled = Boolean(previa.erro);
+  }
+
+  escrever(
+    $('opcoes'),
+    (GRUPOS[grupo] ?? [])
+      .map((f) => `<button data-ferramenta="${f}">${f === 'Energia' ? 'Energia' : f === 'Agua' ? 'Água' : NOMES[f]}</button>`)
+      .join(''),
+  );
+  $('opcoes').hidden = !grupo || Boolean(painel);
+  for (const botao of document.querySelectorAll('[data-ferramenta], [data-grupo]')) {
+    const { ferramenta: f, grupo: g } = botao.dataset;
+    botao.setAttribute('aria-pressed', f ? f === ferramenta : g === grupo || GRUPOS[g].includes(ferramenta));
+  }
+  desenharPainel();
+}
+
+/** [texto, ação ao tocar] do aviso mais importante, ou nada. */
+function avisoAtual() {
+  const financas = () => abrirPainel({ tipo: 'financas' });
+  const usar = (f) => () => escolher(f);
+  if (falhaAoSalvar) return ['Não foi possível salvar neste aparelho. Exporte a cidade em Finanças.', financas];
+  if (e.caixa < 0) {
+    return [`Caixa negativo: falência em ${meses(e.meses_falencia - e.meses_negativos)}`, financas];
+  }
+  const predio = (tipo) => e.predios.some((p) => p.tipo === tipo);
+  if (!grade.some((v, i) => i % 3 === 0 && TIPOS[v] === 'Rua')) return ['Abra uma rua', usar('rua')];
+  if (!e.lotes_moradia) return ['Marque moradias ao lado da rua', usar('Moradia')];
+  if (!predio('Energia')) return ['Construa energia', usar('Energia')];
+  if (!predio('Agua')) return ['Construa água', usar('Agua')];
+  if (!e.populacao && !velocidade) return ['Solte o tempo', () => mudarVelocidade(1)];
+  const nome = { Energia: 'energia', Agua: 'água' };
+  const falta = e.servicos.find((s) => e.populacao > s.capacidade);
+  if (falta) return [`Falta ${nome[falta.tipo]}`, usar(falta.tipo)];
+  const cheio = e.servicos.find((s) => e.populacao * 10 > s.capacidade * 9);
+  if (cheio) return [`Uso de ${nome[cheio.tipo]} acima de 90%`, usar(cheio.tipo)];
+  if (e.populacao >= e.emprego_desbloqueio && e.empregados < e.trabalhadores) {
+    return ['Faltam empregos: marque comércio e indústria', () => abrirGrupo('zonas')];
+  }
+  if (e.populacao < META) return [`Meta: ${META} moradores`, financas];
+  return null;
+}
+
+function desenharPainel() {
+  let conteudo = null;
+  if (painel?.tipo === 'celula') conteudo = painelDaCelula(e, grade, painel);
+  else if (painel?.tipo === 'financas') conteudo = painelDeFinancas(e);
+  else if (painel) {
+    const [titulo, texto, sim] = CONFIRMACOES[painel.tipo];
+    conteudo = [
+      titulo,
+      `<p>${texto}</p>${painel.erro ? `<p class="negativo">${painel.erro}</p>` : ''}<div class="botoes">
+        <button data-acao="voltar">Cancelar</button>
+        <button class="principal" data-acao="sim-${painel.tipo}">${sim}</button></div>`,
+    ];
+  }
+  $('painel').hidden = !conteudo;
+  if (!conteudo) return void (painel = null);
+  $('painel-titulo').textContent = conteudo[0];
+  escrever($('painel-corpo'), conteudo[1]);
+}
+
+function abrirPainel(novo) {
+  painel = novo;
+  previa = null;
+  desenharTela();
+}
+
+function escolher(nova) {
+  ferramenta = nova;
+  grupo = Object.keys(GRUPOS).find((g) => GRUPOS[g].includes(nova)) ?? null;
+  previa = null;
+  painel = null;
+  desenharTela();
+}
+
+function abrirGrupo(nome) {
+  ferramenta = null;
+  previa = null;
+  painel = null;
+  grupo = grupo === nome ? null : nome;
+  desenharTela();
+}
+
+// ---- Cidade: tempo, salvar, importar ----
+
+function mudarVelocidade(nova) {
+  velocidade = nova;
+  clearInterval(relogio);
+  if (nova) relogio = setInterval(passarDia, 1000 / nova);
+  for (const botao of document.querySelectorAll('[data-velocidade]')) {
+    botao.setAttribute('aria-pressed', Number(botao.dataset.velocidade) === nova);
+  }
+  if (aberta) desenharTela();
+}
+
+function passarDia() {
+  const mes = e.mes;
+  pedir({ op: 'dia' });
+  desenharTela();
+  if (e.mes !== mes || e.falida) salvar();
+  conferirFim();
+}
+
+function conferirFim() {
+  if (e.falida) {
+    mudarVelocidade(0);
+    dialogo(
+      'A cidade faliu',
+      `Ela chegou ao mês ${e.mes} com ${inteiro.format(e.populacao)} moradores.`,
+      [['Nova cidade', novaCidade]],
+    );
+  } else if (e.populacao >= META && !$('dialogo').open && !ler(CHAVE_META)) {
+    dialogo('Parabéns!', `Sua cidade chegou a ${META} moradores. Continue construindo.`, [
+      ['Continuar', () => gravar(CHAVE_META, 'sim')],
+    ]);
+  }
+}
+
+function ler(chave) {
+  try {
+    return localStorage.getItem(chave);
+  } catch {
+    falhaAoSalvar = true;
+    return null;
+  }
+}
+
+function gravar(chave, valor) {
+  try {
+    localStorage.setItem(chave, valor);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function salvar() {
+  if (!aberta) return;
+  const falhou = !gravar(CHAVE, pedir({ op: 'salvar' }).texto);
+  if (falhou !== falhaAoSalvar) {
+    falhaAoSalvar = falhou;
+    desenharTela();
+  }
+}
+
+/** Troca de cidade: recomeça a tela, pausada. */
+function abrirCidade() {
+  aberta = true;
+  ferramenta = grupo = previa = painel = null;
+  mapa.centralizar();
+  mudarVelocidade(0);
+  conferirFim();
+}
+
+function novaCidade() {
+  pedir({ op: 'nova', semente: crypto.getRandomValues(new Uint32Array(1))[0] });
+  gravar(CHAVE_META, '');
+  abrirCidade();
+  salvar();
+}
+
+function baixar(nome, texto) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([texto], { type: 'application/json' }));
+  link.download = nome;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+}
+
+async function importar(arquivo) {
+  let erro = 'arquivo grande demais';
+  if (arquivo.size <= ARQUIVO_MAXIMO) {
+    try {
+      erro = pedir({ op: 'carregar', texto: await arquivo.text() }).erro;
+    } catch {
+      erro = 'não foi possível ler o arquivo';
+    }
+  }
+  if (erro) return abrirPainel({ tipo: 'importar', erro: `Não foi possível importar: ${motivo(erro)}.` });
+  gravar(CHAVE_META, '');
+  abrirCidade();
+  salvar();
+}
+
+function dialogo(titulo, texto, botoes) {
+  const d = $('dialogo');
+  $('dialogo-titulo').textContent = titulo;
+  $('dialogo-texto').textContent = texto;
+  $('dialogo-botoes').replaceChildren(
+    ...botoes.map(([rotulo, acao, manter]) => {
+      const botao = document.createElement('button');
+      botao.textContent = rotulo;
+      botao.onclick = () => {
+        if (!manter) d.close();
+        acao();
+      };
+      return botao;
+    }),
+  );
+  if (!d.open) d.showModal();
+}
+
+// ---- Eventos ----
+
+$('dialogo').addEventListener('cancel', (evento) => evento.preventDefault());
+$('confirmar').onclick = () => previa && !previa.erro && executar(previa.comandos);
+$('cancelar').onclick = () => {
+  previa = null;
+  desenharTela();
+};
+$('fechar').onclick = () => abrirPainel(null);
+$('arquivo').onchange = () => {
+  const [arquivo] = $('arquivo').files;
+  if (arquivo) importar(arquivo);
+  $('arquivo').value = '';
+};
+
+document.addEventListener('click', (evento) => {
+  const botao = evento.target.closest('button');
+  if (!botao || !aberta) return;
+  const { ferramenta: f, grupo: g, velocidade: v, acao } = botao.dataset;
+  if (f) escolher(f === ferramenta ? null : f);
+  else if (g) abrirGrupo(g);
+  else if (v !== undefined) mudarVelocidade(Number(v));
+  else if (acao === 'financas') abrirPainel(painel?.tipo === 'financas' ? null : { tipo: 'financas' });
+  else if (acao === 'emprestimo') executar(['PedirEmprestimo']);
+  else if (acao === 'exportar') baixar(`cidade-mes-${e.mes}.json`, pedir({ op: 'salvar' }).texto);
+  else if (acao === 'importar' || acao === 'nova') abrirPainel({ tipo: acao });
+  else if (acao === 'voltar') abrirPainel({ tipo: 'financas' });
+  else if (acao === 'sim-importar') $('arquivo').click();
+  else if (acao === 'sim-nova') novaCidade();
+});
+
+// Espaço pausa e solta; em botão focado pelo teclado, continua acionando o botão.
+let antesDaPausa = 1;
+for (const tipo of ['keydown', 'keyup']) {
+  document.addEventListener(tipo, (evento) => {
+    if (evento.code !== 'Space' || !aberta || $('dialogo').open) return;
+    if (evento.target.matches('button:focus-visible')) return;
+    evento.preventDefault();
+    if (tipo !== 'keydown' || evento.repeat) return;
+    if (velocidade) antesDaPausa = velocidade;
+    mudarVelocidade(velocidade ? 0 : antesDaPausa);
+  });
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'hidden' || !aberta) return;
+  mudarVelocidade(0);
+  salvar();
+});
+addEventListener('pagehide', salvar);
+
+async function iniciar() {
+  try {
+    ponte = await carregarPonte();
+  } catch (erro) {
+    console.error(erro);
+    dialogo('O jogo não carregou', 'Confira a conexão e tente de novo.', [
+      ['Tentar de novo', () => location.reload()],
+    ]);
+    return;
+  }
+  const salvo = ler(CHAVE);
+  if (salvo === null) return novaCidade();
+  const { erro } = pedir({ op: 'carregar', texto: salvo });
+  if (!erro) return abrirCidade();
+  // O salvo só é sobrescrito depois que o jogador escolher começar outra cidade.
+  dialogo('O jogo salvo não abriu', `Motivo: ${motivo(erro)}. Baixe o arquivo para não perdê-lo.`, [
+    ['Baixar arquivo salvo', () => baixar('cidade-salva.json', salvo), true],
+    ['Começar outra cidade', novaCidade],
+  ]);
+}
+
+iniciar();

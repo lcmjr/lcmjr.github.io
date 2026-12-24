@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>Jogo de cidades</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="estilo.css?v=28bb248">
+  <script type="module" src="jogo.js?v=28bb248"></script>
+</head>
+<body>
+  <header id="topo">
+    <dl id="numeros">
+      <div><dt>Caixa</dt><dd id="caixa">–</dd></div>
+      <div><dt>Saldo do mês</dt><dd id="saldo">–</dd></div>
+      <div><dt>Moradores</dt><dd id="moradores">–</dd></div>
+      <div><dt>Mês</dt><dd id="mes">–</dd></div>
+    </dl>
+    <div id="tempo" role="group" aria-label="Velocidade">
+      <button data-velocidade="0" aria-pressed="true">Pausa</button>
+      <button data-velocidade="1" aria-pressed="false">1×</button>
+      <button data-velocidade="2" aria-pressed="false">2×</button>
+      <button data-velocidade="4" aria-pressed="false">4×</button>
+    </div>
+  </header>
+
+  <main>
+    <canvas id="mapa" role="img" aria-label="Mapa da cidade"></canvas>
+    <div id="sobre">
+      <div id="demanda" role="img" aria-label="Demanda">
+        <span><i><b id="demanda-0"></b></i>M</span>
+        <span><i><b id="demanda-1"></b></i>C</span>
+        <span><i><b id="demanda-2"></b></i>I</span>
+      </div>
+      <button id="aviso" aria-live="polite" hidden></button>
+    </div>
+    <div id="base">
+      <div id="previa" hidden>
+        <p id="previa-texto" role="status"></p>
+        <div class="botoes">
+          <button id="cancelar">Cancelar</button>
+          <button id="confirmar" class="principal">Confirmar</button>
+        </div>
+      </div>
+      <div id="opcoes" class="botoes" role="group" aria-label="Opções" hidden></div>
+      <section id="painel" aria-labelledby="painel-titulo" hidden>
+        <header><h2 id="painel-titulo"></h2><button id="fechar">Fechar</button></header>
+        <div id="painel-corpo"></div>
+      </section>
+    </div>
+  </main>
+
+  <nav aria-label="Ferramentas">
+    <button data-ferramenta="rua" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3 4 21M17 3l3 18M12 4v3M12 11v3M12 18v2"/></svg>Rua</button>
+    <button data-grupo="zonas" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Zonas</button>
+    <button data-grupo="predios" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-6h4v6"/></svg>Prédios</button>
+    <button data-ferramenta="Demolir" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>Demolir</button>
+    <button data-acao="financas">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20v-7M12 20V5M18 20v-11"/></svg>Finanças</button>
+  </nav>
+
+  <input id="arquivo" type="file" accept=".json,application/json" hidden>
+  <dialog id="dialogo" aria-labelledby="dialogo-titulo">
+    <h2 id="dialogo-titulo"></h2>
+    <p id="dialogo-texto"></p>
+    <div id="dialogo-botoes" class="botoes"></div>
+  </dialog>
+</body>
+</html>
