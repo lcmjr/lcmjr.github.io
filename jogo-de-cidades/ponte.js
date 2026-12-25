@@ -1,8 +1,43 @@
-// Carrega o wasm e troca JSON com ele pelo buffer.
+// Carrega o wasm e troca JSON com ele pelo buffer. São duas instâncias: a da página só tem o motor de
+// desenho; a cidade fica na do worker (worker.js), para o dia não travar a tela.
 export async function carregarPonte() {
-  const resposta = await fetch(new URL('jogo.wasm?v=6fd98f5', import.meta.url));
+  const resposta = await fetch(new URL('jogo.wasm?v=414dda2', import.meta.url));
   if (!resposta.ok) throw new Error(`jogo.wasm: ${resposta.status}`);
-  const { instance } = await WebAssembly.instantiate(await resposta.arrayBuffer());
+  const { module, instance } = await WebAssembly.instantiate(await resposta.arrayBuffer());
+  return { ponte: ponteDe(instance), chamar: criarCliente(module) };
+}
+
+/** `chamar(mensagem)` devolve a Promise da resposta do worker; `body[data-ocupado]` enquanto há pedido aberto. */
+function criarCliente(modulo) {
+  const worker = new Worker(new URL('worker.js?v=414dda2', import.meta.url), { type: 'module' });
+  const abertos = new Map();
+  let ultimo = 0;
+  let falha;
+  const marcar = () => document.body.toggleAttribute('data-ocupado', abertos.size > 0);
+  worker.onmessage = ({ data: { id, resposta, erro } }) => {
+    const pedido = abertos.get(id);
+    abertos.delete(id);
+    marcar();
+    if (erro) pedido.reject(new Error(erro));
+    else pedido.resolve(resposta);
+  };
+  worker.onerror = (evento) => {
+    falha = new Error(evento.message || 'o worker não carregou');
+    for (const pedido of abertos.values()) pedido.reject(falha);
+    abertos.clear();
+    marcar();
+  };
+  worker.postMessage({ modulo });
+  return (mensagem) =>
+    new Promise((resolve, reject) => {
+      if (falha) return reject(falha);
+      abertos.set(++ultimo, { resolve, reject });
+      marcar();
+      worker.postMessage({ ...mensagem, id: ultimo });
+    });
+}
+
+export function ponteDe(instance) {
   const x = instance.exports;
   // Sempre uma visão nova: a memória pode crescer a cada chamada.
   const bytes = (inicio, tamanho) => new Uint8Array(x.memory.buffer, inicio, tamanho);
@@ -27,11 +62,14 @@ export async function carregarPonte() {
       bytes(onde, grade.length).set(grade);
       x.grade_do_motor();
     },
-    /** Passa o fluxo da cidade ao motor sem ler o JSON aqui; devolve o texto do erro, ou nulo. */
-    carros() {
+    /** A mensagem `carros` da cidade, pronta, em bytes. */
+    fluxo() {
       const tamanho = x.fluxo() >>> 0;
-      // Cópia: `entrada` reaproveita o mesmo buffer.
-      const mensagem = bytes(x.saida() >>> 0, tamanho).slice();
+      return bytes(x.saida() >>> 0, tamanho).slice();
+    },
+    /** Passa o fluxo da cidade ao motor sem ler o JSON aqui; devolve o texto do erro, ou nulo. */
+    carros(mensagem) {
+      const tamanho = mensagem.length;
       const onde = x.entrada(tamanho) >>> 0;
       if (!onde) return 'mensagem grande demais';
       bytes(onde, tamanho).set(mensagem);

@@ -1,6 +1,6 @@
 // Desenho do mapa pela placa (WebGL2). Recebe a lista de peças do Rust e desenha cada uma como retângulo.
 // Não sabe de rua, zona nem prédio: só de peças, de câmera e da folha de letras e ícones.
-import { ICONES } from './icones.js?v=6fd98f5';
+import { ICONES } from './icones.js?v=414dda2';
 
 /** Bytes por peça, como em `web/src/motor/lista.rs`. */
 const TAMANHO = 56;
@@ -285,8 +285,8 @@ export function criarMotor(gl, canvas, ponte, aoRestaurar) {
     /** Manda a grade da cidade ao Rust, que a guarda para a mensagem `mapa`. */
     grade: (g) => ponte.gradeDoMotor(g),
     /** Atualiza os carros com o fluxo de hoje. */
-    carros() {
-      const erro = ponte.carros();
+    carros(fluxo) {
+      const erro = ponte.carros(fluxo);
       if (erro) throw new Error(erro);
     },
     desenhado: () => ponte.desenhado(),

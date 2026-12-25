@@ -1,8 +1,8 @@
 // O aviso do topo do mapa: um por vez, do mais urgente ao menos.
-import { CAMPOS, TIPOS } from './mapa.js?v=6fd98f5';
-import { NOMES, CURTOS, inteiro, dinheiro, meses, fraseDoElo, funerario } from './textos.js?v=6fd98f5';
-import { fraseDaMeta } from './metas.js?v=6fd98f5';
-import { obraParada, obraDe } from './obras.js?v=6fd98f5';
+import { CAMPOS, TIPOS } from './mapa.js?v=414dda2';
+import { EVENTOS, NOMES, CURTOS, inteiro, dinheiro, meses, porCento, fraseDoElo, funerario } from './textos.js?v=414dda2';
+import { fraseDaMeta } from './metas.js?v=414dda2';
+import { obraParada, obraDe } from './obras.js?v=414dda2';
 
 // Por causa de perda, na ordem de `chamados`: longe, sem veículo, sem leito.
 const SOCORRO = {
@@ -47,7 +47,7 @@ function avisoDosCanos(e, acoes) {
 }
 
 /** [texto, ação ao tocar, se pode tomar a linha inteira] do aviso mais importante, ou nada. */
-export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cumprida }, acoes) {
+export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cumprida, migrada }, acoes) {
   const financas = acoes.financas;
   const usar = (f) => () => acoes.usar(f);
   if (falhaAoSalvar) return ['Não foi possível salvar neste aparelho. Exporte a cidade em Finanças.', financas];
@@ -55,6 +55,9 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cu
     return [`Caixa negativo: falência em ${meses(e.meses_falencia - e.meses_negativos)}`, financas];
   }
   if (cumprida) return [cumprida, acoes.metas, true];
+  if (migrada) return [migrada, acoes.financas, true];
+  const { aberto, risco } = e.eventos;
+  if (aberto) return [`${EVENTOS[aberto.evento]}: responda em ${meses(aberto.meses)}`, acoes.evento, true];
   const predio = (tipo) => e.predios.some((p) => p.tipo === tipo && !funerario(p));
   // Recém-chegado e sem prédio: ainda há prazo antes de pesar por inteiro.
   const novo = (s) => s.peso < 1000 && !predio(s.tipo);
@@ -100,6 +103,8 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cu
   }
   const canos = avisoDosCanos(e, acoes);
   if (canos) return canos;
+  // Um mês antes da crise, para quem quiser resolver a causa.
+  if (risco === 'Surto') return ['Faltam leitos: risco de surto', usar('Saude'), true];
   if (e.rio.falta) {
     const { estacao, meses: faltam } = e.rio.falta;
     const quando = estacao === 'Estiagem' ? 'Estiagem forte' : 'Seca';
@@ -134,6 +139,9 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cu
   if (lento) {
     const texto = `O cruzamento ${rumo(lento)} atrasa ${inteiro.format(lento.viagens)} viagens`;
     return [texto, () => acoes.cruzamento(lento), true];
+  }
+  if (e.transito.tira_da_renda >= 50) {
+    return [`Viagens longas tiram ${porCento(e.transito.tira_da_renda)} da renda`, () => acoes.mapa('Transito'), true];
   }
   if (e.alta.liberada && e.demanda_moradia[1] > 0) {
     return ['Faltam apartamentos: parte de quem quer um não vem', usar('MoradiaAlta'), true];

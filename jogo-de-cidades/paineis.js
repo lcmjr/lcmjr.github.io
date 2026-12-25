@@ -1,9 +1,9 @@
 // Conteúdo dos painéis: cada função devolve [título, html].
-import { CAMPOS, LADO, TIPOS } from './mapa.js?v=6fd98f5';
-import { painelDoRio, textoDoModelo } from './rio.js?v=6fd98f5';
-import { textoDoFunerario } from './funeral.js?v=6fd98f5';
-import { canteiroEm, painelDaObra } from './obras.js?v=6fd98f5';
-import { NOMES, CURTOS, DO_SOCORRO, RAMOS, VEICULOS, VERBAS, POLITICAS, estadoDaPolitica, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo, funerario } from './textos.js?v=6fd98f5';
+import { CAMPOS, LADO, TIPOS } from './mapa.js?v=414dda2';
+import { painelDoRio, textoDoModelo } from './rio.js?v=414dda2';
+import { textoDoFunerario } from './funeral.js?v=414dda2';
+import { canteiroEm, painelDaObra } from './obras.js?v=414dda2';
+import { NOMES, CURTOS, DO_SOCORRO, RAMOS, VEICULOS, VERBAS, POLITICAS, EVENTOS, RESPOSTAS, estadoDaPolitica, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo, funerario } from './textos.js?v=414dda2';
 
 const linhas = (itens) =>
   `<dl>${itens.map(([nome, valor]) => `<div><dt>${nome}</dt><dd>${valor}</dd></div>`).join('')}</dl>`;
@@ -174,10 +174,12 @@ function nivelDoLote(e, lote, cabem, unidade) {
   const bem = total >= (nivel < 3 ? sobe[nivel - 1] : desce[1]);
   let html = `<p>Satisfação do lote: <strong>${porCento(total)}</strong>.</p>`;
   if (nivel < 3) html += `<p>O nível ${nivel + 1} pede ${porCento(sobe[nivel - 1])} e cabem ${cabem[nivel]} ${unidade}.</p>`;
+  if (lote.falta_formados) html += '<p class="negativo">Espera trabalhadores formados.</p>';
   if (vaiCair) {
     const faltam = meses_para_descer + espera;
     html += `<p class="negativo">Pode cair de nível ${faltam > 0 ? `em ${meses(faltam)}` : 'a qualquer mês'}.</p>`;
   }
+  if (lote.fumaca > 0) html += `<p class="negativo">Fumaça: −${inteiro.format(lote.fumaca / 10)} pontos. Afaste as fábricas</p>`;
   if (!bem) return html + oQueSegura(e, lote);
   if (nivel === 3) return `${html}<p>Está no nível máximo.</p>`;
   const faltam = meses_para_subir - Math.max(espera, 0);
@@ -216,13 +218,17 @@ export function painelDaCelula(e, grade, alvo, comparacao, vizinhos, lote, trech
   if (tipo === 'Ponte') return painelDaRua('Ponte', e.ponte_manutencao, trecho, noMapaTransito);
   if (tipo === 'Agua') return painelDoRio(e, alvo.linha);
   if (tipo === 'Livre') return null;
-  const [, ocupacao, ligada, padrao, noNivel] = grade.subarray(i);
+  const [, ocupacao, ligada, padrao, noNivel, total] = grade.subarray(i);
   const casa = tipo === 'Moradia';
   // Quanto cabe em cada um dos três níveis.
   const cabem = e.por_lote[TIPOS.indexOf(tipo) - TIPOS.indexOf('Moradia')][padrao];
-  const total = cabem[noNivel - 1];
   let html = `<p>${ocupacao} de ${total} ${casa ? 'moradores' : 'vagas abertas'}.</p>`;
-  if (ocupacao > total) html += '<p>O lote perdeu nível: quem está fica, mas ninguém novo entra.</p>';
+  const bonus = porCento(e.bonus_do_edificio);
+  const noEdificio = total > cabem[noNivel - 1];
+  if (noEdificio) html += `<p>Parte de um edifício de 4 lotes: cabe ${bonus} a mais.</p>`;
+  // No nível máximo, só um edifício desfeito deixa gente sobrando.
+  const porque = noNivel === 3 ? 'O edifício se desfez' : 'O lote perdeu nível';
+  if (ocupacao > total) html += `<p>${porque}: quem está fica, mas ninguém novo entra.</p>`;
   if (!ligada) html += '<p class="negativo">Falta rua encostada: o lote fica vazio.</p>';
   const celula = alvo.linha * LADO + alvo.coluna;
   if (e.rede.sem_ligacao.includes(celula)) {
@@ -234,6 +240,11 @@ export function painelDaCelula(e, grade, alvo, comparacao, vizinhos, lote, trech
     html += `<p class="negativo">Só abre vagas novas com ${e.alta.vizinhos} moradores a até ${e.alta.raio} quadradinhos. Hoje são ${inteiro.format(vizinhos)}.</p>`;
   }
   if (lote) html += nivelDoLote(e, lote, cabem, casa ? 'moradores' : 'vagas');
+  if (lote?.viagem) {
+    const { quadradinhos, tira } = lote.viagem;
+    html += `<p>Viagem até o trabalho: ${inteiro.format(quadradinhos)} quadradinhos.${tira > 0 ? ` Tira ${porCento(tira)} da satisfação do lote.` : ''}</p>`;
+  }
+  if (noNivel < 3) html += `<p>Bloco igual no nível 3 vira edifício: +${bonus}.</p>`;
   const nivel = lote ? `, nível ${lote.nivel}` : '';
   return [`Lote de ${NOMES[tipo].toLowerCase()}${padrao === 1 ? ', alta densidade' : ''}${nivel}`, html];
 }
@@ -342,6 +353,12 @@ function mercadoExterno({ mercado }) {
   return `<h3>Mercado externo</h3>${linhas([['Procura de fora', `${porCento(procura)} do normal`]])}<p>${frase}</p>`;
 }
 
+/** Quantos moradores têm cada grau de estudo. */
+function estudo(e) {
+  const nomes = ['Sem estudo', 'Básico', 'Médio', 'Superior'];
+  return `<h3>Estudo</h3>${linhas(nomes.map((nome, i) => [nome, inteiro.format(e.formados[i])]))}`;
+}
+
 /** Só informação: a demanda ainda não depende das idades. */
 function idades(e) {
   const { faixas, mortes } = e.idades;
@@ -354,7 +371,7 @@ function idades(e) {
 
 /** O elo mais fraco no alto e a conta que o núcleo faz; tocar num fator abre o que o melhora. */
 export function painelDaSatisfacao(e) {
-  const { servicos, emprego, media, imposto, compras, rio, mortos, obras, total, neutra } = e.satisfacao;
+  const { servicos, emprego, media, imposto, compras, rio, poluicao, mortos, obras, total, neutra } = e.satisfacao;
   const { fama, tendencia, desemprego, renda, salario, abastecimento } = e.pulso;
   const fator = (nome, valor, dados) =>
     `<button class="fator" ${dados}><span>${nome}</span><b${valor < neutra ? ' class="negativo"' : ''}>${porCento(valor)}</b></button>`;
@@ -368,6 +385,7 @@ export function painelDaSatisfacao(e) {
     ['Imposto da moradia', pontos(imposto)],
     ['Compras', pontos(compras)],
     ...(rio ? [['Margem do rio seca', pontos(rio)]] : []),
+    ...(poluicao ? [['Fumaça', pontos(poluicao)]] : []),
     ...(mortos ? [['Mortos sem destino', pontos(mortos)]] : []),
     ...(obras ? [['Grandes obras', pontos(obras)]] : []),
     ['Satisfação', porCento(total)],
@@ -383,6 +401,7 @@ export function painelDaSatisfacao(e) {
   ]);
   html += mercadoExterno(e);
   html += idades(e);
+  html += estudo(e);
   return ['Por que a cidade está assim?', html];
 }
 
@@ -391,6 +410,10 @@ export function painelDeFinancas(e) {
   const d = e.despesas;
   const valores = (itens) => linhas(itens.map(([nome, v]) => [nome, dinheiro(v)]));
   let html = `<h3>Impostos</h3>${impostos(e)}<h3>Verbas</h3>${verbas(e)}`;
+  const { vigor } = e.eventos;
+  if (vigor) {
+    html += `<h3>Em curso</h3><p>${EVENTOS[vigor.evento]} (${RESPOSTAS[vigor.resposta].toLowerCase()}): acaba em ${meses(vigor.meses)}.</p>`;
+  }
   html += '<h3>Receitas do mês</h3>';
   html += valores([
     ['Moradia', r.moradia],

@@ -7,7 +7,9 @@ export const NOMES = {
   ComercioAlta: 'Comércio alto',
   Industria: 'Indústria',
   Demolir: 'Demolir',
-  Energia: 'Usina de energia',
+  Energia: 'Usina a gás',
+  Carvao: 'Usina a carvão',
+  Eolica: 'Usina eólica',
   Agua: 'Poço de água',
   Captacao: 'Captação no rio',
   Reservatorio: 'Reservatório',
@@ -39,7 +41,7 @@ export const CURTOS = {
 const EFICIENCIA = ['Eficiência', 'Custa menos para manter.'];
 export const RAMOS = {
   Energia: { Eficiencia: EFICIENCIA, Funcao: ['Venda de energia', 'Vende a energia que sobra.'] },
-  Educacao: { Eficiencia: EFICIENCIA, Funcao: ['Faculdade', 'Aumenta a receita de comércio e indústria.'] },
+  Educacao: { Eficiencia: EFICIENCIA, Funcao: ['Faculdade', 'Forma quem tem nível superior: sem eles, comércio e indústria não chegam ao nível 3.'] },
 };
 // "O socorro ... não chega a tempo".
 export const DO_SOCORRO = { Saude: 'da saúde', Policia: 'da polícia', Bombeiros: 'dos bombeiros' };
@@ -57,8 +59,18 @@ export const SAUDES = ['Saude', 'Cemiterio', 'Crematorio'];
 export const funerario = (p) => p.modelo === 'Cemiterio' || p.modelo === 'Crematorio';
 export const VERBAS = ['Econômica', 'Normal', 'Reforçada'];
 export const POLITICAS = { Poupanca: 'Poupança em casa', Prevencao: 'Prevenção de incêndio', Ronda: 'Ronda da noite' };
+export const EVENTOS = { Surto: 'Surto de doença', Festival: 'Festival na cidade' };
+export const RESPOSTAS = {
+  Campanha: 'Fazer campanha',
+  FecharLojas: 'Fechar as lojas',
+  Esperar: 'Esperar',
+  Receber: 'Receber o festival',
+  Recusar: 'Recusar',
+};
 export const OBRAS = ['Porto', 'Estadio', 'Exposicao', 'Hidreletrica'];
-export const GRUPOS = { obras: OBRAS, zonas: ['Moradia', 'MoradiaAlta', 'Comercio', 'ComercioAlta', 'Industria'], predios: [...Object.keys(CURTOS), ...AGUAS.slice(1), 'Adutora', ...SAUDES.slice(1)] };
+/** As três usinas: a de gás é o serviço de energia. */
+export const ENERGIAS = ['Energia', 'Carvao', 'Eolica'];
+export const GRUPOS = { obras: OBRAS, zonas: ['Moradia', 'MoradiaAlta', 'Comercio', 'ComercioAlta', 'Industria'], predios: [...Object.keys(CURTOS), ...AGUAS.slice(1), 'Adutora', ...SAUDES.slice(1), ...ENERGIAS.slice(1)] };
 
 export const inteiro = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 export const decimal = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });

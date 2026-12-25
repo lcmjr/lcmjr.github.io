@@ -1,15 +1,17 @@
-import { carregarPonte } from './ponte.js?v=6fd98f5';
-import { criarMapa, CAMPOS, LADO, TIPOS } from './mapa.js?v=6fd98f5';
-import { medir } from './medidor.js?v=6fd98f5';
-import { comandosDe } from './comandos.js?v=6fd98f5';
-import { avisoAtual } from './avisos.js?v=6fd98f5';
-import { painelDeMetas, progresso, cumpridas, premioDe, fraseDaMeta, marcoDeMoradores } from './metas.js?v=6fd98f5';
-import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=6fd98f5';
-import { painelDePoliticas } from './politicas.js?v=6fd98f5';
-import { cartoesDeAgua, painelDaRede, textoDaPrevia } from './rio.js?v=6fd98f5';
-import { cartoesDaSaude } from './funeral.js?v=6fd98f5';
-import { NOMES, CURTOS, GRUPOS, AGUAS, SAUDES, funerario, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=6fd98f5';
-import { painelDasObras, obraDe, placar } from './obras.js?v=6fd98f5';
+import { carregarPonte } from './ponte.js?v=414dda2';
+import { criarMapa, CAMPOS, LADO, TIPOS } from './mapa.js?v=414dda2';
+import { anotar, medir } from './medidor.js?v=414dda2';
+import { comandosDe, ruaInteira } from './comandos.js?v=414dda2';
+import { avisoAtual } from './avisos.js?v=414dda2';
+import { painelDeMetas, progresso, cumpridas, premioDe, fraseDaMeta, marcoDeMoradores } from './metas.js?v=414dda2';
+import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=414dda2';
+import { painelDePoliticas } from './politicas.js?v=414dda2';
+import { painelDoEvento } from './eventos.js?v=414dda2';
+import { cartoesDeAgua, painelDaRede, textoDaPrevia } from './rio.js?v=414dda2';
+import { cartoesDeEnergia } from './energia.js?v=414dda2';
+import { cartoesDaSaude } from './funeral.js?v=414dda2';
+import { NOMES, CURTOS, GRUPOS, AGUAS, ENERGIAS, SAUDES, funerario, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=414dda2';
+import { painelDasObras, obraDe, placar } from './obras.js?v=414dda2';
 
 // O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';
@@ -31,7 +33,13 @@ function escrever(elemento, html) {
   elemento.innerHTML = html;
 }
 
-let ponte;
+let ponte; // a da página: só o motor
+let chamar; // pergunta ao worker, onde a cidade fica
+let salvo; // texto do salvo da cidade, atualizado a cada mudança
+let cidadeAberta = 0; // troca a cada cidade nova: o dia da anterior não vale mais
+let vez = 0; // o desenho de tela mais novo; os anteriores são descartados
+let desenho;
+let passando = false; // há um dia sendo calculado
 let e; // estado dos painéis
 let grade;
 let aberta = false; // há cidade carregada: só então se salva
@@ -54,6 +62,8 @@ const LEGENDAS = {
 let falhaAoSalvar = false;
 let cumprida = null; // aviso da meta que acabou de ser cumprida
 let fimDaCumprida;
+let migrada = null; // aviso de cidade salva com custos de antes, uma vez só
+let fimDaMigrada;
 // Reescrever o painel no meio de um toque trocaria o botão e perderia o clique.
 let dedoNoPainel = null; // pointerId
 
@@ -66,6 +76,8 @@ const mapa = criarMapa($('mapa'), $('veiculos'), {
     return GRUPOS.predios.includes(ferramenta) || GRUPOS.obras.includes(ferramenta) ? 'predio' : 'retangulo';
   },
   lado: () => obraDe(e, ferramenta)?.lado ?? 2,
+  // Dedo parado numa rua com a adutora: a rua toda.
+  segurar: (linha, coluna) => (ferramenta === 'Adutora' ? ruaInteira(linha, coluna, celula) : null),
   tocar(linha, coluna) {
     if (!aberta) return;
     const tipo = celula(linha, coluna);
@@ -75,22 +87,29 @@ const mapa = criarMapa($('mapa'), $('veiculos'), {
   area(area) {
     painel = null;
     previa = { area };
-    avaliarPrevia();
     desenharTela();
   },
 });
 
 const celula = (linha, coluna) => TIPOS[grade[(linha * LADO + coluna) * CAMPOS]];
 const padraoDe = (linha, coluna) => grade[(linha * LADO + coluna) * CAMPOS + 3];
-const vizinhosDe = (linha, coluna) => pedir({ op: 'vizinhos', linha, coluna }).vizinhos;
+const vizinhosDe = async (linha, coluna) => (await pedir({ op: 'vizinhos', linha, coluna })).vizinhos;
 
-function pedir(pedido) {
+async function perguntar(mensagem) {
   try {
-    return medir('rust', () => ponte.pedir(pedido));
+    const resposta = await chamar(mensagem);
+    anotar('rust', resposta.ms);
+    return resposta;
   } catch (erro) {
     quebrar(erro);
     throw erro;
   }
+}
+
+async function pedir(pedido) {
+  const resposta = await perguntar({ pedido });
+  salvo = resposta.salvo ?? salvo;
+  return resposta.r;
 }
 
 /** Depois de um erro dentro do wasm não se confia mais na memória dele: não salvar. */
@@ -103,36 +122,36 @@ function quebrar(erro) {
   ]);
 }
 
-function avaliarPrevia() {
-  if (!previa) return;
-  previa.comandos = comandosDe(ferramenta, previa.area, celula, padraoDe, e.predios, e.obras.canteiros);
-  const r = pedir({ op: 'previa', comandos: previa.comandos });
-  previa.custo = r.custo;
-  previa.erro = r.erro;
-  previa.saem = r.saem;
-  if (!r.erro && ferramenta === 'ComercioAlta') {
-    const { l0, c0, l1, c1 } = previa.area;
-    previa.vizinhos = vizinhosDe((l0 + l1) >> 1, (c0 + c1) >> 1);
-  } else delete previa.vizinhos;
-  delete previa.rende;
-  if (!r.erro && (ferramenta === 'Captacao' || ferramenta === 'Reservatorio')) {
-    const { l0: linha, c0: coluna } = previa.area;
-    previa.rende = pedir({ op: 'rende', modelo: ferramenta, linha, coluna }).rende;
-  } else if (!r.erro && ferramenta !== 'Adutora' && GRUPOS.predios.includes(ferramenta) && !SAUDES.slice(1).includes(ferramenta)) {
-    const { l0: linha, c0: coluna } = previa.area;
-    const { ganho, unidade } = pedir({ op: 'ganho', tipo: ferramenta, linha, coluna });
-    Object.assign(previa, { ganho, unidade });
+/** Preenche `p` (a prévia aberta) com custo, erro e o que a construção faria. */
+async function avaliarPrevia(p) {
+  const f = ferramenta;
+  const { l0, c0, l1, c1 } = p.area;
+  p.comandos = comandosDe(f, p.area, celula, padraoDe, e.predios, e.obras.canteiros, e.rede.adutoras);
+  const r = await pedir({ op: 'previa', comandos: p.comandos });
+  const extra = {};
+  if (!r.erro) {
+    if (f === 'ComercioAlta') extra.vizinhos = await vizinhosDe((l0 + l1) >> 1, (c0 + c1) >> 1);
+    if (f === 'Carvao') extra.alcance = (await pedir({ op: 'alcance', linha: l0, coluna: c0 })).moradores;
+    if (f === 'Captacao' || f === 'Reservatorio') {
+      extra.rende = (await pedir({ op: 'rende', modelo: f, linha: l0, coluna: c0 })).rende;
+    } else if (f !== 'Adutora' && GRUPOS.predios.includes(f) && ![...SAUDES.slice(1), ...ENERGIAS.slice(1)].includes(f)) {
+      const { ganho, unidade } = await pedir({ op: 'ganho', tipo: f, linha: l0, coluna: c0 });
+      Object.assign(extra, { ganho, unidade });
+    }
   }
+  for (const chave of ['vizinhos', 'alcance', 'rende', 'ganho', 'unidade']) delete p[chave];
+  Object.assign(p, extra, { custo: r.custo, erro: r.erro, saem: r.saem, pronta: true });
 }
 
-function executar(comandos) {
-  const r = pedir({ op: 'executar', comandos });
+async function executar(comandos) {
+  const enviada = previa;
+  const r = await pedir({ op: 'executar', comandos });
   if (!r.erro) {
-    previa = null;
+    if (previa === enviada) previa = null;
     delete painel?.previas;
     salvar();
   }
-  desenharTela();
+  await desenharTela();
 }
 
 /** A área tem indústria e não sobra nenhuma fora dela. */
@@ -149,26 +168,46 @@ function levaAUltimaIndustria({ l0, c0, l1, c1 }) {
 
 // ---- Tela ----
 
+/** Pergunta tudo ao worker e só então escreve na tela. A Promise resolve com o desenho mais novo feito. */
 function desenharTela() {
-  if (!aberta) return;
-  e = pedir({ op: 'estado' });
-  grade = medir('rust', () => ponte.grade());
-  avaliarPrevia();
+  if (!aberta) return Promise.resolve();
+  return (desenho = montarTela(++vez));
+}
 
+async function montarTela(minha) {
+  const tela = await perguntar({ motor: mapa.motor });
+  if (minha !== vez) return desenho;
+  e = tela.estado;
+  grade = tela.grade;
+  if (previa) await avaliarPrevia(previa);
+  const doPainel = await conteudoDoPainel();
+  const semAlcanceAgora = Boolean(e.adaptacao) && (await alguemSemAlcance());
+  const camada = await cobertura(doPainel.trecho);
+  if (minha !== vez || !aberta) return desenho;
+  medir('tela', () => escreverTela(tela, doPainel, semAlcanceAgora, camada));
+}
+
+async function alguemSemAlcance() {
+  for (const s of e.servicos) {
+    if (!s.socorro || !e.predios.some((p) => p.tipo === s.tipo && !funerario(p))) continue;
+    if ((await pedir({ op: 'cobertura', tipo: s.tipo })).descobertos.length) return true;
+  }
+  return false;
+}
+
+function escreverTela({ trajetos: { hora, trajetos }, ruas, fluxo }, doPainel, semAlcanceAgora, camada) {
   mapa.atualizar({
     grade,
-    predios: e.predios.map(({ tipo, modelo, linha, coluna, nivel, obra }) => ({ tipo, modelo, linha, coluna, nivel, obra })),
+    predios: e.predios.map(({ tipo, modelo, linha, coluna, nivel, obra, frota }) => ({
+      tipo, modelo, linha, coluna, nivel, obra, veiculos: frota?.veiculos,
+    })),
     canteiros: e.obras.canteiros,
     vazao: e.rio.vazao,
     seco: e.rio.seco,
-    porLote: e.por_lote,
     adutoras: e.rede.adutoras,
   });
   mapa.marcar(previa && { area: previa.area, ruim: Boolean(previa.erro) });
-  const { hora, trajetos } = pedir({ op: 'trajetos' });
-  const { liberado: comCarros } = e.transito;
-  const ruas = comCarros && !mapa.motor ? pedir({ op: 'fluxo' }).ruas : [];
-  mapa.carros(ruas, Math.min(CARROS, Math.round(e.populacao / MORADORES_POR_CARRO)));
+  mapa.carros(ruas, Math.min(CARROS, Math.round(e.populacao / MORADORES_POR_CARRO)), fluxo);
   mapa.animar(hora, trajetos, velocidade ? 1000 / velocidade : 0);
 
   $('caixa').textContent = dinheiro(e.caixa);
@@ -205,14 +244,8 @@ function desenharTela() {
     .join('; ');
   $('demanda').setAttribute('aria-label', `Demanda: ${rotulo}`);
 
-  const semAlcance = () =>
-    e.servicos.some(
-      (s) =>
-        s.socorro &&
-        e.predios.some((p) => p.tipo === s.tipo && !funerario(p)) &&
-        pedir({ op: 'cobertura', tipo: s.tipo }).descobertos.length,
-    );
-  const aviso = avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cumprida }, {
+  const semAlcance = () => semAlcanceAgora;
+  const aviso = avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cumprida, migrada }, {
     mapa: escolherMapa,
     financas: () => abrirPainel({ tipo: 'financas' }),
     porque: () => abrirPainel({ tipo: 'satisfacao' }),
@@ -221,6 +254,7 @@ function desenharTela() {
     metas: () => abrirPainel({ tipo: 'metas' }),
     canos: () => abrirPainel({ tipo: 'canos' }),
     obras: () => abrirPainel({ tipo: 'obras' }),
+    evento: () => abrirPainel({ tipo: 'evento' }),
     sede: abrirPredio,
     cruzamento: ({ linha, coluna }) => {
       // Escolher o mapa fecha o painel: ele abre depois.
@@ -234,7 +268,7 @@ function desenharTela() {
     if ($('aviso').textContent !== aviso[0]) $('aviso').textContent = aviso[0];
     $('aviso').onclick = aviso[1];
     // Frase comprida do elo ou do mercado ao lado da demanda passaria de duas linhas.
-    $('aviso').classList.toggle('largo', Boolean(aviso[2]) && aviso[0].length > 40);
+    $('aviso').classList.toggle('largo', Boolean(aviso[2]) && aviso[0].length > 34);
   }
 
   $('previa').hidden = !previa;
@@ -250,6 +284,7 @@ function desenharTela() {
         texto += ` · atende mais ${ganho}`;
       }
       if (previa.rende) texto += ` · ${textoDaPrevia(e, ferramenta, previa.rende)}`;
+      if (previa.alcance !== undefined) texto += ` · a fumaça alcança ${moradores(previa.alcance)}`;
       const sai = quemSai(previa.saem);
       if (sai) texto += ` · ${sai}`;
       if (ferramenta === 'Demolir' && levaAUltimaIndustria(previa.area)) {
@@ -274,7 +309,7 @@ function desenharTela() {
               : `<button data-ferramenta="${s.tipo}" disabled>${CURTOS[s.tipo]}<small>${moradores(s.desbloqueio)}</small></button>`,
           )
           .join('') + (daAgua(ferramenta) ? cartoesDeAgua(e) : '') +
-          (SAUDES.includes(ferramenta) ? cartoesDaSaude(e) : '')
+          (SAUDES.includes(ferramenta) ? cartoesDaSaude(e) : '') + (ENERGIAS.includes(ferramenta) ? cartoesDeEnergia(e) : '')
       : (GRUPOS[grupo] ?? [])
           .map((f) =>
             f.endsWith('Alta') && !e.alta.liberada
@@ -287,8 +322,8 @@ function desenharTela() {
   $('opcoes').hidden = !grupo || grupo === 'obras' || Boolean(painel) || (grupo === 'predios' && Boolean(previa));
   for (const botao of document.querySelectorAll('[data-ferramenta], [data-grupo]')) {
     const { ferramenta: f, grupo: g } = botao.dataset;
-    // Os botões "Água" e "Saúde" dos serviços valem pelos três modelos de cada um.
-    const modelos = { Agua: [...AGUAS, 'Adutora'], Saude: SAUDES }[f];
+    // Os botões "Água", "Saúde" e "Energia" valem pelos três modelos de cada um.
+    const modelos = { Agua: [...AGUAS, 'Adutora'], Saude: SAUDES, Energia: ENERGIAS }[f];
     const marcado = modelos && !botao.closest('#cartoes') ? modelos.includes(ferramenta) : f === ferramenta;
     botao.setAttribute('aria-pressed', f ? marcado : g === grupo || GRUPOS[g].includes(ferramenta));
   }
@@ -301,12 +336,12 @@ function desenharTela() {
     botao.setAttribute('aria-pressed', (botao.dataset.mapa || null) === mapaEscolhido);
   }
   $('botao-mapas').setAttribute('aria-pressed', Boolean(mapaEscolhido));
-  desenharPainel();
-  desenharCobertura();
+  escreverPainel(doPainel);
+  escreverCobertura(camada);
 }
 
-/** Cobertura do prédio aberto, da ferramenta ou do mapa escolhido, nesta ordem. */
-function desenharCobertura() {
+/** Cobertura do prédio aberto, da ferramenta ou do mapa escolhido, nesta ordem; nulo sem nenhuma. */
+async function cobertura(trecho) {
   const tocado = painel?.tipo === 'celula' ? predioEm(e, painel) : null;
   // Cemitério não tem a cobertura do posto.
   const aberto = tocado && !funerario(tocado) ? tocado : null;
@@ -319,28 +354,37 @@ function desenharCobertura() {
     : [aberto?.tipo, ferramenta, mapaEscolhido]
         .map((tipo) => e.servicos.find((s) => s.tipo === tipo && (s.raio || s.socorro)))
         .find(Boolean);
-  let camada = null;
   if (servico) {
     const { tipo } = servico;
     const doAberto = aberto?.tipo === tipo;
     const planejado = !doAberto && ferramenta === tipo && previa;
-    const { descobertos, faixas } = pedir({
+    const raio = doAberto ? aberto.raio : ferramenta === tipo ? servico.raio : 0;
+    const { descobertos, faixas } = await pedir({
       op: 'cobertura',
       tipo,
-      novo: planejado ? [previa.area.l0, previa.area.c0] : null,
+      novo: planejado ? [planejado.area.l0, planejado.area.c0] : null,
     });
-    camada = {
+    return {
       tipo,
       descobertos,
       faixas,
       // Do mapa escolhido não sai círculo; sem prédio aberto, ele acompanha a prévia.
-      raio: doAberto ? aberto.raio : ferramenta === tipo ? servico.raio : 0,
+      raio,
       centro: doAberto ? { x: aberto.coluna + 1, y: aberto.linha + 1 } : null,
     };
-  } else if (mapaEscolhido === 'Transito') {
-    const { faixas } = pedir({ op: 'transito' });
-    camada = { tipo: 'Transito', faixas, descobertos: [], origens: trecho?.origens ?? [] };
   }
+  if (mapaEscolhido === 'Transito') {
+    const { faixas } = await pedir({ op: 'transito' });
+    return { tipo: 'Transito', faixas, descobertos: [], origens: trecho?.origens ?? [] };
+  }
+  if (mapaEscolhido === 'Poluicao') {
+    const { fumaca } = await pedir({ op: 'fumaca' });
+    return { tipo: 'Poluicao', fumaca, descobertos: [] };
+  }
+  return null;
+}
+
+function escreverCobertura(camada) {
   mapa.sobrepor(camada);
   $('legenda').hidden = !camada?.faixas;
   const legenda = LEGENDAS[{ Transito: 'transito', Agua: 'agua' }[camada?.tipo] ?? 'socorro'];
@@ -364,28 +408,34 @@ function abrirMenu(aberto) {
   $('botao-mapas').setAttribute('aria-expanded', aberto);
 }
 
-function desenharPainel() {
+const painelAberto = () => painel;
+
+async function conteudoDoPainel() {
+  // Um toque no meio de uma pergunta troca o painel; este desenho será descartado.
+  const painel = painelAberto();
   let conteudo = null;
-  trecho = null;
+  let trecho = null;
+  let comparacao;
   if (painel?.tipo === 'celula') {
     const { linha, coluna } = painel;
-    comparacao = celula(linha, coluna) === 'Predio' ? pedir({ op: 'comparar', linha, coluna }) : null;
+    comparacao = celula(linha, coluna) === 'Predio' ? await pedir({ op: 'comparar', linha, coluna }) : null;
     const lojaAlta = celula(linha, coluna) === 'Comercio' && padraoDe(linha, coluna) === 1;
     const ocupado = GRUPOS.zonas.includes(celula(linha, coluna)) && grade[(linha * LADO + coluna) * CAMPOS + 1] > 0;
-    const lote = ocupado ? pedir({ op: 'lote', linha, coluna }).lote : undefined;
+    const lote = ocupado ? (await pedir({ op: 'lote', linha, coluna })).lote : undefined;
     if (['Rua', 'Ponte'].includes(celula(linha, coluna)) && e.transito.liberado) {
-      trecho = pedir({ op: 'trecho', linha, coluna }).trecho;
+      trecho = (await pedir({ op: 'trecho', linha, coluna })).trecho;
       // O semáforo é do motor, e não existe no Canvas 2D (`?motor=2d`).
       if (trecho?.cruzamento) trecho.semaforo = Boolean(ponte?.semaforo(linha * LADO + coluna));
     }
-    const vizinhos = lojaAlta ? vizinhosDe(linha, coluna) : undefined;
+    const vizinhos = lojaAlta ? await vizinhosDe(linha, coluna) : undefined;
     conteudo = painelDaCelula(e, grade, painel, comparacao, vizinhos, lote, trecho, mapaEscolhido === 'Transito');
   } else if (painel?.tipo === 'satisfacao') conteudo = painelDaSatisfacao(e);
   else if (painel?.tipo === 'financas') conteudo = painelDeFinancas(e);
   else if (painel?.tipo === 'metas') conteudo = painelDeMetas(e);
+  else if (painel?.tipo === 'evento') conteudo = painelDoEvento(e);
   else if (painel?.tipo === 'politicas') {
     // Joga cópias da cidade, é pesado: só ao abrir, depois de um comando e quando o mês muda.
-    if (!painel.previas || painel.mes !== e.mes) Object.assign(painel, { previas: pedir({ op: 'politicas' }), mes: e.mes });
+    if (!painel.previas || painel.mes !== e.mes) Object.assign(painel, { previas: await pedir({ op: 'politicas' }), mes: e.mes });
     conteudo = painelDePoliticas(e, painel.previas);
   }
   else if (painel?.tipo === 'canos') conteudo = painelDaRede(e);
@@ -399,6 +449,12 @@ function desenharPainel() {
         <button class="principal" data-acao="sim-${painel.tipo}">${sim}</button></div>`,
     ];
   }
+  return { conteudo, trecho, comparacao };
+}
+
+function escreverPainel({ conteudo, trecho: novoTrecho, comparacao: nova }) {
+  trecho = novoTrecho;
+  comparacao = nova;
   $('painel').hidden = !conteudo;
   if (!conteudo) return void (painel = null);
   $('painel-titulo').textContent = conteudo[0];
@@ -468,19 +524,28 @@ function mudarVelocidade(nova) {
   for (const botao of document.querySelectorAll('[data-velocidade]')) {
     botao.setAttribute('aria-pressed', Number(botao.dataset.velocidade) === nova);
   }
-  if (aberta) desenharTela();
+  return desenharTela();
 }
 
-function passarDia() {
-  medir('dia', () => {
+async function passarDia() {
+  // O dia seguinte espera este: com a cidade grande em 4× o jogo anda um pouco mais devagar.
+  if (passando) return;
+  passando = true;
+  const inicio = performance.now();
+  const cidade = cidadeAberta;
+  try {
     const { mes, metas, obras } = e;
-    pedir({ op: 'dia' });
-    desenharTela();
+    await pedir({ op: 'dia' });
+    await desenharTela();
+    if (cidade !== cidadeAberta || !aberta) return;
     anunciarExposicao(obras);
     if (e.mes !== mes || e.falida) salvar();
     conferirFim();
     anunciar(cumpridas(metas, e.metas));
-  });
+  } finally {
+    passando = false;
+    anotar('dia', performance.now() - inicio);
+  }
 }
 
 const expoPronta = (obras) => obras.canteiros.some((c) => c.obra === 'Exposicao' && c.pronta);
@@ -503,6 +568,18 @@ function anunciar(novas) {
       dialogo('Parabéns!', `${marco}.${premio} Continue construindo.`, [['Continuar', () => {}]]);
     } else mostrarCumprida(`Meta cumprida: ${fraseDaMeta(feita.alvo)}${premioDe(feita)}`);
   }
+}
+
+/** Jogo de antes da troca de custos: o aviso aparece uma vez e o jogo já sai salvo corrigido. */
+function mostrarMigrada() {
+  migrada = 'A cidade agora cresce mais devagar e vai mais longe. O caixa foi multiplicado por 6, porque construir passou a custar 6 vezes mais.';
+  salvar();
+  clearTimeout(fimDaMigrada);
+  fimDaMigrada = setTimeout(() => {
+    migrada = null;
+    desenharTela();
+  }, 6000);
+  desenharTela();
 }
 
 function mostrarCumprida(texto) {
@@ -545,7 +622,8 @@ function gravar(chave, valor) {
 
 function salvar() {
   if (!aberta) return;
-  const falhou = !gravar(CHAVE, pedir({ op: 'salvar' }).texto);
+  // Sem esperar o worker: ao fechar a aba não daria tempo.
+  const falhou = !gravar(CHAVE, salvo);
   if (falhou !== falhaAoSalvar) {
     falhaAoSalvar = falhou;
     desenharTela();
@@ -553,20 +631,21 @@ function salvar() {
 }
 
 /** Troca de cidade: recomeça a tela, pausada. */
-function abrirCidade() {
+async function abrirCidade() {
   aberta = true;
+  cidadeAberta++;
   ferramenta = grupo = previa = painel = mapaEscolhido = null;
   abrirMenu(false);
   clearTimeout(fimDaCumprida);
   cumprida = null;
   mapa.centralizar();
-  mudarVelocidade(0);
+  await mudarVelocidade(0);
   conferirFim();
 }
 
-function novaCidade() {
-  pedir({ op: 'nova', semente: crypto.getRandomValues(new Uint32Array(1))[0] });
-  abrirCidade();
+async function novaCidade() {
+  await pedir({ op: 'nova', semente: crypto.getRandomValues(new Uint32Array(1))[0] });
+  await abrirCidade();
   salvar();
 }
 
@@ -580,16 +659,18 @@ function baixar(nome, texto) {
 
 async function importar(arquivo) {
   let erro = 'arquivo grande demais';
+  let migrado = false;
   if (arquivo.size <= ARQUIVO_MAXIMO) {
     try {
-      erro = pedir({ op: 'carregar', texto: await arquivo.text() }).erro;
+      ({ erro, migrado } = await pedir({ op: 'carregar', texto: await arquivo.text() }));
     } catch {
       erro = 'não foi possível ler o arquivo';
     }
   }
   if (erro) return abrirPainel({ tipo: 'importar', erro: `Não foi possível importar: ${motivo(erro)}.` });
-  abrirCidade();
-  salvar();
+  await abrirCidade();
+  if (migrado) mostrarMigrada();
+  else salvar();
 }
 
 function dialogo(titulo, texto, botoes) {
@@ -627,7 +708,12 @@ document.addEventListener('pointerdown', (evento) => {
 });
 
 $('dialogo').addEventListener('cancel', (evento) => evento.preventDefault());
-$('confirmar').onclick = () => previa && !previa.erro && executar(previa.comandos);
+$('confirmar').onclick = () => {
+  if (!previa?.pronta || previa.erro) return;
+  // Um segundo toque antes da resposta não constrói de novo.
+  previa.pronta = false;
+  executar(previa.comandos);
+};
 $('cancelar').onclick = () => {
   previa = null;
   desenharTela();
@@ -642,7 +728,7 @@ $('arquivo').onchange = () => {
 document.addEventListener('click', (evento) => {
   soltarPainel(evento);
   const botao = evento.target.closest('button');
-  if (!botao || !aberta) return;
+  if (!botao || !aberta || !e) return;
   const { ferramenta: f, grupo: g, velocidade: v, acao } = botao.dataset;
   if (botao.dataset.mapa !== undefined) escolherMapa(botao.dataset.mapa || null);
   else if (acao === 'mapas') abrirMenu($('lista-mapas').hidden);
@@ -657,7 +743,10 @@ document.addEventListener('click', (evento) => {
   else if (acao === 'satisfacao') abrirPainel(painel?.tipo === 'satisfacao' ? null : { tipo: 'satisfacao' });
   else if (acao === 'metas') abrirPainel(painel?.tipo === 'metas' ? null : { tipo: 'metas' });
   else if (acao === 'politicas') abrirPainel({ tipo: 'politicas' });
-  else if (acao === 'aprovar') executar([{ AprovarPolitica: { politica: botao.dataset.politica } }]);
+  else if (acao === 'responder') {
+    executar([{ Responder: { resposta: botao.dataset.resposta } }]);
+    abrirPainel(null);
+  } else if (acao === 'aprovar') executar([{ AprovarPolitica: { politica: botao.dataset.politica } }]);
   else if (acao === 'encerrar') executar([{ EncerrarPolitica: { politica: botao.dataset.politica } }]);
   else if (acao === 'obras') abrirPainel({ tipo: 'obras' });
   else if (acao === 'fase') executar(['PagarFase']);
@@ -678,7 +767,7 @@ document.addEventListener('click', (evento) => {
     executar([{ MudarImposto: { zona, aliquota: Number(aliquota) } }]);
   }
   else if (acao === 'emprestimo') executar(['PedirEmprestimo']);
-  else if (acao === 'exportar') baixar(`cidade-mes-${e.mes}.json`, pedir({ op: 'salvar' }).texto);
+  else if (acao === 'exportar') baixar(`cidade-mes-${e.mes}.json`, salvo);
   else if (acao === 'importar' || acao === 'nova') abrirPainel({ tipo: acao });
   else if (acao === 'voltar') abrirPainel({ tipo: 'financas' });
   else if (acao === 'sim-importar') $('arquivo').click();
@@ -707,7 +796,7 @@ addEventListener('pagehide', salvar);
 
 async function iniciar() {
   try {
-    ponte = await carregarPonte();
+    ({ ponte, chamar } = await carregarPonte());
   } catch (erro) {
     console.error(erro);
     dialogo('O jogo não carregou', 'Confira a conexão e tente de novo.', [
@@ -715,13 +804,17 @@ async function iniciar() {
     ]);
     return;
   }
-  const salvo = ler(CHAVE);
-  if (salvo === null) return novaCidade();
-  const { erro } = pedir({ op: 'carregar', texto: salvo });
-  if (!erro) return abrirCidade();
+  const guardado = ler(CHAVE);
+  if (guardado === null) return novaCidade();
+  const { erro, migrado } = await pedir({ op: 'carregar', texto: guardado });
+  if (!erro) {
+    await abrirCidade();
+    if (migrado) mostrarMigrada();
+    return;
+  }
   // O salvo só é sobrescrito depois que o jogador escolher começar outra cidade.
   dialogo('O jogo salvo não abriu', `Motivo: ${motivo(erro)}. Baixe o arquivo para não perdê-lo.`, [
-    ['Baixar arquivo salvo', () => baixar('cidade-salva.json', salvo), true],
+    ['Baixar arquivo salvo', () => baixar('cidade-salva.json', guardado), true],
     ['Começar outra cidade', novaCidade],
   ]);
 }

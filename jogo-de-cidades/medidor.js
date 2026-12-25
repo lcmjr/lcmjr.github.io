@@ -1,9 +1,15 @@
 // Medidor de desempenho mínimo. Só liga com `?medidor` na URL; desligado, `medir` apenas chama a função.
 export const ligado = new URLSearchParams(location.search).has('medidor');
 
-const NOMES = ['mapa', 'veiculos', 'rust', 'cena', 'dia'];
+// `rust` é o tempo no worker, `dia` vai do pedido até a tela pronta (não trava) e `tela` é o que trava a página.
+const NOMES = ['mapa', 'veiculos', 'rust', 'cena', 'tela', 'dia'];
 const amostras = {};
 const quadros = [];
+
+/** Guarda um tempo medido fora daqui. */
+export function anotar(nome, ms) {
+  if (ligado) (amostras[nome] ??= []).push(ms);
+}
 
 /** Mede o tempo de `fn` sob `nome` e devolve o que `fn` devolver. */
 export function medir(nome, fn) {
@@ -12,7 +18,7 @@ export function medir(nome, fn) {
   try {
     return fn();
   } finally {
-    (amostras[nome] ??= []).push(performance.now() - inicio);
+    anotar(nome, performance.now() - inicio);
   }
 }
 

@@ -1,13 +1,29 @@
 // Traduz a área desenhada com uma ferramenta na lista de comandos do núcleo.
-import { GRUPOS } from './textos.js?v=6fd98f5';
+import { GRUPOS } from './textos.js?v=414dda2';
+import { LADO } from './mapa.js?v=414dda2';
+
+/** A rua reta que passa pela célula (a mais comprida das duas direções), ou nada fora da rua. */
+export function ruaInteira(linha, coluna, celula) {
+  const rua = (l, c) => l >= 0 && c >= 0 && l < LADO && c < LADO && ['Rua', 'Ponte'].includes(celula(l, c));
+  if (!rua(linha, coluna)) return null;
+  const ate = (dl, dc) => {
+    let n = 0;
+    while (rua(linha + dl * (n + 1), coluna + dc * (n + 1))) n++;
+    return n;
+  };
+  const [cima, baixo, antes, depois] = [ate(-1, 0), ate(1, 0), ate(0, -1), ate(0, 1)];
+  return antes + depois >= cima + baixo
+    ? { l0: linha, c0: coluna - antes, l1: linha, c1: coluna + depois }
+    : { l0: linha - cima, c0: coluna, l1: linha + baixo, c1: coluna };
+}
 
 /** Ignora o que já está como pedido ou não serve; o núcleo decide o resto. */
-export function comandosDe(ferramenta, area, celula, padraoDe, predios, canteiros) {
+export function comandosDe(ferramenta, area, celula, padraoDe, predios, canteiros, adutoras) {
   const { l0, c0, l1, c1 } = area;
   if (GRUPOS.obras.includes(ferramenta)) {
     return [{ ConstruirObra: { linha: l0, coluna: c0, obra: ferramenta } }];
   }
-  if (['Captacao', 'Reservatorio', 'Cemiterio', 'Crematorio'].includes(ferramenta)) {
+  if (['Captacao', 'Reservatorio', 'Cemiterio', 'Crematorio', 'Carvao', 'Eolica'].includes(ferramenta)) {
     return [{ ConstruirModelo: { linha: l0, coluna: c0, modelo: ferramenta } }];
   }
   if (ferramenta !== 'Adutora' && GRUPOS.predios.includes(ferramenta)) {
@@ -27,7 +43,10 @@ export function comandosDe(ferramenta, area, celula, padraoDe, predios, canteiro
       .filter((p) => ['Livre', 'Agua', ...GRUPOS.zonas].includes(tipo(p)))
       .map((p) => ({ AbrirRua: p }));
   } else if (ferramenta === 'Adutora') {
-    comandos = celulas.filter((p) => ['Rua', 'Ponte'].includes(tipo(p))).map((p) => ({ PorAdutora: p }));
+    const ja = new Set(adutoras);
+    comandos = celulas
+      .filter((p) => ['Rua', 'Ponte'].includes(tipo(p)) && !ja.has(p.linha * LADO + p.coluna))
+      .map((p) => ({ PorAdutora: p }));
   } else if (ferramenta === 'Demolir') {
     comandos = celulas
       .filter((p) => !['Livre', 'Agua', 'Predio', 'Obra'].includes(tipo(p)))
@@ -51,7 +70,8 @@ export function comandosDe(ferramenta, area, celula, padraoDe, predios, canteiro
   }
   if (comandos.length) return comandos;
   // Nada sobrou: manda uma célula para o núcleo dizer o motivo.
-  const p = celulas.find((c) => tipo(c) !== 'Livre') ?? celulas[0];
+  const serve = ferramenta === 'Adutora' ? (c) => ['Rua', 'Ponte'].includes(tipo(c)) : (c) => tipo(c) !== 'Livre';
+  const p = celulas.find(serve) ?? celulas[0];
   if (ferramenta === 'rua') return [{ AbrirRua: p }];
   if (ferramenta === 'Demolir') return [{ Demolir: p }];
   if (ferramenta === 'Adutora') return [{ PorAdutora: p }];

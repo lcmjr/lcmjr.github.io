@@ -1,5 +1,5 @@
 // Textos do rio e da água: cartões, prévia e painéis. As contas vêm do núcleo.
-import { NOMES, inteiro, dinheiro, meses, moradores, porCento } from './textos.js?v=6fd98f5';
+import { NOMES, inteiro, dinheiro, meses, moradores, porCento } from './textos.js?v=414dda2';
 
 const linhas = (itens) =>
   `<dl>${itens.map(([nome, valor]) => `<div><dt>${nome}</dt><dd>${valor}</dd></div>`).join('')}</dl>`;
@@ -23,7 +23,7 @@ export function cartoesDeAgua(e) {
   const adutora =
     e.rede.meses === null
       ? ''
-      : `<button data-ferramenta="Adutora">Adutora<small>${dinheiro(e.rede.adutora_custo)} por trecho de rua · passa muito mais água</small></button>`;
+      : `<button data-ferramenta="Adutora">Adutora<small>${dinheiro(e.rede.adutora_custo)} por trecho de rua</small><small>Toda rua já tem cano. Este é o cano grosso, para onde ele enche.</small><small>Segure numa rua para pôr nela toda.</small></button>`;
   return `<div id="cartoes" role="group" aria-label="Modelos de água">${cartoes}${adutora}</div>`;
 }
 
@@ -38,7 +38,7 @@ export function painelDaRede(e) {
   if (secos.length) html += `<p class="negativo">${secos.length} lotes sem água não recebem gente.</p>`;
   if (trechos.length) {
     const falta = custo > e.caixa;
-    html += `<p>${trocar(trechos.length)} de cano estreito. Com adutora passa mais água.</p>
+    html += `<p>${trocar(trechos.length)} onde passa mais água do que o cano aguenta. Com adutora cabe.</p>
       <div class="botoes"><button class="principal" data-acao="adutoras"${falta ? ' disabled' : ''}>Trocar por adutora · ${dinheiro(custo)}</button></div>`;
     if (falta) html += '<p>Sem caixa para tudo: a ferramenta Adutora troca um trecho por vez.</p>';
   } else html += '<p>Nenhum trecho precisa de adutora.</p>';

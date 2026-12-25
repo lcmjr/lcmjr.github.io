@@ -1,12 +1,12 @@
 // Políticas: o ganho e o custo de cada uma e o painel para aprovar ou encerrar.
-import { POLITICAS, estadoDaPolitica, inteiro, decimal, porMes, meses, porCento, frase } from './textos.js?v=6fd98f5';
+import { POLITICAS, estadoDaPolitica, inteiro, decimal, porMes, meses, porCento, frase } from './textos.js?v=414dda2';
 
 // Na ordem de `receita` e `vagas`: moradia, comércio e indústria.
 const QUEM = ['moradias', 'lojas', 'fábricas'];
 const CHAMADOS = { Saude: 'doentes', Policia: 'crimes', Bombeiros: 'incêndios' };
 
-/** As linhas "Ganho" e "Custo", tiradas dos dados. */
-function efeitos({ consumo, chamados, receita, vagas, por_morador }) {
+/** O que é bom e o que é ruim no efeito, em frases tiradas dos dados. */
+export function ganhosECustos({ consumo, chamados, receita, vagas, por_morador }) {
   const ganhos = [];
   const custos = [];
   /** `quando` diz se subir é bom. */
@@ -25,6 +25,11 @@ function efeitos({ consumo, chamados, receita, vagas, por_morador }) {
     const valor = (por_morador / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
     custos.push(`$${valor} por morador ao mês`);
   }
+  return [ganhos, custos];
+}
+
+function efeitos(dados) {
+  const [ganhos, custos] = ganhosECustos(dados);
   return `<p>Ganho: ${ganhos.join(', ')}.</p><p>Custo: ${custos.join(', ')}.</p>`;
 }
 
