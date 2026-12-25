@@ -1,7 +1,7 @@
 // Carrega o wasm e troca JSON com ele pelo buffer. São duas instâncias: a da página só tem o motor de
 // desenho; a cidade fica na do worker (worker.js), para o dia não travar a tela.
 export async function carregarPonte() {
-  const resposta = await fetch(new URL('jogo.wasm?v=6e0c5b3', import.meta.url));
+  const resposta = await fetch(new URL('jogo.wasm?v=127ce6a', import.meta.url));
   if (!resposta.ok) throw new Error(`jogo.wasm: ${resposta.status}`);
   const { module, instance } = await WebAssembly.instantiate(await resposta.arrayBuffer());
   return { ponte: ponteDe(instance), chamar: criarCliente(module) };
@@ -9,7 +9,7 @@ export async function carregarPonte() {
 
 /** `chamar(mensagem)` devolve a Promise da resposta do worker; `body[data-ocupado]` enquanto há pedido aberto. */
 function criarCliente(modulo) {
-  const worker = new Worker(new URL('worker.js?v=6e0c5b3', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('worker.js?v=127ce6a', import.meta.url), { type: 'module' });
   const abertos = new Map();
   let ultimo = 0;
   let falha;
@@ -43,14 +43,6 @@ export function ponteDe(instance) {
   const bytes = (inicio, tamanho) => new Uint8Array(x.memory.buffer, inicio, tamanho);
 
   return {
-    pedir(pedido) {
-      const texto = new TextEncoder().encode(JSON.stringify(pedido));
-      const onde = x.entrada(texto.length) >>> 0;
-      if (!onde) return { erro: 'arquivo grande demais' };
-      bytes(onde, texto.length).set(texto);
-      const tamanho = x.pedir();
-      return JSON.parse(new TextDecoder().decode(bytes(x.saida() >>> 0, tamanho)));
-    },
     grade() {
       const tamanho = x.grade();
       return bytes(x.saida() >>> 0, tamanho).slice();
@@ -75,6 +67,32 @@ export function ponteDe(instance) {
       bytes(onde, tamanho).set(mensagem);
       const erro = x.cena() >>> 0;
       return erro ? new TextDecoder().decode(bytes(x.saida() >>> 0, erro)) : null;
+    },
+    /** Uma ação da página (`{acao, ambiente}`): a resposta do Rust, já lida (o worker chama). */
+    agir(mensagem) {
+      const texto = new TextEncoder().encode(JSON.stringify(mensagem));
+      const onde = x.entrada(texto.length) >>> 0;
+      if (!onde) return { erro: 'arquivo grande demais' };
+      bytes(onde, texto.length).set(texto);
+      const tamanho = x.agir() >>> 0;
+      return JSON.parse(new TextDecoder().decode(bytes(x.saida() >>> 0, tamanho)));
+    },
+    /** A rua inteira de (linha, coluna) na grade dada, ou nulo fora da rua. Quem chama é a página, que tem a grade. */
+    ruaInteira(grade, linha, coluna) {
+      const onde = x.entrada(grade.length) >>> 0;
+      if (!onde) return null;
+      bytes(onde, grade.length).set(grade);
+      const tamanho = x.rua_inteira(linha, coluna) >>> 0;
+      return tamanho ? JSON.parse(new TextDecoder().decode(bytes(x.saida() >>> 0, tamanho))) : null;
+    },
+    /** A forma do gesto da ferramenta ('linha', 'retangulo', 'predio'), ou nulo se o toque não marca área. */
+    forma(ferramenta) {
+      const texto = new TextEncoder().encode(ferramenta ?? '');
+      const onde = x.entrada(texto.length) >>> 0;
+      if (!onde) return null;
+      bytes(onde, texto.length).set(texto);
+      const tamanho = x.forma() >>> 0;
+      return tamanho ? new TextDecoder().decode(bytes(x.saida() >>> 0, tamanho)) : null;
     },
     /** Mensagem do motor; devolve o texto do erro, ou nulo. */
     cena(mensagem) {

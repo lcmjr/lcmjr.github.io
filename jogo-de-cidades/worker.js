@@ -1,27 +1,14 @@
-// Guarda a cidade fora da página e responde na ordem em que os pedidos chegam.
-import { ponteDe } from './ponte.js?v=6e0c5b3';
+// Guarda a cidade fora da página e responde na ordem em que os pedidos chegam: cada ação vira uma resposta do Rust.
+import { ponteDe } from './ponte.js?v=127ce6a';
 
-// Depois destes a cidade mudou: o texto do salvo vai junto, para a página gravar sem esperar.
-const MUDAM = new Set(['nova', 'carregar', 'executar', 'dia']);
 let ponte;
 
-function atender({ pedido }) {
+function atender({ acao, ambiente }) {
   const inicio = performance.now();
-  let resposta;
-  if (pedido) {
-    const r = ponte.pedir(pedido);
-    const salvo = MUDAM.has(pedido.op) && !r.erro ? ponte.pedir({ op: 'salvar' }).texto : undefined;
-    resposta = { r, salvo };
-  } else {
-    // Tudo o que todo desenho de tela precisa, numa ida só.
-    const estado = ponte.pedir({ op: 'estado' });
-    resposta = {
-      estado,
-      grade: ponte.grade(),
-      trajetos: ponte.pedir({ op: 'trajetos' }),
-      fluxo: ponte.fluxo(),
-    };
-  }
+  const r = ponte.agir({ acao, ambiente });
+  const resposta = { r };
+  // Só há desenho com cidade aberta: a grade e o fluxo vêm junto, em bytes.
+  if (r.botoes != null) Object.assign(resposta, { grade: ponte.grade(), fluxo: ponte.fluxo() });
   resposta.ms = performance.now() - inicio;
   return resposta;
 }

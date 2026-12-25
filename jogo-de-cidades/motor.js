@@ -1,7 +1,9 @@
 // Desenho do mapa pela placa (WebGL2). Recebe a lista de peças do Rust e desenha cada uma como retângulo.
 // Não sabe de rua, zona nem prédio: só de peças, de câmera e da folha de letras e ícones.
-import { ICONES } from './icones.js?v=6e0c5b3';
+import { ICONES } from './icones.js?v=127ce6a';
 
+// `?semdesenho` não manda nada à placa: só os testes de painel usam, sem custo de desenho.
+const semDesenho = new URLSearchParams(location.search).has('semdesenho');
 /** Bytes por peça, como em `web/src/motor/lista.rs`. */
 const TAMANHO = 56;
 /** Letras da folha, na ordem da grade de 21 colunas. Só os caracteres que o mapa e as siglas usam. */
@@ -230,6 +232,7 @@ function montarPlaca(gl, folha) {
   const [fixa, viva] = [novaLista(), novaLista()];
   const enviar = (lista, bytes, uso) => {
     lista.quantos = bytes.length / TAMANHO;
+    if (semDesenho) return;
     gl.bindBuffer(gl.ARRAY_BUFFER, lista.buffer);
     gl.bufferData(gl.ARRAY_BUFFER, bytes, uso);
   };
@@ -304,7 +307,7 @@ export function criarMotor(gl, canvas, ponte, aoRestaurar) {
       gl.uniform1f(zoom, vista.z * escala);
       gl.uniform1f(dpr, escala);
       gl.uniform2f(tela, canvas.width, canvas.height);
-      for (const lista of [fixa, viva]) {
+      if (!semDesenho) for (const lista of [fixa, viva]) {
         gl.bindVertexArray(lista.vao);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, lista.quantos);
       }

@@ -46,6 +46,8 @@ button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 1px; }
 .botoes > button { flex: 1 1 0; }
 /* Os sete serviços quebram em linhas. */
 #opcoes > button { flex: 1 1 78px; padding: 4px; font-size: 14px; }
+/* O mapa fica à vista: as opções rolam em vez de cobrir o toque no meio do mapa. */
+#opcoes { max-height: 30dvh; overflow-y: auto; overscroll-behavior: contain; }
 #opcoes small { display: block; font-size: 11px; font-weight: 400; }
 /* Os três modelos de água, numa fileira própria. */
 #cartoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; flex-basis: 100%; }
@@ -216,3 +218,7 @@ dialog { width: min(360px, calc(100% - 32px)); border: 1px solid var(--linha); b
 dialog::backdrop { background: rgb(0 0 0 / 55%); }
 dialog p { margin: 10px 0 18px; }
 .bairros { list-style: none; padding: 0; }
+#opcoes .resumo { flex-basis: 100%; margin: 0; font-size: 13px; }
+/* Com cartões abertos, eles vêm primeiro: os números ficam inteiros à vista e os serviços rolam abaixo. */
+#opcoes > #cartoes { order: -1; }
+#opcoes > .resumo { order: -2; }
