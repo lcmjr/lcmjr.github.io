@@ -1,11 +1,11 @@
 // Desenho do mapa pela placa (WebGL2). Recebe a lista de peças do Rust e desenha cada uma como retângulo.
 // Não sabe de rua, zona nem prédio: só de peças, de câmera e da folha de letras e ícones.
-import { ICONES } from './icones.js?v=feb5153';
+import { ICONES } from './icones.js?v=2be18ae';
 
 /** Bytes por peça, como em `web/src/motor/lista.rs`. */
 const TAMANHO = 56;
 /** Letras da folha, na ordem da grade de 21 colunas. Só os caracteres que o mapa e as siglas usam. */
-const LETRAS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ!.,+-%/ '];
+const LETRAS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ!.,+-%/$ '];
 const FOLHA = 2048;
 const FOLHA_ALTURA = 1024;
 const CELULA_LETRA = 96;

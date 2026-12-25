@@ -1,6 +1,6 @@
 // Eventos: o cartão com as respostas, cada uma com o preço à vista.
-import { ganhosECustos } from './politicas.js?v=feb5153';
-import { EVENTOS, RESPOSTAS, dinheiro, porMes, meses, frase } from './textos.js?v=feb5153';
+import { ganhosECustos } from './politicas.js?v=2be18ae';
+import { EVENTOS, RESPOSTAS, dinheiro, porMes, meses, frase } from './textos.js?v=2be18ae';
 
 const CAUSA = {
   Surto: 'Os hospitais ficaram sem leito por dois meses: há 50% mais doentes.',

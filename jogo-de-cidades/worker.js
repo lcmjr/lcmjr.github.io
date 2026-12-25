@@ -1,5 +1,5 @@
 // Guarda a cidade fora da página e responde na ordem em que os pedidos chegam.
-import { ponteDe } from './ponte.js?v=feb5153';
+import { ponteDe } from './ponte.js?v=2be18ae';
 
 // Depois destes a cidade mudou: o texto do salvo vai junto, para a página gravar sem esperar.
 const MUDAM = new Set(['nova', 'carregar', 'executar', 'dia']);

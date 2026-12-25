@@ -5,17 +5,26 @@ export const NOMES = {
   MoradiaAlta: 'Moradia alta',
   Comercio: 'Comércio',
   ComercioAlta: 'Comércio alto',
+  ComercioEscritorio: 'Escritório',
+  IndustriaFazenda: 'Fazenda',
   Industria: 'Indústria',
   Demolir: 'Demolir',
   Energia: 'Usina a gás',
   Carvao: 'Usina a carvão',
   Eolica: 'Usina eólica',
+  Subestacao: 'Subestação',
+  Linha: 'Linha de luz',
   Agua: 'Poço de água',
   Captacao: 'Captação no rio',
   Reservatorio: 'Reservatório',
+  Despejo: 'Saída de despejo',
+  Tratamento: 'Saída com tratamento',
   Cemiterio: 'Cemitério',
   Crematorio: 'Crematório',
   Parque: 'Parque',
+  Manutencao: 'Base de manutenção',
+  Aterro: 'Aterro',
+  Incinerador: 'Incinerador',
   Adutora: 'Adutora',
   Prefeitura: 'Prefeitura',
   Lixo: 'Coleta de lixo',
@@ -28,6 +37,7 @@ export const NOMES = {
   Universidade: 'Cidade universitária',
   Exposicao: 'Exposição internacional',
   Hidreletrica: 'Hidrelétrica',
+  ParqueCentral: 'Parque central',
 };
 // Nomes curtos, para botões e avisos.
 export const CURTOS = {
@@ -55,14 +65,17 @@ export const VEICULOS = {
 };
 /** Os três jeitos de fazer água; `Agua` é o poço. */
 export const AGUAS = ['Agua', 'Captacao', 'Reservatorio'];
+/** As duas saídas de esgoto: ambas são de água, mas não produzem água. */
+export const SAIDAS = ['Despejo', 'Tratamento'];
+export const daSaida = (p) => SAIDAS.includes(p.modelo);
 /** Os três prédios de saúde; `Saude` é o posto. */
 export const SAUDES = ['Saude', 'Cemiterio', 'Crematorio', 'Parque'];
 /** Cemitério e crematório são prédios de saúde que não atendem chamado. */
 export const funerario = (p) => p.modelo === 'Cemiterio' || p.modelo === 'Crematorio';
 /** Cemitério e parque: não atendem chamado nem doente, nem têm ambulância. */
-export const semAtendimento = (p) => funerario(p) || p.modelo === 'Parque';
+export const semAtendimento = (p) => funerario(p) || p.modelo === 'Parque' || p.modelo === 'Manutencao';
 /** Causas do valor do terreno, como o painel do lote as chama. */
-export const CAUSAS_DO_VALOR = { parque: 'Parque perto', rio: 'Rio perto', prefeitura: 'Prefeitura perto', loja: 'Loja perto', escola: 'Escola perto', fumaca: 'Fumaça' };
+export const CAUSAS_DO_VALOR = { parque: 'Parque perto', rio: 'Rio perto', prefeitura: 'Prefeitura perto', loja: 'Loja perto', escola: 'Escola perto', central: 'Parque central perto', fumaca: 'Fumaça' };
 export const VERBAS = ['Econômica', 'Normal', 'Reforçada'];
 export const POLITICAS = {
   Poupanca: 'Poupança em casa',
@@ -80,10 +93,14 @@ export const RESPOSTAS = {
   Receber: 'Receber o festival',
   Recusar: 'Recusar',
 };
-export const OBRAS = ['Porto', 'Estadio', 'Universidade', 'Exposicao', 'Hidreletrica'];
+export const OBRAS = ['ParqueCentral', 'Porto', 'Estadio', 'Universidade', 'Exposicao', 'Hidreletrica'];
 /** As três usinas: a de gás é o serviço de energia. */
 export const ENERGIAS = ['Energia', 'Carvao', 'Eolica'];
-export const GRUPOS = { obras: OBRAS, zonas: ['Moradia', 'MoradiaAlta', 'Comercio', 'ComercioAlta', 'Industria'], predios: [...Object.keys(CURTOS), ...AGUAS.slice(1), 'Adutora', ...SAUDES.slice(1), ...ENERGIAS.slice(1)] };
+/** A luz que chega por linha: a subestação e a linha que a liga à usina. */
+export const LUZ = ['Subestacao', 'Linha'];
+/** Os três jeitos de cuidar do lixo: a triagem é o serviço de lixo. */
+export const LIXOS = ['Lixo', 'Aterro', 'Incinerador'];
+export const GRUPOS = { obras: OBRAS, zonas: ['Moradia', 'MoradiaAlta', 'Comercio', 'ComercioAlta', 'ComercioEscritorio', 'Industria', 'IndustriaFazenda'], predios: [...Object.keys(CURTOS), ...AGUAS.slice(1), 'Manutencao', 'Adutora', ...SAUDES.slice(1), ...ENERGIAS.slice(1), ...LUZ] };
 
 export const inteiro = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 export const decimal = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -117,6 +134,6 @@ export function fraseDoElo({ elo, pulso, servicos }) {
     AluguelAlto: () => 'Moradias lotadas: o aluguel sobe e sobra menos para gastar',
     ImpostoDaMoradia: () => 'Imposto da moradia alto afasta moradores',
     Servico: () =>
-      `${CURTOS[elo.tipo]} atende só ${porCento(servicos.find((s) => s.tipo === elo.tipo).cobertura)} dos moradores`,
+      `${CURTOS[elo.tipo]} atende só ${porCento(servicos.find((s) => s.tipo === elo.tipo).cobertura)} ${elo.tipo === 'Educacao' ? 'das vagas pedidas' : 'dos moradores'}`,
   }[elo.problema]();
 }

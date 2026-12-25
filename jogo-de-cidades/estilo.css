@@ -51,7 +51,6 @@ button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 1px; }
 #cartoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; flex-basis: 100%; }
 #cartoes button { padding: 6px 4px; font-size: 14px; line-height: 1.25; }
 #cartoes small { margin-top: 2px; }
-#cartoes [data-ferramenta="Adutora"] { grid-column: 1 / -1; }
 /* Quatro cartões de saúde numa fileira só: em duas, a tela estreita fica quase sem mapa. */
 #cartoes[aria-label="Prédios de saúde"] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 #cartoes[aria-label="Prédios de saúde"] button { padding: 6px 2px; font-size: 13px; overflow-wrap: anywhere; }
@@ -142,6 +141,11 @@ main { position: relative; flex: 1; min-height: 0; }
 #legenda i.vermelho::before, #legenda i.cinza::before { content: '×'; }
 #legenda i.azul { background: #1565c0; }
 #legenda i.escola { background: #31409a; }
+#legenda i.crianca { background: #ffb300; }
+#legenda i.jovem { background: #1e88e5; }
+#legenda i.adulto { background: #8e24aa; }
+#legenda i.idoso { background: #6d4c41; }
+#legenda i.equilibrado { background: #cfcfcf; }
 #legenda li.total { flex-basis: 100%; font-weight: 700; }
 #legenda { max-width: calc(100% - 16px); }
 

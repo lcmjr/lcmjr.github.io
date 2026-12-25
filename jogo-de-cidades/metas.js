@@ -1,5 +1,5 @@
 // Metas: as frases, o progresso, o painel e o que acabou de ser cumprido.
-import { NOMES, CURTOS, inteiro, dinheiro, moradores, porCento, meses } from './textos.js?v=feb5153';
+import { NOMES, CURTOS, inteiro, dinheiro, moradores, porCento, meses } from './textos.js?v=2be18ae';
 
 const tipoDoAlvo = (alvo) => Object.entries(alvo)[0];
 
@@ -9,7 +9,7 @@ export function fraseDaMeta(alvo, prazo = 0) {
   const frase = {
     Moradores: () => `Chegue a ${moradores(valor)}`,
     Prefeitura: () => `Leve a prefeitura ao nível ${valor}`,
-    Servico: () => `${CURTOS[valor[0]]} atendendo ${porCento(valor[1])} dos moradores`,
+    Servico: () => `${CURTOS[valor[0]]} atendendo ${porCento(valor[1])} ${valor[0] === 'Educacao' ? 'das vagas pedidas' : 'dos moradores'}`,
     Compras: () => `Moradores achando ${porCento(valor)} do que querem comprar`,
     Abastecimento: () => `${porCento(valor)} da mercadoria feita aqui`,
     Desemprego: () => `Desemprego de no máximo ${porCento(valor)}`,

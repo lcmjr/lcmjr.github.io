@@ -1,8 +1,8 @@
 // O aviso do topo do mapa: um por vez, do mais urgente ao menos.
-import { CAMPOS, TIPOS } from './mapa.js?v=feb5153';
-import { EVENTOS, NOMES, CURTOS, inteiro, dinheiro, meses, porCento, fraseDoElo, semAtendimento } from './textos.js?v=feb5153';
-import { fraseDaMeta } from './metas.js?v=feb5153';
-import { obraParada, obraDe } from './obras.js?v=feb5153';
+import { CAMPOS, TIPOS } from './mapa.js?v=2be18ae';
+import { EVENTOS, NOMES, CURTOS, inteiro, dinheiro, meses, porCento, fraseDoElo, semAtendimento, daSaida } from './textos.js?v=2be18ae';
+import { fraseDaMeta } from './metas.js?v=2be18ae';
+import { obraParada, obraDe } from './obras.js?v=2be18ae';
 
 // Por causa de perda, na ordem de `chamados`: longe, sem veículo, sem leito.
 const SOCORRO = {
@@ -25,6 +25,17 @@ function rumo({ linha, coluna }) {
 const PEDE = (tipo) => (tipo === 'Lixo' ? 'coleta de lixo' : CURTOS[tipo].toLowerCase());
 
 /** Um aviso de cada vez: sem caminho, cano cheio ou a regra que vem aí. */
+// O mês em que o aviso do bloco que mais vaza já saiu: um por mês.
+let mesDoAvisoDeIdade = null;
+
+/** Um bloco de canos que passa de 5% de vazamento: renovar o bloco, uma vez por mês. */
+function avisoDaIdade(e, acoes) {
+  const pior = e.rede.pior_bloco;
+  if (!pior || pior.vazamento <= 50 || mesDoAvisoDeIdade === e.mes) return null;
+  mesDoAvisoDeIdade = e.mes;
+  return [`Canos com ${pior.idade} anos vazam ${porCento(pior.vazamento)}: renovar o bloco, ${dinheiro(pior.custo * 100)}`, () => acoes.renovar(pior.bloco), true];
+}
+
 function avisoDosCanos(e, acoes) {
   const { meses: faltam, trechos, custo, secos, sem_ligacao: sem } = e.rede;
   const lotes = (n) => (n === 1 ? '1 lote' : `${n} lotes`);
@@ -46,6 +57,20 @@ function avisoDosCanos(e, acoes) {
   return null;
 }
 
+/** A luz: antes de valer, os dias que faltam; depois, os lotes sem ela e a obra que os leva. */
+function avisoDaLuz(e, acoes) {
+  const { vale, em, sem, obra } = e.luz;
+  const lotes = (n) => (n === 1 ? '1 lote' : `${n} lotes`);
+  if (!vale) {
+    if (em === null) return null;
+    const dias = `${em} ${em === 1 ? 'dia' : 'dias'}`;
+    return [`Em ${dias} a luz só chega por linha: faça uma subestação`, () => acoes.usar('Subestacao'), true];
+  }
+  if (!sem.length) return null;
+  if (obra) return [`${lotes(sem.length)} sem luz: subestação e linha por ${dinheiro(obra.preco)}`, acoes.luz, true];
+  return [`${lotes(sem.length)} sem luz: faça outra usina perto deles`, () => acoes.usar('Energia'), true];
+}
+
 /** [texto, ação ao tocar, se pode tomar a linha inteira] do aviso mais importante, ou nada. */
 export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cumprida, migrada }, acoes) {
   const financas = acoes.financas;
@@ -58,7 +83,7 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cu
   if (migrada) return [migrada, acoes.financas, true];
   const { aberto, risco } = e.eventos;
   if (aberto) return [`${EVENTOS[aberto.evento]}: responda em ${meses(aberto.meses)}`, acoes.evento, true];
-  const predio = (tipo) => e.predios.some((p) => p.tipo === tipo && !semAtendimento(p));
+  const predio = (tipo) => e.predios.some((p) => p.tipo === tipo && !semAtendimento(p) && !daSaida(p));
   // Recém-chegado e sem prédio: ainda há prazo antes de pesar por inteiro.
   const novo = (s) => s.peso < 1000 && !predio(s.tipo);
   const pede = (s) => [`A cidade agora pede ${PEDE(s.tipo)}: construa em até ${meses(s.cheio_em)}`, usar(s.tipo), true];
@@ -70,8 +95,9 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cu
   const semRaio = e.servicos.filter((s) => s.ativo && !s.raio && !s.socorro);
   const locais = e.servicos.filter((s) => s.ativo && (s.raio || s.socorro));
   const nome = { Energia: 'energia', Agua: 'água', Lixo: 'coleta de lixo' };
-  // Pelos atendidos: a água do reservatório conta.
-  const falta = semRaio.find((s) => s.atendidos < e.consumo);
+  // Pelos atendidos: a água do reservatório conta. Com usina sobrando e lote longe, o aviso é o da luz.
+  const soLonge = e.luz.vale && e.luz.obra;
+  const falta = semRaio.find((s) => s.atendidos < e.consumo && !(soLonge && s.tipo === 'Energia'));
   const indoEmbora = e.atracao < 0 && e.populacao > 0;
   if (falta) {
     if (novo(falta)) return pede(falta);
@@ -93,9 +119,12 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cu
       const abrir = causa === 0 ? usar(s.tipo) : () => acoes.sede(e.predios.find((p) => p.tipo === s.tipo && !semAtendimento(p)));
       return [SOCORRO[s.tipo][causa], abrir];
     }
-    if (s.atendidos * 10 < e.populacao * 8) {
-      const parte = Math.floor((s.atendidos * 100) / e.populacao);
-      return [`${CURTOS[s.tipo]} atende só ${parte}% dos moradores`, usar(s.tipo)];
+    // Na escola, o que conta são as vagas pedidas, que dependem das idades.
+    const publico = s.tipo === 'Educacao' ? s.publico : e.populacao;
+    if (s.atendidos * 10 < publico * 8) {
+      const parte = Math.floor((s.atendidos * 100) / publico);
+      const de = s.tipo === 'Educacao' ? 'das vagas pedidas' : 'dos moradores';
+      return [`${CURTOS[s.tipo]} atende só ${parte}% ${de}`, usar(s.tipo)];
     }
   }
   if (e.funeral.sem_destino) {
@@ -108,8 +137,24 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cu
     const texto = porCausa[e.funeral.causa] ?? 'faça cemitério';
     return [`${inteiro.format(e.funeral.sem_destino)} mortos sem destino: ${texto}`, usar('Cemiterio'), true];
   }
+  // Aterro com doze meses ou menos de vida: hora de pensar em outro destino para o lixo.
+  const enchendo = e.predios.filter((p) => p.aterro && p.aterro.meses !== null && p.aterro.meses <= 12);
+  if (enchendo.length) {
+    const menor = Math.min(...enchendo.map((p) => p.aterro.meses));
+    return [`Aterro enche em ${meses(menor)}: prepare outro destino para o lixo`, usar('Incinerador'), true];
+  }
   const canos = avisoDosCanos(e, acoes);
   if (canos) return canos;
+  // Anunciada a regra, a saída de esgoto tem de estar pronta antes de ela valer.
+  if (e.esgoto.meses !== null && !e.predios.some(daSaida)) {
+    return e.esgoto.vale
+      ? ['Falta saída de esgoto: a regra já vale', usar('Despejo'), true]
+      : [`Falta saída de esgoto: a regra vale em ${meses(e.esgoto.meses)}`, usar('Despejo'), true];
+  }
+  const idade = avisoDaIdade(e, acoes);
+  if (idade) return idade;
+  const luz = avisoDaLuz(e, acoes);
+  if (luz) return luz;
   // Um mês antes da crise, para quem quiser resolver a causa.
   if (risco === 'Surto') return ['Faltam leitos: risco de surto', usar('Saude'), true];
   if (e.rio.falta) {

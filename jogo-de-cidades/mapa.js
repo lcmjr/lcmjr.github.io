@@ -1,8 +1,8 @@
 // Mapa e gestos. Não sabe nada das regras: devolve células e áreas tocadas. Quem desenha é o motor (WebGL2).
-import { medir } from './medidor.js?v=feb5153';
-import { criarMotor } from './motor.js?v=feb5153';
+import { medir } from './medidor.js?v=2be18ae';
+import { criarMotor } from './motor.js?v=2be18ae';
 
-export const LADO = 96;
+export const LADO = 128;
 /** Bytes por célula da grade: tipo, ocupação, ligada, padrão, nível e quanto cabe. */
 export const CAMPOS = 6;
 export const TIPOS = ['Livre', 'Agua', 'Rua', 'Moradia', 'Comercio', 'Industria', 'Predio', 'Ponte', 'Obra'];
@@ -32,7 +32,7 @@ export function criarMapa(canvas, animados, opcoes) {
   // Centro da vista em células (x = coluna, y = linha) e pixels CSS por célula.
   const vista = { x: 49, y: 50, z: 32 };
   const dedos = new Map();
-  let dados = { grade: new Uint8Array(), predios: [], canteiros: [], vazao: [], seco: 0, adutoras: [] };
+  let dados = { grade: new Uint8Array(), predios: [], canteiros: [], vazao: [], sujeira: [], seco: 0, adutoras: [], terrenos: [] };
   let marca = null;
   // A marcação que o motor tem, para só mandar quando muda (inclui o rascunho do dedo).
   let marcaNoMotor = 'null';
@@ -245,7 +245,9 @@ export function criarMapa(canvas, animados, opcoes) {
         JSON.stringify(novos.predios) === JSON.stringify(dados.predios) &&
         JSON.stringify(novos.canteiros) === JSON.stringify(dados.canteiros) &&
         String(novos.vazao) === String(dados.vazao) &&
-        String(novos.adutoras) === String(dados.adutoras);
+        String(novos.sujeira) === String(dados.sujeira) &&
+        String(novos.adutoras) === String(dados.adutoras) &&
+        JSON.stringify(novos.terrenos) === JSON.stringify(dados.terrenos);
       dados = novos;
       if (igual) return;
       const { grade: _, ...semGrade } = novos;

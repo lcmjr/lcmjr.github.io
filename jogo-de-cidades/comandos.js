@@ -1,6 +1,6 @@
 // Traduz a área desenhada com uma ferramenta na lista de comandos do núcleo.
-import { GRUPOS } from './textos.js?v=feb5153';
-import { LADO } from './mapa.js?v=feb5153';
+import { GRUPOS } from './textos.js?v=2be18ae';
+import { LADO } from './mapa.js?v=2be18ae';
 
 /** A rua reta que passa pela célula (a mais comprida das duas direções), ou nada fora da rua. */
 export function ruaInteira(linha, coluna, celula) {
@@ -17,13 +17,24 @@ export function ruaInteira(linha, coluna, celula) {
     : { l0: linha - cima, c0: coluna, l1: linha + baixo, c1: coluna };
 }
 
+/** A subestação e a linha que o aviso sugere: as duas juntas, numa lista só (ou nada sai). */
+export function obraDeLuzComandos({ usina, subestacao }) {
+  const [linha, coluna] = subestacao;
+  return [
+    { ConstruirModelo: { linha, coluna, modelo: 'Subestacao' } },
+    { Linha: { de: usina, ate: subestacao } },
+  ];
+}
+
 /** Ignora o que já está como pedido ou não serve; o núcleo decide o resto. */
 export function comandosDe(ferramenta, area, celula, padraoDe, predios, canteiros, adutoras) {
   const { l0, c0, l1, c1 } = area;
   if (GRUPOS.obras.includes(ferramenta)) {
     return [{ ConstruirObra: { linha: l0, coluna: c0, obra: ferramenta } }];
   }
-  if (['Captacao', 'Reservatorio', 'Cemiterio', 'Crematorio', 'Carvao', 'Eolica', 'Parque'].includes(ferramenta)) {
+  // A linha vem de dois toques: a usina (l0, c0) e a subestação (l1, c1).
+  if (ferramenta === 'Linha') return [{ Linha: { de: [l0, c0], ate: [l1, c1] } }];
+  if (['Captacao', 'Reservatorio', 'Despejo', 'Tratamento', 'Cemiterio', 'Crematorio', 'Carvao', 'Eolica', 'Parque', 'Manutencao', 'Subestacao', 'Aterro', 'Incinerador'].includes(ferramenta)) {
     return [{ ConstruirModelo: { linha: l0, coluna: c0, modelo: ferramenta } }];
   }
   if (ferramenta !== 'Adutora' && GRUPOS.predios.includes(ferramenta)) {
@@ -34,9 +45,10 @@ export function comandosDe(ferramenta, area, celula, padraoDe, predios, canteiro
     for (let coluna = c0; coluna <= c1; coluna++) celulas.push({ linha, coluna });
   }
   const tipo = ({ linha, coluna }) => celula(linha, coluna);
-  // A ferramenta de alta densidade é a zona com o sufixo "Alta".
-  const zona = ferramenta.replace(/Alta$/, '');
-  const padrao = Number(zona !== ferramenta);
+  // A ferramenta de alta densidade tem o sufixo "Alta" (padrão 1); a de escritório, "Escritorio" (2);
+  // a da fazenda, na indústria, "Fazenda" (1).
+  const zona = ferramenta.replace(/(Alta|Escritorio|Fazenda)$/, '');
+  const padrao = ferramenta.endsWith('Escritorio') ? 2 : Number(zona !== ferramenta);
   let comandos;
   if (ferramenta === 'rua') {
     comandos = celulas
