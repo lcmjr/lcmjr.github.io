@@ -1,10 +1,11 @@
 // Conteúdo dos painéis: cada função devolve [título, html].
-import { CAMPOS, LADO, TIPOS } from './mapa.js?v=2be18ae';
-import { painelDoRio, textoDaBase, textoDoModelo, textoDoParque } from './rio.js?v=2be18ae';
-import { textoDoFunerario } from './funeral.js?v=2be18ae';
-import { textoDoLixo } from './lixo.js?v=2be18ae';
-import { canteiroEm, painelDaObra } from './obras.js?v=2be18ae';
-import { NOMES, CURTOS, DO_SOCORRO, RAMOS, VEICULOS, VERBAS, POLITICAS, EVENTOS, RESPOSTAS, estadoDaPolitica, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo, funerario, CAUSAS_DO_VALOR } from './textos.js?v=2be18ae';
+import { cadeiasVisiveis } from './cadeias.js?v=6e0c5b3';
+import { CAMPOS, LADO, TIPOS } from './mapa.js?v=6e0c5b3';
+import { painelDoRio, textoDaBase, textoDoModelo, textoDoParque } from './rio.js?v=6e0c5b3';
+import { textoDoFunerario } from './funeral.js?v=6e0c5b3';
+import { textoDoLixo } from './lixo.js?v=6e0c5b3';
+import { canteiroEm, painelDaObra } from './obras.js?v=6e0c5b3';
+import { NOMES, CURTOS, DO_SOCORRO, RAMOS, VEICULOS, VERBAS, POLITICAS, EVENTOS, RESPOSTAS, estadoDaPolitica, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo, funerario, CAUSAS_DO_VALOR } from './textos.js?v=6e0c5b3';
 
 const linhas = (itens) =>
   `<dl>${itens.map(([nome, valor]) => `<div><dt>${nome}</dt><dd>${valor}</dd></div>`).join('')}</dl>`;
@@ -93,6 +94,11 @@ function painelDoPredio(e, p, comparacao) {
     html += textoDoParque(e, p);
   } else if (p.modelo === 'Aterro' || p.modelo === 'Incinerador') {
     html += textoDoLixo(e, p) + (p.frota?.carga ? coleta(p) : '');
+  } else if (p.tipo === 'Energia' && modelo) {
+    html +=
+      p.modelo === 'Subestacao'
+        ? '<p>Leva luz da usina para os lotes em volta.</p>'
+        : `<p>Gera ${inteiro.format(p.capacidade)} unidades de luz.</p>`;
   } else if (modelo) {
     html += textoDoModelo(e, p);
   } else if (servico?.socorro) {
@@ -120,7 +126,7 @@ function painelDoPredio(e, p, comparacao) {
   } else if (!servico) html += proximoNivel(e, p);
   if (!servico) html += '<div class="botoes"><button data-acao="obras">Grandes obras</button></div>';
   html += `<p>Manutenção: ${dinheiro(p.manutencao)} por mês.</p>`;
-  if (p.tipo === 'Prefeitura') html += vagasDePolitica(e);
+  if (p.tipo === 'Prefeitura') html += `${vagasDePolitica(e)}<div class="botoes"><button data-acao="bairros">Bairros</button></div>`;
   const melhoria = !p.obra && p.melhoria;
   const { melhorar, construir, ramos } = comparacao;
   const colunas = [];
@@ -244,8 +250,15 @@ export function painelDaCelula(e, grade, alvo, comparacao, vizinhos, lote, trech
   const tipo = TIPOS[grade[i]];
   if (tipo === 'Predio') return painelDoPredio(e, predioEm(e, alvo), comparacao);
   if (tipo === 'Obra') return painelDaObra(e, canteiroEm(e, alvo));
-  if (tipo === 'Rua') return painelDaRua('Rua', e.rua_manutencao, trecho, noMapaTransito);
-  if (tipo === 'Ponte') return painelDaRua('Ponte', e.ponte_manutencao, trecho, noMapaTransito);
+  if (tipo === 'Rua' || tipo === 'Ponte') {
+    // Avenida paga a mais de manter que a rua; a mão única é mantida como rua.
+    const padraoVia = grade[i + 3];
+    const base = tipo === 'Rua' ? e.rua_manutencao : e.ponte_manutencao;
+    const avenida = padraoVia === 1;
+    const manutencao = avenida ? base + e.vias.avenida_manutencao - e.rua_manutencao : base;
+    const nome = avenida ? 'Avenida' : padraoVia === 6 ? 'Rotatória' : padraoVia >= 2 ? 'Mão única' : tipo;
+    return painelDaRua(nome, manutencao, trecho, noMapaTransito);
+  }
   if (tipo === 'Agua') return painelDoRio(e, alvo.linha);
   if (tipo === 'Livre') return null;
   const [, ocupacao, ligada, padrao, noNivel, total] = grade.subarray(i);
@@ -255,6 +268,16 @@ export function painelDaCelula(e, grade, alvo, comparacao, vizinhos, lote, trech
   let html = `<p>${ocupacao} de ${total} ${casa ? 'moradores' : 'vagas abertas'}.</p>`;
   const escritorio = tipo === 'Comercio' && padrao === 2;
   if (escritorio) html += '<p>Não depende de clientes; pede moradores com ensino médio ou superior.</p>';
+  const hotel = tipo === 'Comercio' && padrao === 3;
+  if (hotel) {
+    html += `<p>Vive dos visitantes, que vêm pela estrada atraídos por parques e grandes obras. Visitantes no mês: ${inteiro.format(e.hotel.visitantes)}; hospedados: ${inteiro.format(e.hotel.hospedados)}.</p>`;
+  }
+  const alimentos = tipo === 'Industria' && padrao === 2;
+  if (alimentos) html += '<p>Fábrica de alimentos: usa o grão da fazenda e alimenta as lojas.</p>';
+  const madeireira = tipo === 'Industria' && padrao === 3;
+  if (madeireira) html += '<p>Sem fumaça; só fica na mata. Entrega a madeira da fábrica de móveis.</p>';
+  const moveis = tipo === 'Industria' && padrao === 4;
+  if (moveis) html += '<p>Fábrica de móveis: usa madeira e abastece as lojas.</p>';
   const fazenda = tipo === 'Industria' && padrao === 1;
   if (fazenda) {
     html += `<p>Sem fumaça; fica até ${e.fazenda.colunas_do_rio} quadradinhos do rio. Na seca, rende e abastece menos.</p>`;
@@ -280,24 +303,28 @@ export function painelDaCelula(e, grade, alvo, comparacao, vizinhos, lote, trech
     const { quadradinhos, tira } = lote.viagem;
     html += `<p>Viagem até o trabalho: ${inteiro.format(quadradinhos)} quadradinhos.${tira > 0 ? ` Tira ${porCento(tira)} da satisfação do lote.` : ''}</p>`;
   }
-  if (lote) html += meioDoLote(lote.carro);
+  if (lote) html += meioDoLote(lote.carro, lote.onibus);
   if (noNivel < 3) html += `<p>Bloco igual no nível 3 vira edifício: +${bonus}.</p>`;
   const nivel = lote ? `, nível ${lote.nivel}` : '';
-  const sufixo = fazenda ? ', fazenda' : padrao === 1 ? ', alta densidade' : escritorio ? ', escritório' : '';
+  const sufixo = madeireira ? ', madeireira' : moveis ? ', fábrica de móveis' : fazenda ? ', fazenda' : alimentos ? ', fábrica de alimentos' : padrao === 1 ? ', alta densidade' : escritorio ? ', escritório' : hotel ? ', hotel' : '';
   return [`Lote de ${NOMES[tipo].toLowerCase()}${sufixo}${nivel}`, html];
 }
 
 // Como os moradores do lote fazem cada viagem: de carro ou a pé.
-function meioDoLote([trabalho, compras]) {
-  const frase = (por) => {
+function meioDoLote([trabalho, compras], onibus = [null, null]) {
+  // `por` é a % de carro; `bus`, a % de ônibus. O resto vai a pé.
+  const frase = (por, bus) => {
     const carro = Math.round(por / 10);
-    if (carro === 0) return 'quase todos vão a pé';
+    const de_onibus = Math.round((bus ?? 0) / 10);
+    const a_pe = 10 - carro - de_onibus;
+    if (carro === 0 && de_onibus === 0) return 'quase todos vão a pé';
     if (carro === 10) return 'quase todos vão de carro';
-    return `${carro} em 10 vão de carro, ${10 - carro} a pé`;
+    if (de_onibus === 0) return `${carro} em 10 vão de carro, ${10 - carro} a pé`;
+    return `${carro} em 10 vão de carro, ${de_onibus} de ônibus, ${a_pe} a pé`;
   };
   let html = '';
-  if (trabalho !== null) html += `<p>Ao trabalho, ${frase(trabalho)}.</p>`;
-  if (compras !== null) html += `<p>Às compras, ${frase(compras)}.</p>`;
+  if (trabalho !== null) html += `<p>Ao trabalho, ${frase(trabalho, onibus[0])}.</p>`;
+  if (compras !== null) html += `<p>Às compras, ${frase(compras, onibus[1])}.</p>`;
   return html;
 }
 
@@ -473,19 +500,22 @@ export function painelDeFinancas(e) {
     ['Indústria', r.industria],
     ...(r.faculdade ? [['Faculdade', r.faculdade]] : []),
     ...(r.venda_energia ? [['Venda de energia', r.venda_energia]] : []),
+    ...(r.onibus ? [['Tarifa de ônibus', r.onibus]] : []),
     ...(r.caixa_parado ? [['Caixa parado', -r.caixa_parado]] : []),
   ]);
   const parado = e.caixa_parado;
   if (parado.cobra && parado.meses >= (parado.limite - 1) * 1000) {
     html += `<p class="negativo">${decimal.format(parado.meses / 1000)} meses de receita em caixa. Acima de ${parado.limite}, ela cai.</p>`;
   }
-  html += '<div class="botoes"><button data-acao="obras">Grandes obras</button></div>';
+  const cadeias = cadeiasVisiveis(e.cadeias) ? '<button data-acao="cadeias">Cadeias de produção</button>' : '';
+  html += `<div class="botoes"><button data-acao="obras">Grandes obras</button>${cadeias}</div>`;
   html += `<h3>Lotes por nível</h3>${niveis(e)}`;
   html += '<h3>Despesas do mês</h3>';
   html += valores([
     ['Prédios', d.predios],
     ['Ruas', d.ruas],
     ...(d.politicas ? [['Políticas', d.politicas]] : []),
+    ...(d.onibus ? [['Ônibus em linha', d.onibus]] : []),
     ...(d.esgoto ? [['Multa do esgoto', d.esgoto]] : []),
     ['Parcela do empréstimo', d.parcela],
   ]);
@@ -519,7 +549,22 @@ export function painelDoTerreno(e, { id, erro }) {
   return ['Terreno à venda', html];
 }
 
+/** Os começos de uma cidade nova: valor do núcleo, nome e o que muda. */
+const COMECOS = [
+  ['Vale', 'Vale', 'O rio passa de um lado, longe da prefeitura.'],
+  ['RioPerto', 'Rio perto', 'O rio passa junto do centro: ponte cedo, água à mão.'],
+  ['Heranca', 'Herança', 'Mais caixa agora, com uma dívida para pagar.'],
+];
+
+export function painelDeNovaCidade() {
+  const opcoes = COMECOS.map(
+    ([id, nome, texto]) => `<p>${texto}</p><div class="botoes"><button data-acao="sim-nova" data-comeco="${id}">${nome}</button></div>`,
+  ).join('');
+  const html = `<p>A cidade atual será apagada. Exporte antes se quiser guardá-la.</p>${opcoes}
+    <div class="botoes"><button data-acao="voltar">Cancelar</button></div>`;
+  return ['Nova cidade', html];
+}
+
 export const CONFIRMACOES = {
   importar: ['Importar cidade', 'O arquivo importado substitui a cidade atual.', 'Escolher arquivo'],
-  nova: ['Nova cidade', 'A cidade atual será apagada. Exporte antes se quiser guardá-la.', 'Apagar e começar'],
 };

@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#ffffff">
   <title>Jogo de cidades</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="estilo.css?v=2be18ae">
-  <script type="module" src="jogo.js?v=2be18ae"></script>
+  <link rel="stylesheet" href="estilo.css?v=6e0c5b3">
+  <script type="module" src="jogo.js?v=6e0c5b3"></script>
 </head>
 <body>
   <header id="topo">
@@ -48,6 +48,7 @@
           <button data-mapa="Lixo">Lixo</button>
           <button data-mapa="Saude">Saúde</button>
           <button data-mapa="Cemiterio">Cemitério</button>
+          <button data-mapa="Onibus" hidden>Ônibus</button>
           <button data-mapa="Educacao">Escola</button>
           <button data-mapa="Policia">Polícia</button>
           <button data-mapa="Bombeiros">Bombeiros</button>
@@ -76,10 +77,12 @@
   </main>
 
   <nav aria-label="Ferramentas">
-    <button data-ferramenta="rua" aria-pressed="false">
+    <button data-grupo="ruas" aria-pressed="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3 4 21M17 3l3 18M12 4v3M12 11v3M12 18v2"/></svg>Rua</button>
     <button data-grupo="zonas" aria-pressed="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Zonas</button>
+    <button data-grupo="bairros" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM3 12h18M12 3v18"/></svg>Bairros</button>
     <button data-grupo="predios" aria-pressed="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-6h4v6"/></svg>Prédios</button>
     <button data-ferramenta="Demolir" aria-pressed="false">

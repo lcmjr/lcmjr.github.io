@@ -1,5 +1,5 @@
 // Políticas: o ganho e o custo de cada uma e o painel para aprovar ou encerrar.
-import { POLITICAS, estadoDaPolitica, inteiro, decimal, porMes, meses, porCento, frase } from './textos.js?v=2be18ae';
+import { POLITICAS, estadoDaPolitica, inteiro, decimal, porMes, meses, porCento, frase } from './textos.js?v=6e0c5b3';
 
 // Na ordem de `receita` e `vagas`: moradia, comércio e indústria.
 const QUEM = ['moradias', 'lojas', 'fábricas'];
@@ -43,7 +43,7 @@ export function ganhosECustos({
   return [ganhos, custos];
 }
 
-function efeitos(dados) {
+export function efeitos(dados) {
   const [ganhos, custos] = ganhosECustos(dados);
   return `<p>Ganho: ${ganhos.join(', ')}.</p><p>Custo: ${custos.join(', ')}.</p>`;
 }

@@ -1,10 +1,10 @@
 // Mapa e gestos. Não sabe nada das regras: devolve células e áreas tocadas. Quem desenha é o motor (WebGL2).
-import { medir } from './medidor.js?v=2be18ae';
-import { criarMotor } from './motor.js?v=2be18ae';
+import { medir } from './medidor.js?v=6e0c5b3';
+import { criarMotor } from './motor.js?v=6e0c5b3';
 
 export const LADO = 128;
-/** Bytes por célula da grade: tipo, ocupação, ligada, padrão, nível e quanto cabe. */
-export const CAMPOS = 6;
+/** Bytes por célula da grade: tipo, ocupação, ligada, padrão, nível, quanto cabe e bairro. */
+export const CAMPOS = 7;
 export const TIPOS = ['Livre', 'Agua', 'Rua', 'Moradia', 'Comercio', 'Industria', 'Predio', 'Ponte', 'Obra'];
 const ZOOM_MAXIMO = 48;
 const FOLGA_DO_TOQUE = 8;
@@ -39,6 +39,7 @@ export function criarMapa(canvas, animados, opcoes) {
   // Quando os `data-*` do motor foram gravados pela última vez.
   let escrito = 0;
   let camada = null; // { tipo, descobertos, raio, centro, faixas, origens }
+  let tintaDeBairros = false;
   let rascunho = null;
   let gesto = null;
   // O quadro pedido, ou 0.
@@ -100,7 +101,10 @@ export function criarMapa(canvas, animados, opcoes) {
       if (Math.abs(fim.x - inicio.x) >= Math.abs(fim.y - inicio.y)) l = li;
       else c = ci;
     }
-    return { l0: Math.min(l, li), c0: Math.min(c, ci), l1: Math.max(l, li), c1: Math.max(c, ci) };
+    const area = { l0: Math.min(l, li), c0: Math.min(c, ci), l1: Math.max(l, li), c1: Math.max(c, ci) };
+    // Na linha, o sentido do arrasto (início -> fim): a mão única aponta para ele.
+    if (forma === 'linha') area.sentido = [Math.sign(l - li), Math.sign(c - ci)];
+    return area;
   }
 
   const par = () => {
@@ -259,6 +263,13 @@ export function criarMapa(canvas, animados, opcoes) {
     marcar(nova) {
       if (JSON.stringify(nova) === JSON.stringify(marca)) return;
       marca = nova;
+      redesenhar();
+    },
+    /** Liga ou desliga a tinta dos bairros no terreno. */
+    bairros(ativo) {
+      if (ativo === tintaDeBairros) return;
+      tintaDeBairros = ativo;
+      cena({ op: 'bairros', ativo });
       redesenhar();
     },
     sobrepor(nova) {

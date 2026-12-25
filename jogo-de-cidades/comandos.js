@@ -1,6 +1,6 @@
 // Traduz a área desenhada com uma ferramenta na lista de comandos do núcleo.
-import { GRUPOS } from './textos.js?v=2be18ae';
-import { LADO } from './mapa.js?v=2be18ae';
+import { GRUPOS } from './textos.js?v=6e0c5b3';
+import { LADO } from './mapa.js?v=6e0c5b3';
 
 /** A rua reta que passa pela célula (a mais comprida das duas direções), ou nada fora da rua. */
 export function ruaInteira(linha, coluna, celula) {
@@ -26,6 +26,20 @@ export function obraDeLuzComandos({ usina, subestacao }) {
   ];
 }
 
+/** Tipo de via do núcleo para a ferramenta de rua; a mão única segue o sentido do arrasto. */
+const VIAS = ['rua', 'Avenida', 'MaoUnica', 'Rotatoria'];
+function viaDe(ferramenta, sentido) {
+  if (ferramenta === 'rua') return 0;
+  if (ferramenta === 'Avenida') return 1;
+  if (ferramenta === 'Rotatoria') return 6;
+  // Norte, leste, sul e oeste: 2 a 5. Sem arrasto (um toque), leste.
+  const [dl, dc] = sentido ?? [0, 0];
+  if (dl < 0) return 2;
+  if (dl > 0) return 4;
+  if (dc < 0) return 5;
+  return 3;
+}
+
 /** Ignora o que já está como pedido ou não serve; o núcleo decide o resto. */
 export function comandosDe(ferramenta, area, celula, padraoDe, predios, canteiros, adutoras) {
   const { l0, c0, l1, c1 } = area;
@@ -34,8 +48,17 @@ export function comandosDe(ferramenta, area, celula, padraoDe, predios, canteiro
   }
   // A linha vem de dois toques: a usina (l0, c0) e a subestação (l1, c1).
   if (ferramenta === 'Linha') return [{ Linha: { de: [l0, c0], ate: [l1, c1] } }];
-  if (['Captacao', 'Reservatorio', 'Despejo', 'Tratamento', 'Cemiterio', 'Crematorio', 'Carvao', 'Eolica', 'Parque', 'Manutencao', 'Subestacao', 'Aterro', 'Incinerador'].includes(ferramenta)) {
+  if (['Captacao', 'Reservatorio', 'Despejo', 'Tratamento', 'Cemiterio', 'Crematorio', 'Carvao', 'Eolica', 'Parque', 'Garagem', 'Manutencao', 'Subestacao', 'Aterro', 'Incinerador'].includes(ferramenta)) {
     return [{ ConstruirModelo: { linha: l0, coluna: c0, modelo: ferramenta } }];
+  }
+  if (ferramenta.startsWith('Bairro')) {
+    // "Apagar" é o bairro 0: tira o bairro da área toda.
+    const bairro = ferramenta === 'BairroApagar' ? 0 : Number(ferramenta.slice('Bairro'.length));
+    const comandos = [];
+    for (let linha = l0; linha <= l1; linha++) {
+      for (let coluna = c0; coluna <= c1; coluna++) comandos.push({ PintarBairro: { linha, coluna, bairro } });
+    }
+    return comandos;
   }
   if (ferramenta !== 'Adutora' && GRUPOS.predios.includes(ferramenta)) {
     return [{ Construir: { linha: l0, coluna: c0, tipo: ferramenta } }];
@@ -46,14 +69,21 @@ export function comandosDe(ferramenta, area, celula, padraoDe, predios, canteiro
   }
   const tipo = ({ linha, coluna }) => celula(linha, coluna);
   // A ferramenta de alta densidade tem o sufixo "Alta" (padrão 1); a de escritório, "Escritorio" (2);
-  // a da fazenda, na indústria, "Fazenda" (1).
-  const zona = ferramenta.replace(/(Alta|Escritorio|Fazenda)$/, '');
-  const padrao = ferramenta.endsWith('Escritorio') ? 2 : Number(zona !== ferramenta);
+  // a da fazenda, na indústria, "Fazenda" (1); a da fábrica de alimentos, na indústria, "Alimentos" (2);
+  // a de hotel, "Hotel" (3);
+  // a madeireira (3) e a fábrica de móveis (4).
+  const zona = ferramenta.replace(/(Alta|Escritorio|Hotel|Fazenda|Alimentos|Madeireira|Moveis)$/, '');
+  const padrao = { IndustriaAlimentos: 2, ComercioEscritorio: 2, ComercioHotel: 3, IndustriaMadeireira: 3, IndustriaMoveis: 4 }[ferramenta] ?? Number(zona !== ferramenta);
   let comandos;
-  if (ferramenta === 'rua') {
+  if (VIAS.includes(ferramenta)) {
+    // Rua ou ponte que já tem outra via: troca o tipo; a mesma via não entra.
+    const via = viaDe(ferramenta, area.sentido);
     comandos = celulas
-      .filter((p) => ['Livre', 'Agua', ...GRUPOS.zonas].includes(tipo(p)))
-      .map((p) => ({ AbrirRua: p }));
+      .filter((p) => {
+        if (['Rua', 'Ponte'].includes(tipo(p))) return padraoDe(p.linha, p.coluna) !== via;
+        return ['Livre', 'Agua', ...GRUPOS.zonas].includes(tipo(p));
+      })
+      .map((p) => ({ AbrirRua: { ...p, via } }));
   } else if (ferramenta === 'Adutora') {
     const ja = new Set(adutoras);
     comandos = celulas
@@ -84,7 +114,7 @@ export function comandosDe(ferramenta, area, celula, padraoDe, predios, canteiro
   // Nada sobrou: manda uma célula para o núcleo dizer o motivo.
   const serve = ferramenta === 'Adutora' ? (c) => ['Rua', 'Ponte'].includes(tipo(c)) : (c) => tipo(c) !== 'Livre';
   const p = celulas.find(serve) ?? celulas[0];
-  if (ferramenta === 'rua') return [{ AbrirRua: p }];
+  if (VIAS.includes(ferramenta)) return [{ AbrirRua: { ...p, via: viaDe(ferramenta, area.sentido) } }];
   if (ferramenta === 'Demolir') return [{ Demolir: p }];
   if (ferramenta === 'Adutora') return [{ PorAdutora: p }];
   return [{ Zonear: { ...p, zona, padrao } }];

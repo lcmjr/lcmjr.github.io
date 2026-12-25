@@ -1,12 +1,28 @@
 // Nomes e formatação em português.
 export const NOMES = {
   rua: 'Rua',
+  Bairro1: '1',
+  Bairro2: '2',
+  Bairro3: '3',
+  Bairro4: '4',
+  Bairro5: '5',
+  Bairro6: '6',
+  Bairro7: '7',
+  Bairro8: '8',
+  BairroApagar: 'Apagar',
+  Avenida: 'Avenida',
+  MaoUnica: 'Mão única',
+  Rotatoria: 'Rotatória',
   Moradia: 'Moradia',
   MoradiaAlta: 'Moradia alta',
   Comercio: 'Comércio',
   ComercioAlta: 'Comércio alto',
   ComercioEscritorio: 'Escritório',
+  ComercioHotel: 'Hotel',
   IndustriaFazenda: 'Fazenda',
+  IndustriaAlimentos: 'Alimentos',
+  IndustriaMadeireira: 'Madeireira',
+  IndustriaMoveis: 'Móveis',
   Industria: 'Indústria',
   Demolir: 'Demolir',
   Energia: 'Usina a gás',
@@ -22,6 +38,7 @@ export const NOMES = {
   Cemiterio: 'Cemitério',
   Crematorio: 'Crematório',
   Parque: 'Parque',
+  Garagem: 'Garagem',
   Manutencao: 'Base de manutenção',
   Aterro: 'Aterro',
   Incinerador: 'Incinerador',
@@ -69,11 +86,11 @@ export const AGUAS = ['Agua', 'Captacao', 'Reservatorio'];
 export const SAIDAS = ['Despejo', 'Tratamento'];
 export const daSaida = (p) => SAIDAS.includes(p.modelo);
 /** Os três prédios de saúde; `Saude` é o posto. */
-export const SAUDES = ['Saude', 'Cemiterio', 'Crematorio', 'Parque'];
+export const SAUDES = ['Saude', 'Cemiterio', 'Crematorio', 'Parque', 'Garagem'];
 /** Cemitério e crematório são prédios de saúde que não atendem chamado. */
 export const funerario = (p) => p.modelo === 'Cemiterio' || p.modelo === 'Crematorio';
 /** Cemitério e parque: não atendem chamado nem doente, nem têm ambulância. */
-export const semAtendimento = (p) => funerario(p) || p.modelo === 'Parque' || p.modelo === 'Manutencao';
+export const semAtendimento = (p) => funerario(p) || p.modelo === 'Parque' || p.modelo === 'Garagem' || p.modelo === 'Manutencao';
 /** Causas do valor do terreno, como o painel do lote as chama. */
 export const CAUSAS_DO_VALOR = { parque: 'Parque perto', rio: 'Rio perto', prefeitura: 'Prefeitura perto', loja: 'Loja perto', escola: 'Escola perto', central: 'Parque central perto', fumaca: 'Fumaça' };
 export const VERBAS = ['Econômica', 'Normal', 'Reforçada'];
@@ -85,22 +102,41 @@ export const POLITICAS = {
   Bolsa: 'Bolsa de estudo',
   Filtro: 'Filtro nas fábricas',
 };
-export const EVENTOS = { Surto: 'Surto de doença', Festival: 'Festival na cidade' };
+export const EVENTOS = {
+  Surto: 'Surto de doença',
+  Festival: 'Festival na cidade',
+  Greve: 'Greve no serviço',
+  Fabrica: 'Fábrica ameaça fechar',
+  Empresa: 'Empresa quer se instalar',
+  Familias: 'Famílias da cidade vizinha',
+};
 export const RESPOSTAS = {
   Campanha: 'Fazer campanha',
   FecharLojas: 'Fechar as lojas',
   Esperar: 'Esperar',
   Receber: 'Receber o festival',
   Recusar: 'Recusar',
+  DarAumento: 'Dar aumento',
+  VoltarVerba: 'Voltar à verba normal',
+  Resistir: 'Resistir',
+  Ajudar: 'Ajudar',
+  Deixar: 'Deixar',
+  BaixarImposto: 'Baixar o imposto',
+  PagarInstalacao: 'Pagar a instalação',
+  RecusarEmpresa: 'Recusar',
+  RecusarFamilias: 'Recusar',
+  Acolher: 'Acolher',
+  AcolherMetade: 'Acolher metade',
 };
 export const OBRAS = ['ParqueCentral', 'Porto', 'Estadio', 'Universidade', 'Exposicao', 'Hidreletrica'];
 /** As três usinas: a de gás é o serviço de energia. */
 export const ENERGIAS = ['Energia', 'Carvao', 'Eolica'];
+export const BAIRROS = ['Bairro1', 'Bairro2', 'Bairro3', 'Bairro4', 'Bairro5', 'Bairro6', 'Bairro7', 'Bairro8', 'BairroApagar'];
 /** A luz que chega por linha: a subestação e a linha que a liga à usina. */
 export const LUZ = ['Subestacao', 'Linha'];
 /** Os três jeitos de cuidar do lixo: a triagem é o serviço de lixo. */
 export const LIXOS = ['Lixo', 'Aterro', 'Incinerador'];
-export const GRUPOS = { obras: OBRAS, zonas: ['Moradia', 'MoradiaAlta', 'Comercio', 'ComercioAlta', 'ComercioEscritorio', 'Industria', 'IndustriaFazenda'], predios: [...Object.keys(CURTOS), ...AGUAS.slice(1), 'Manutencao', 'Adutora', ...SAUDES.slice(1), ...ENERGIAS.slice(1), ...LUZ] };
+export const GRUPOS = { obras: OBRAS, ruas: ['rua', 'Avenida', 'MaoUnica', 'Rotatoria'], zonas: ['Moradia', 'MoradiaAlta', 'Comercio', 'ComercioAlta', 'ComercioEscritorio', 'ComercioHotel', 'Industria', 'IndustriaFazenda', 'IndustriaAlimentos', 'IndustriaMadeireira', 'IndustriaMoveis'], bairros: BAIRROS, predios: [...Object.keys(CURTOS), ...AGUAS.slice(1), 'Manutencao', 'Adutora', ...SAUDES.slice(1), ...ENERGIAS.slice(1), ...LUZ, ...SAIDAS, ...LIXOS.slice(1)] };
 
 export const inteiro = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 export const decimal = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });

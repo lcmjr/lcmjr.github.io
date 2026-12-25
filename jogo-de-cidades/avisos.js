@@ -1,8 +1,8 @@
 // O aviso do topo do mapa: um por vez, do mais urgente ao menos.
-import { CAMPOS, TIPOS } from './mapa.js?v=2be18ae';
-import { EVENTOS, NOMES, CURTOS, inteiro, dinheiro, meses, porCento, fraseDoElo, semAtendimento, daSaida } from './textos.js?v=2be18ae';
-import { fraseDaMeta } from './metas.js?v=2be18ae';
-import { obraParada, obraDe } from './obras.js?v=2be18ae';
+import { CAMPOS, TIPOS } from './mapa.js?v=6e0c5b3';
+import { EVENTOS, NOMES, CURTOS, inteiro, dinheiro, meses, porCento, fraseDoElo, semAtendimento, daSaida } from './textos.js?v=6e0c5b3';
+import { fraseDaMeta } from './metas.js?v=6e0c5b3';
+import { obraParada, obraDe } from './obras.js?v=6e0c5b3';
 
 // Por causa de perda, na ordem de `chamados`: longe, sem veículo, sem leito.
 const SOCORRO = {
@@ -157,6 +157,8 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cu
   if (luz) return luz;
   // Um mês antes da crise, para quem quiser resolver a causa.
   if (risco === 'Surto') return ['Faltam leitos: risco de surto', usar('Saude'), true];
+  if (risco === 'Greve') return ['Verba econômica há muito tempo: risco de greve', acoes.financas, true];
+  if (risco === 'Fabrica') return ['Mercado em baixa: fábrica pode fechar', acoes.financas, true];
   if (e.rio.falta) {
     const { estacao, meses: faltam } = e.rio.falta;
     const quando = estacao === 'Estiagem' ? 'Estiagem forte' : 'Seca';
@@ -194,6 +196,12 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cu
   }
   if (e.transito.tira_da_renda >= 50) {
     return [`Viagens longas tiram ${porCento(e.transito.tira_da_renda)} da renda`, () => acoes.mapa('Transito'), true];
+  }
+  if (e.transito.chegada < 1000) {
+    return ['Saída da cidade lotada: chega menos gente', () => acoes.mapa('Transito'), true];
+  }
+  if (e.transito.frete >= 40) {
+    return [`Frete até a saída tira ${porCento(e.transito.frete)} das fábricas`, () => acoes.mapa('Transito'), true];
   }
   if (e.alta.liberada && e.demanda_moradia[1] > 0) {
     return ['Faltam apartamentos: parte de quem quer um não vem', usar('MoradiaAlta'), true];

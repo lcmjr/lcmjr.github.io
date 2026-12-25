@@ -1,5 +1,5 @@
 // Cartões do lixo: a triagem, o aterro e o incinerador. As contas vêm do núcleo.
-import { dinheiro, moradores, meses } from './textos.js?v=2be18ae';
+import { dinheiro, moradores, meses } from './textos.js?v=6e0c5b3';
 
 // [ferramenta, nome, a favor, contra]. A triagem é o serviço de lixo: o modelo Padrao.
 const CARTOES = [

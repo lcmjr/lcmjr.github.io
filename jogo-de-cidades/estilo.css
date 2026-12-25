@@ -175,6 +175,9 @@ main { position: relative; flex: 1; min-height: 0; }
 #painel h3 { font-size: 14px; color: var(--suave); margin: 14px 0 4px; }
 #painel p { margin: 6px 0; }
 #painel .causa { font-size: 14px; }
+.enfeite { display: inline-block; width: 12px; height: 12px; margin-right: 4px; }
+.enfeite.Verde { background: #3a8f4a; }
+.enfeite.Industrial { background: #8a6a3a; }
 #painel dl div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
 #painel dd { font-variant-numeric: tabular-nums; }
 /* Os botões do prédio ficam à vista mesmo com a tabela rolando. */
@@ -201,7 +204,7 @@ main { position: relative; flex: 1; min-height: 0; }
 
 nav {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 4px;
   padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--linha);
@@ -212,3 +215,4 @@ nav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-wi
 dialog { width: min(360px, calc(100% - 32px)); border: 1px solid var(--linha); border-radius: 14px; padding: 20px; color: var(--texto); }
 dialog::backdrop { background: rgb(0 0 0 / 55%); }
 dialog p { margin: 10px 0 18px; }
+.bairros { list-style: none; padding: 0; }
