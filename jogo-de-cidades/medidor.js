@@ -1,7 +1,7 @@
 // Medidor de desempenho mínimo. Só liga com `?medidor` na URL; desligado, `medir` apenas chama a função.
 export const ligado = new URLSearchParams(location.search).has('medidor');
 
-const NOMES = ['mapa', 'veiculos', 'rust'];
+const NOMES = ['mapa', 'veiculos', 'rust', 'cena', 'dia'];
 const amostras = {};
 const quadros = [];
 

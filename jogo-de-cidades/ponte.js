@@ -1,6 +1,6 @@
 // Carrega o wasm e troca JSON com ele pelo buffer.
 export async function carregarPonte() {
-  const resposta = await fetch(new URL('jogo.wasm?v=28ba0a0', import.meta.url));
+  const resposta = await fetch(new URL('jogo.wasm?v=6fd98f5', import.meta.url));
   if (!resposta.ok) throw new Error(`jogo.wasm: ${resposta.status}`);
   const { instance } = await WebAssembly.instantiate(await resposta.arrayBuffer());
   const x = instance.exports;
@@ -19,6 +19,24 @@ export async function carregarPonte() {
     grade() {
       const tamanho = x.grade();
       return bytes(x.saida() >>> 0, tamanho).slice();
+    },
+    /** Entrega ao motor a grade da cidade (3 bytes por célula); ele a guarda para a próxima mensagem `mapa`. */
+    gradeDoMotor(grade) {
+      const onde = x.entrada(grade.length) >>> 0;
+      if (!onde) return;
+      bytes(onde, grade.length).set(grade);
+      x.grade_do_motor();
+    },
+    /** Passa o fluxo da cidade ao motor sem ler o JSON aqui; devolve o texto do erro, ou nulo. */
+    carros() {
+      const tamanho = x.fluxo() >>> 0;
+      // Cópia: `entrada` reaproveita o mesmo buffer.
+      const mensagem = bytes(x.saida() >>> 0, tamanho).slice();
+      const onde = x.entrada(tamanho) >>> 0;
+      if (!onde) return 'mensagem grande demais';
+      bytes(onde, tamanho).set(mensagem);
+      const erro = x.cena() >>> 0;
+      return erro ? new TextDecoder().decode(bytes(x.saida() >>> 0, erro)) : null;
     },
     /** Mensagem do motor; devolve o texto do erro, ou nulo. */
     cena(mensagem) {

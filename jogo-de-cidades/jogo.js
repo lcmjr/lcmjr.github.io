@@ -1,15 +1,15 @@
-import { carregarPonte } from './ponte.js?v=28ba0a0';
-import { criarMapa, CAMPOS, LADO, TIPOS } from './mapa.js?v=28ba0a0';
-import { medir } from './medidor.js?v=28ba0a0';
-import { comandosDe } from './comandos.js?v=28ba0a0';
-import { avisoAtual } from './avisos.js?v=28ba0a0';
-import { painelDeMetas, progresso, cumpridas, premioDe, fraseDaMeta, marcoDeMoradores } from './metas.js?v=28ba0a0';
-import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=28ba0a0';
-import { painelDePoliticas } from './politicas.js?v=28ba0a0';
-import { cartoesDeAgua, painelDaRede, textoDaPrevia } from './rio.js?v=28ba0a0';
-import { cartoesDaSaude } from './funeral.js?v=28ba0a0';
-import { NOMES, CURTOS, GRUPOS, AGUAS, SAUDES, funerario, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=28ba0a0';
-import { painelDasObras, obraDe, placar } from './obras.js?v=28ba0a0';
+import { carregarPonte } from './ponte.js?v=6fd98f5';
+import { criarMapa, CAMPOS, LADO, TIPOS } from './mapa.js?v=6fd98f5';
+import { medir } from './medidor.js?v=6fd98f5';
+import { comandosDe } from './comandos.js?v=6fd98f5';
+import { avisoAtual } from './avisos.js?v=6fd98f5';
+import { painelDeMetas, progresso, cumpridas, premioDe, fraseDaMeta, marcoDeMoradores } from './metas.js?v=6fd98f5';
+import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=6fd98f5';
+import { painelDePoliticas } from './politicas.js?v=6fd98f5';
+import { cartoesDeAgua, painelDaRede, textoDaPrevia } from './rio.js?v=6fd98f5';
+import { cartoesDaSaude } from './funeral.js?v=6fd98f5';
+import { NOMES, CURTOS, GRUPOS, AGUAS, SAUDES, funerario, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=6fd98f5';
+import { painelDasObras, obraDe, placar } from './obras.js?v=6fd98f5';
 
 // O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';
@@ -472,13 +472,15 @@ function mudarVelocidade(nova) {
 }
 
 function passarDia() {
-  const { mes, metas, obras } = e;
-  pedir({ op: 'dia' });
-  desenharTela();
-  anunciarExposicao(obras);
-  if (e.mes !== mes || e.falida) salvar();
-  conferirFim();
-  anunciar(cumpridas(metas, e.metas));
+  medir('dia', () => {
+    const { mes, metas, obras } = e;
+    pedir({ op: 'dia' });
+    desenharTela();
+    anunciarExposicao(obras);
+    if (e.mes !== mes || e.falida) salvar();
+    conferirFim();
+    anunciar(cumpridas(metas, e.metas));
+  });
 }
 
 const expoPronta = (obras) => obras.canteiros.some((c) => c.obra === 'Exposicao' && c.pronta);

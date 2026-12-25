@@ -1,10 +1,10 @@
 // Desenho do mapa e gestos. Não sabe nada das regras: devolve células e áreas tocadas.
-import { CURTOS, funerario, meses } from './textos.js?v=28ba0a0';
-import { ICONES } from './icones.js?v=28ba0a0';
-import { criarCarros } from './carros.js?v=28ba0a0';
-import { formas } from './formas.js?v=28ba0a0';
-import { medir } from './medidor.js?v=28ba0a0';
-import { criarMotor } from './motor.js?v=28ba0a0';
+import { CURTOS, funerario, meses } from './textos.js?v=6fd98f5';
+import { ICONES } from './icones.js?v=6fd98f5';
+import { criarCarros } from './carros.js?v=6fd98f5';
+import { formas } from './formas.js?v=6fd98f5';
+import { medir } from './medidor.js?v=6fd98f5';
+import { criarMotor } from './motor.js?v=6fd98f5';
 
 export const LADO = 96;
 /** Bytes por célula da grade: tipo, ocupação, ligada, padrão e nível. */
@@ -64,7 +64,7 @@ export function criarMapa(canvas, animados, opcoes) {
   // O motor nasce no primeiro uso, quando a ponte já carregou.
   let motor = null;
   const motorDe = () => (motor ||= webgl && opcoes.ponte() && criarMotor(webgl, canvas, opcoes.ponte(), redesenhar));
-  const cena = (mensagem) => motorDe()?.cena(mensagem);
+  const cena = (mensagem) => medir('cena', () => motorDe()?.cena(mensagem));
   // Trocado por um instante pelo de cada carimbo, para os mesmos traços servirem aos dois.
   let ctx = webgl ? null : canvas.getContext('2d');
   // Cada construção é desenhada uma vez em um canvas fora da tela e depois só copiada:
@@ -892,6 +892,8 @@ export function criarMapa(canvas, animados, opcoes) {
       dados = novos;
       if (igual) return;
       const { grade: _, ...semGrade } = novos;
+      // A grade vai antes, para o motor copiá-la na mensagem `mapa`.
+      medir('cena', () => motorDe()?.grade(dados.grade));
       cena({ op: 'mapa', ...semGrade });
       construcoes = formas(dados.grade, LADO, CAMPOS);
       cobertas = new Uint8Array(LADO * LADO);
@@ -915,8 +917,8 @@ export function criarMapa(canvas, animados, opcoes) {
     motor: Boolean(webgl),
     /** Os trechos com viagens e quantos carros andam neles; `animar` desenha. */
     carros(ruas, quantos) {
-      // O motor lê as ruas direto da cidade e move os carros ele mesmo.
-      if (webgl) cena({ op: 'carros' });
+      // As ruas vêm do fluxo da cidade aberta; o motor move os carros ele mesmo.
+      if (webgl) medir('cena', () => motorDe()?.carros());
       else carros.definir(ruas, quantos);
     },
     /** Viagens do dia que começa em `hora`; o dia passa em `duracao` ms, ou está parado (0). */

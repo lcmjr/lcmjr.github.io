@@ -1,5 +1,5 @@
 // Textos do rio e da água: cartões, prévia e painéis. As contas vêm do núcleo.
-import { NOMES, inteiro, dinheiro, meses, moradores, porCento } from './textos.js?v=28ba0a0';
+import { NOMES, inteiro, dinheiro, meses, moradores, porCento } from './textos.js?v=6fd98f5';
 
 const linhas = (itens) =>
   `<dl>${itens.map(([nome, valor]) => `<div><dt>${nome}</dt><dd>${valor}</dd></div>`).join('')}</dl>`;

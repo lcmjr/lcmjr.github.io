@@ -1,9 +1,9 @@
 // Conteúdo dos painéis: cada função devolve [título, html].
-import { CAMPOS, LADO, TIPOS } from './mapa.js?v=28ba0a0';
-import { painelDoRio, textoDoModelo } from './rio.js?v=28ba0a0';
-import { textoDoFunerario } from './funeral.js?v=28ba0a0';
-import { canteiroEm, painelDaObra } from './obras.js?v=28ba0a0';
-import { NOMES, CURTOS, DO_SOCORRO, RAMOS, VEICULOS, VERBAS, POLITICAS, estadoDaPolitica, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo, funerario } from './textos.js?v=28ba0a0';
+import { CAMPOS, LADO, TIPOS } from './mapa.js?v=6fd98f5';
+import { painelDoRio, textoDoModelo } from './rio.js?v=6fd98f5';
+import { textoDoFunerario } from './funeral.js?v=6fd98f5';
+import { canteiroEm, painelDaObra } from './obras.js?v=6fd98f5';
+import { NOMES, CURTOS, DO_SOCORRO, RAMOS, VEICULOS, VERBAS, POLITICAS, estadoDaPolitica, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo, funerario } from './textos.js?v=6fd98f5';
 
 const linhas = (itens) =>
   `<dl>${itens.map(([nome, valor]) => `<div><dt>${nome}</dt><dd>${valor}</dd></div>`).join('')}</dl>`;
