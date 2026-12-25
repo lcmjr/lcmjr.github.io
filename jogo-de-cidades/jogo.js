@@ -1,24 +1,21 @@
-import { carregarPonte } from './ponte.js?v=414dda2';
-import { criarMapa, CAMPOS, LADO, TIPOS } from './mapa.js?v=414dda2';
-import { anotar, medir } from './medidor.js?v=414dda2';
-import { comandosDe, ruaInteira } from './comandos.js?v=414dda2';
-import { avisoAtual } from './avisos.js?v=414dda2';
-import { painelDeMetas, progresso, cumpridas, premioDe, fraseDaMeta, marcoDeMoradores } from './metas.js?v=414dda2';
-import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=414dda2';
-import { painelDePoliticas } from './politicas.js?v=414dda2';
-import { painelDoEvento } from './eventos.js?v=414dda2';
-import { cartoesDeAgua, painelDaRede, textoDaPrevia } from './rio.js?v=414dda2';
-import { cartoesDeEnergia } from './energia.js?v=414dda2';
-import { cartoesDaSaude } from './funeral.js?v=414dda2';
-import { NOMES, CURTOS, GRUPOS, AGUAS, ENERGIAS, SAUDES, funerario, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=414dda2';
-import { painelDasObras, obraDe, placar } from './obras.js?v=414dda2';
+import { carregarPonte } from './ponte.js?v=feb5153';
+import { criarMapa, CAMPOS, LADO, TIPOS } from './mapa.js?v=feb5153';
+import { anotar, medir } from './medidor.js?v=feb5153';
+import { comandosDe, ruaInteira } from './comandos.js?v=feb5153';
+import { avisoAtual } from './avisos.js?v=feb5153';
+import { painelDeMetas, progresso, cumpridas, premioDe, fraseDaMeta, marcoDeMoradores } from './metas.js?v=feb5153';
+import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=feb5153';
+import { painelDePoliticas } from './politicas.js?v=feb5153';
+import { painelDoEvento } from './eventos.js?v=feb5153';
+import { cartoesDeAgua, painelDaRede, textoDaPrevia } from './rio.js?v=feb5153';
+import { cartoesDeEnergia } from './energia.js?v=feb5153';
+import { cartoesDaSaude } from './funeral.js?v=feb5153';
+import { NOMES, CURTOS, GRUPOS, AGUAS, ENERGIAS, SAUDES, funerario, semAtendimento, CAUSAS_DO_VALOR, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=feb5153';
+import { painelDasObras, obraDe, placar } from './obras.js?v=feb5153';
 
 // O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';
 const ARQUIVO_MAXIMO = 1_000_000;
-// Só desenho: bem abaixo dos 8.000 que o Poco aguentou a 60 quadros por segundo.
-const CARROS = 300;
-const MORADORES_POR_CARRO = 60;
 
 const $ = (id) => document.getElementById(id);
 const daAgua = (nome) => AGUAS.includes(nome) || nome === 'Adutora';
@@ -52,12 +49,22 @@ let painel = null; // { tipo, linha, coluna }
 let comparacao; // `comparar` do prédio do painel aberto
 let trecho; // `trecho` da rua do painel aberto
 let mapaEscolhido = null; // serviço do seletor de mapas ou 'Transito'; null é o normal
-// Legendas das ruas pintadas: pelo socorro ou pelo trânsito.
+// Legenda de cada visão: 1 a 4 itens, cada um com a cor da sua marca (`verde`, `amarelo`, `vermelho`,
+// `cinza`, `azul` ou `escola`), e o total quando a visão tem um.
 const LEGENDAS = {
-  socorro: ['até metade do prazo', 'no prazo', 'tarde demais'],
-  transito: ['com folga', 'quase cheia', 'cheia: atrasa'],
-  agua: ['folga', 'acima de 80%', 'cano cheio'],
-  agua: ['folga', 'acima de 80%', 'cano cheio'],
+  socorro: [['até metade do prazo', 'verde'], ['no prazo', 'amarelo'], ['tarde demais', 'vermelho']],
+  Transito: [['com folga', 'verde'], ['quase cheia', 'amarelo'], ['cheia: atrasa', 'vermelho']],
+  Agua: [['com folga', 'verde'], ['acima de 80%', 'amarelo'], ['cano cheio', 'vermelho'], ['sem caminho até a água', 'cinza']],
+  Energia: [['ligada à usina', 'verde'], ['sem ligação', 'cinza'], ['lote sem luz', 'vermelho']],
+  Lixo: [['até metade do alcance', 'verde'], ['no alcance', 'amarelo'], ['longe demais', 'vermelho']],
+  Cemiterio: [['até metade do alcance', 'verde'], ['no alcance', 'amarelo'], ['longe demais', 'vermelho'], ['lote com bônus', 'azul']],
+  Educacao: [['atendido', 'escola'], ['no alcance, sem vaga', 'amarelo'], ['fora do alcance', 'vermelho']],
+};
+// Linha do total de cada visão que tem um; a cobertura vem por mil.
+const TOTAIS = {
+  Energia: (t) => `Luz: ${porCento(t)} atendida`,
+  Lixo: (t) => `Lixo: ${porCento(t)} recolhido`,
+  Cemiterio: (t) => `Mortos com destino: ${porCento(t)}`,
 };
 let falhaAoSalvar = false;
 let cumprida = null; // aviso da meta que acabou de ser cumprida
@@ -68,8 +75,15 @@ let fimDaMigrada;
 let dedoNoPainel = null; // pointerId
 
 const mapa = criarMapa($('mapa'), $('veiculos'), {
-  // Só usada com o motor; a ponte carrega depois do mapa.
+  // A ponte carrega depois do mapa: ele só a pede quando desenha.
   ponte: () => ponte,
+  // Sem WebGL2 não há como desenhar o mapa. O aviso vem depois do resto da página: `dialogo` ainda não existe aqui.
+  semPlaca: () =>
+    queueMicrotask(() =>
+      dialogo('O mapa não pode ser desenhado', 'Este navegador não tem WebGL2. Atualize o navegador ou abra o jogo em outro.', [
+        ['Recarregar', () => location.reload()],
+      ]),
+    ),
   forma: () => {
     if (!aberta || !ferramenta) return null;
     if (ferramenta === 'rua' || ferramenta === 'Adutora') return 'linha';
@@ -132,6 +146,7 @@ async function avaliarPrevia(p) {
   if (!r.erro) {
     if (f === 'ComercioAlta') extra.vizinhos = await vizinhosDe((l0 + l1) >> 1, (c0 + c1) >> 1);
     if (f === 'Carvao') extra.alcance = (await pedir({ op: 'alcance', linha: l0, coluna: c0 })).moradores;
+    if (f === 'Parque') extra.receita = (await pedir({ op: 'parque', linha: l0, coluna: c0 })).receita;
     if (f === 'Captacao' || f === 'Reservatorio') {
       extra.rende = (await pedir({ op: 'rende', modelo: f, linha: l0, coluna: c0 })).rende;
     } else if (f !== 'Adutora' && GRUPOS.predios.includes(f) && ![...SAUDES.slice(1), ...ENERGIAS.slice(1)].includes(f)) {
@@ -175,7 +190,7 @@ function desenharTela() {
 }
 
 async function montarTela(minha) {
-  const tela = await perguntar({ motor: mapa.motor });
+  const tela = await perguntar({});
   if (minha !== vez) return desenho;
   e = tela.estado;
   grade = tela.grade;
@@ -189,13 +204,13 @@ async function montarTela(minha) {
 
 async function alguemSemAlcance() {
   for (const s of e.servicos) {
-    if (!s.socorro || !e.predios.some((p) => p.tipo === s.tipo && !funerario(p))) continue;
+    if (!s.socorro || !e.predios.some((p) => p.tipo === s.tipo && !semAtendimento(p))) continue;
     if ((await pedir({ op: 'cobertura', tipo: s.tipo })).descobertos.length) return true;
   }
   return false;
 }
 
-function escreverTela({ trajetos: { hora, trajetos }, ruas, fluxo }, doPainel, semAlcanceAgora, camada) {
+function escreverTela({ trajetos: { hora, trajetos }, fluxo }, doPainel, semAlcanceAgora, camada) {
   mapa.atualizar({
     grade,
     predios: e.predios.map(({ tipo, modelo, linha, coluna, nivel, obra, frota }) => ({
@@ -207,7 +222,7 @@ function escreverTela({ trajetos: { hora, trajetos }, ruas, fluxo }, doPainel, s
     adutoras: e.rede.adutoras,
   });
   mapa.marcar(previa && { area: previa.area, ruim: Boolean(previa.erro) });
-  mapa.carros(ruas, Math.min(CARROS, Math.round(e.populacao / MORADORES_POR_CARRO)), fluxo);
+  mapa.carros(fluxo);
   mapa.animar(hora, trajetos, velocidade ? 1000 / velocidade : 0);
 
   $('caixa').textContent = dinheiro(e.caixa);
@@ -285,6 +300,7 @@ function escreverTela({ trajetos: { hora, trajetos }, ruas, fluxo }, doPainel, s
       }
       if (previa.rende) texto += ` · ${textoDaPrevia(e, ferramenta, previa.rende)}`;
       if (previa.alcance !== undefined) texto += ` · a fumaça alcança ${moradores(previa.alcance)}`;
+      if (previa.receita > 0) texto += ` · a receita sobe ${dinheiro(previa.receita)} por mês`;
       const sai = quemSai(previa.saem);
       if (sai) texto += ` · ${sai}`;
       if (ferramenta === 'Demolir' && levaAUltimaIndustria(previa.area)) {
@@ -327,11 +343,17 @@ function escreverTela({ trajetos: { hora, trajetos }, ruas, fluxo }, doPainel, s
     const marcado = modelos && !botao.closest('#cartoes') ? modelos.includes(ferramenta) : f === ferramenta;
     botao.setAttribute('aria-pressed', f ? marcado : g === grupo || GRUPOS[g].includes(ferramenta));
   }
-  const { liberado, desbloqueio } = e.transito;
-  const doTransito = document.querySelector('[data-mapa="Transito"]');
-  doTransito.disabled = !liberado;
-  escrever(doTransito, liberado ? 'Trânsito' : `Trânsito<small>${moradores(desbloqueio)}</small>`);
-  if (mapaEscolhido === 'Transito' && !liberado) mapaEscolhido = null;
+  // O mapa do lixo só existe com a coleta na tabela.
+  document.querySelector('[data-mapa="Lixo"]').hidden = !e.servicos.some((s) => s.tipo === 'Lixo' && s.coleta);
+  for (const botao of document.querySelectorAll('[data-mapa]')) {
+    const nome = botao.dataset.mapa;
+    botao.dataset.rotulo ??= botao.textContent;
+    const chegada = chegadaDo(nome);
+    // Serviço que ainda não chegou fica apagado e diz quantos moradores faltam, como o trânsito.
+    botao.disabled = Boolean(chegada) && !chegada.liberado;
+    escrever(botao, botao.disabled ? `${botao.dataset.rotulo}<small>${moradores(chegada.desbloqueio)}</small>` : botao.dataset.rotulo);
+    if (botao.disabled && mapaEscolhido === nome) mapaEscolhido = null;
+  }
   for (const botao of document.querySelectorAll('[data-mapa]')) {
     botao.setAttribute('aria-pressed', (botao.dataset.mapa || null) === mapaEscolhido);
   }
@@ -340,26 +362,53 @@ function escreverTela({ trajetos: { hora, trajetos }, ruas, fluxo }, doPainel, s
   escreverCobertura(camada);
 }
 
+/** Quando um mapa de serviço vale: `null` para os que sempre valem (o normal e a poluição). */
+function chegadaDo(nome) {
+  if (nome === 'Transito') return e.transito;
+  if (nome === 'Cemiterio') {
+    const m = e.funeral.modelos.find((m) => m.modelo === 'Cemiterio');
+    return { liberado: m.ativo, desbloqueio: m.desbloqueio };
+  }
+  const s = e.servicos.find((s) => s.tipo === nome);
+  return s ? { liberado: s.ativo, desbloqueio: s.desbloqueio } : null;
+}
+
+/** A visão de um nome (ferramenta, prédio ou mapa): a da água, a da luz, a do cemitério ou a de um serviço com cobertura. */
+function visaoDe(nome) {
+  if (!nome) return null;
+  if (daAgua(nome)) return { tipo: 'Agua', raio: 0 };
+  if (ENERGIAS.includes(nome)) return { tipo: 'Energia', rede: true };
+  if (nome === 'Cemiterio') return { tipo: 'Cemiterio', rede: true };
+  return e.servicos.find((s) => s.tipo === nome && (s.raio || s.socorro || s.coleta)) ?? null;
+}
+
 /** Cobertura do prédio aberto, da ferramenta ou do mapa escolhido, nesta ordem; nulo sem nenhuma. */
 async function cobertura(trecho) {
   const tocado = painel?.tipo === 'celula' ? predioEm(e, painel) : null;
-  // Cemitério não tem a cobertura do posto.
-  const aberto = tocado && !funerario(tocado) ? tocado : null;
-  // Os canos aparecem com qualquer coisa da água aberta, depois de anunciada a vazão.
-  const agua =
-    mapaEscolhido === 'Agua' ||
-    (e.rede.meses !== null && (painel?.tipo === 'canos' || daAgua(ferramenta) || aberto?.tipo === 'Agua'));
-  const servico = agua
-    ? { tipo: 'Agua', raio: 0 }
-    : [aberto?.tipo, ferramenta, mapaEscolhido]
-        .map((tipo) => e.servicos.find((s) => s.tipo === tipo && (s.raio || s.socorro)))
-        .find(Boolean);
-  if (servico) {
-    const { tipo } = servico;
+  // O cemitério tem a sua visão; o crematório não tem.
+  const aberto = tocado && (!funerario(tocado) || tocado.modelo === 'Cemiterio') ? tocado : null;
+  const visoes = [aberto && (funerario(aberto) ? 'Cemiterio' : aberto.tipo), ferramenta, mapaEscolhido].map(visaoDe);
+  // Os canos aparecem com qualquer coisa da água aberta.
+  const agua = painel?.tipo === 'canos' || visoes.some((v) => v?.tipo === 'Agua');
+  const visao = agua ? { tipo: 'Agua', raio: 0 } : visoes.find(Boolean);
+  if (visao?.rede) {
+    // Luz e cemitério atendem a cidade inteira: sem círculo.
+    // Com a ferramenta do cemitério, a prévia do prédio muda as faixas do rabecão.
+    const planejado = visao.tipo === 'Cemiterio' && ferramenta === 'Cemiterio' && !aberto && previa;
+    const { faixas, descobertos, origens, total } = await pedir({
+      op: 'ligacao',
+      visao: visao.tipo,
+      novo: planejado ? [planejado.area.l0, planejado.area.c0] : null,
+    });
+    return { tipo: visao.tipo, faixas, descobertos, origens, total, raio: 0, centro: null };
+  }
+  if (visao) {
+    const { tipo } = visao;
     const doAberto = aberto?.tipo === tipo;
     const planejado = !doAberto && ferramenta === tipo && previa;
-    const raio = doAberto ? aberto.raio : ferramenta === tipo ? servico.raio : 0;
-    const { descobertos, faixas } = await pedir({
+    // Lixo também atende a cidade inteira.
+    const raio = tipo === 'Lixo' ? 0 : doAberto ? aberto.raio : ferramenta === tipo ? visao.raio : 0;
+    const { descobertos, faixas, total, area, sem_vaga } = await pedir({
       op: 'cobertura',
       tipo,
       novo: planejado ? [planejado.area.l0, planejado.area.c0] : null,
@@ -368,6 +417,9 @@ async function cobertura(trecho) {
       tipo,
       descobertos,
       faixas,
+      total,
+      area,
+      sem_vaga,
       // Do mapa escolhido não sai círculo; sem prédio aberto, ele acompanha a prévia.
       raio,
       centro: doAberto ? { x: aberto.coluna + 1, y: aberto.linha + 1 } : null,
@@ -381,14 +433,24 @@ async function cobertura(trecho) {
     const { fumaca } = await pedir({ op: 'fumaca' });
     return { tipo: 'Poluicao', fumaca, descobertos: [] };
   }
+  if (mapaEscolhido === 'Terreno') {
+    const { valor } = await pedir({ op: 'terreno' });
+    return { tipo: 'Terreno', valor, descobertos: [] };
+  }
   return null;
 }
 
 function escreverCobertura(camada) {
   mapa.sobrepor(camada);
-  $('legenda').hidden = !camada?.faixas;
-  const legenda = LEGENDAS[{ Transito: 'transito', Agua: 'agua' }[camada?.tipo] ?? 'socorro'];
-  document.querySelectorAll('#legenda span').forEach((item, n) => (item.textContent = legenda[n]));
+  const itens = camada && (camada.faixas || camada.area) ? (LEGENDAS[camada.tipo] ?? LEGENDAS.socorro) : null;
+  $('legenda').hidden = !itens;
+  if (!itens) return;
+  const total = camada.total != null && TOTAIS[camada.tipo] ? TOTAIS[camada.tipo](camada.total) : null;
+  escrever(
+    $('legenda'),
+    itens.map(([texto, cor]) => `<li><i class="${cor}"></i><span>${texto}</span></li>`).join('') +
+      (total ? `<li class="total">${total}</li>` : ''),
+  );
 }
 
 function abrirPredio({ linha, coluna }) {
@@ -424,8 +486,8 @@ async function conteudoDoPainel() {
     const lote = ocupado ? (await pedir({ op: 'lote', linha, coluna })).lote : undefined;
     if (['Rua', 'Ponte'].includes(celula(linha, coluna)) && e.transito.liberado) {
       trecho = (await pedir({ op: 'trecho', linha, coluna })).trecho;
-      // O semáforo é do motor, e não existe no Canvas 2D (`?motor=2d`).
-      if (trecho?.cruzamento) trecho.semaforo = Boolean(ponte?.semaforo(linha * LADO + coluna));
+      // O semáforo é do motor.
+      if (trecho?.cruzamento) trecho.semaforo = Boolean(ponte.semaforo(linha * LADO + coluna));
     }
     const vizinhos = lojaAlta ? await vizinhosDe(linha, coluna) : undefined;
     conteudo = painelDaCelula(e, grade, painel, comparacao, vizinhos, lote, trecho, mapaEscolhido === 'Transito');

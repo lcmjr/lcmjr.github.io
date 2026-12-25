@@ -1,6 +1,6 @@
 // Traduz a área desenhada com uma ferramenta na lista de comandos do núcleo.
-import { GRUPOS } from './textos.js?v=414dda2';
-import { LADO } from './mapa.js?v=414dda2';
+import { GRUPOS } from './textos.js?v=feb5153';
+import { LADO } from './mapa.js?v=feb5153';
 
 /** A rua reta que passa pela célula (a mais comprida das duas direções), ou nada fora da rua. */
 export function ruaInteira(linha, coluna, celula) {
@@ -23,7 +23,7 @@ export function comandosDe(ferramenta, area, celula, padraoDe, predios, canteiro
   if (GRUPOS.obras.includes(ferramenta)) {
     return [{ ConstruirObra: { linha: l0, coluna: c0, obra: ferramenta } }];
   }
-  if (['Captacao', 'Reservatorio', 'Cemiterio', 'Crematorio', 'Carvao', 'Eolica'].includes(ferramenta)) {
+  if (['Captacao', 'Reservatorio', 'Cemiterio', 'Crematorio', 'Carvao', 'Eolica', 'Parque'].includes(ferramenta)) {
     return [{ ConstruirModelo: { linha: l0, coluna: c0, modelo: ferramenta } }];
   }
   if (ferramenta !== 'Adutora' && GRUPOS.predios.includes(ferramenta)) {

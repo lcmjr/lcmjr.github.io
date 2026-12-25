@@ -1,5 +1,5 @@
 // Cartões das usinas de energia: gás, carvão e eólica. As contas vêm do núcleo.
-import { dinheiro, moradores } from './textos.js?v=414dda2';
+import { dinheiro, moradores } from './textos.js?v=feb5153';
 
 // [ferramenta, nome curto, a favor, contra].
 const CARTOES = [

@@ -2,7 +2,7 @@
 export const ligado = new URLSearchParams(location.search).has('medidor');
 
 // `rust` é o tempo no worker, `dia` vai do pedido até a tela pronta (não trava) e `tela` é o que trava a página.
-const NOMES = ['mapa', 'veiculos', 'rust', 'cena', 'tela', 'dia'];
+const NOMES = ['mapa', 'rust', 'cena', 'tela', 'dia'];
 const amostras = {};
 const quadros = [];
 

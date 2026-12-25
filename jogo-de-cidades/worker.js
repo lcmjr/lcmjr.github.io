@@ -1,11 +1,11 @@
 // Guarda a cidade fora da página e responde na ordem em que os pedidos chegam.
-import { ponteDe } from './ponte.js?v=414dda2';
+import { ponteDe } from './ponte.js?v=feb5153';
 
 // Depois destes a cidade mudou: o texto do salvo vai junto, para a página gravar sem esperar.
 const MUDAM = new Set(['nova', 'carregar', 'executar', 'dia']);
 let ponte;
 
-function atender({ pedido, motor }) {
+function atender({ pedido }) {
   const inicio = performance.now();
   let resposta;
   if (pedido) {
@@ -19,8 +19,7 @@ function atender({ pedido, motor }) {
       estado,
       grade: ponte.grade(),
       trajetos: ponte.pedir({ op: 'trajetos' }),
-      fluxo: motor ? ponte.fluxo() : null,
-      ruas: !motor && estado.transito.liberado ? ponte.pedir({ op: 'fluxo' }).ruas : [],
+      fluxo: ponte.fluxo(),
     };
   }
   resposta.ms = performance.now() - inicio;

@@ -1,8 +1,8 @@
 // O aviso do topo do mapa: um por vez, do mais urgente ao menos.
-import { CAMPOS, TIPOS } from './mapa.js?v=414dda2';
-import { EVENTOS, NOMES, CURTOS, inteiro, dinheiro, meses, porCento, fraseDoElo, funerario } from './textos.js?v=414dda2';
-import { fraseDaMeta } from './metas.js?v=414dda2';
-import { obraParada, obraDe } from './obras.js?v=414dda2';
+import { CAMPOS, TIPOS } from './mapa.js?v=feb5153';
+import { EVENTOS, NOMES, CURTOS, inteiro, dinheiro, meses, porCento, fraseDoElo, semAtendimento } from './textos.js?v=feb5153';
+import { fraseDaMeta } from './metas.js?v=feb5153';
+import { obraParada, obraDe } from './obras.js?v=feb5153';
 
 // Por causa de perda, na ordem de `chamados`: longe, sem veículo, sem leito.
 const SOCORRO = {
@@ -58,7 +58,7 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cu
   if (migrada) return [migrada, acoes.financas, true];
   const { aberto, risco } = e.eventos;
   if (aberto) return [`${EVENTOS[aberto.evento]}: responda em ${meses(aberto.meses)}`, acoes.evento, true];
-  const predio = (tipo) => e.predios.some((p) => p.tipo === tipo && !funerario(p));
+  const predio = (tipo) => e.predios.some((p) => p.tipo === tipo && !semAtendimento(p));
   // Recém-chegado e sem prédio: ainda há prazo antes de pesar por inteiro.
   const novo = (s) => s.peso < 1000 && !predio(s.tipo);
   const pede = (s) => [`A cidade agora pede ${PEDE(s.tipo)}: construa em até ${meses(s.cheio_em)}`, usar(s.tipo), true];
@@ -90,7 +90,7 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cu
       const causa = perdas.indexOf(Math.max(...perdas));
       if (s.cobertura >= 800 || !perdas[causa]) continue;
       // Longe pede um prédio em outro lugar; o resto, olhar os que já existem.
-      const abrir = causa === 0 ? usar(s.tipo) : () => acoes.sede(e.predios.find((p) => p.tipo === s.tipo && !funerario(p)));
+      const abrir = causa === 0 ? usar(s.tipo) : () => acoes.sede(e.predios.find((p) => p.tipo === s.tipo && !semAtendimento(p)));
       return [SOCORRO[s.tipo][causa], abrir];
     }
     if (s.atendidos * 10 < e.populacao * 8) {
@@ -99,7 +99,14 @@ export function avisoAtual({ e, grade, velocidade, falhaAoSalvar, semAlcance, cu
     }
   }
   if (e.funeral.sem_destino) {
-    return [`${inteiro.format(e.funeral.sem_destino)} mortos sem destino: faça cemitério`, usar('Cemiterio'), true];
+    // A causa vem do núcleo; sem ela, o texto de antes.
+    const porCausa = {
+      vaga: 'falta vaga: faça cemitério',
+      rabecao: 'falta rabecão: construa outro cemitério',
+      longe: 'longe demais: construa mais perto',
+    };
+    const texto = porCausa[e.funeral.causa] ?? 'faça cemitério';
+    return [`${inteiro.format(e.funeral.sem_destino)} mortos sem destino: ${texto}`, usar('Cemiterio'), true];
   }
   const canos = avisoDosCanos(e, acoes);
   if (canos) return canos;

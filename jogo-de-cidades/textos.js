@@ -15,6 +15,7 @@ export const NOMES = {
   Reservatorio: 'Reservatório',
   Cemiterio: 'Cemitério',
   Crematorio: 'Crematório',
+  Parque: 'Parque',
   Adutora: 'Adutora',
   Prefeitura: 'Prefeitura',
   Lixo: 'Coleta de lixo',
@@ -24,6 +25,7 @@ export const NOMES = {
   Bombeiros: 'Bombeiros',
   Porto: 'Porto de cargas',
   Estadio: 'Estádio',
+  Universidade: 'Cidade universitária',
   Exposicao: 'Exposição internacional',
   Hidreletrica: 'Hidrelétrica',
 };
@@ -54,11 +56,22 @@ export const VEICULOS = {
 /** Os três jeitos de fazer água; `Agua` é o poço. */
 export const AGUAS = ['Agua', 'Captacao', 'Reservatorio'];
 /** Os três prédios de saúde; `Saude` é o posto. */
-export const SAUDES = ['Saude', 'Cemiterio', 'Crematorio'];
+export const SAUDES = ['Saude', 'Cemiterio', 'Crematorio', 'Parque'];
 /** Cemitério e crematório são prédios de saúde que não atendem chamado. */
 export const funerario = (p) => p.modelo === 'Cemiterio' || p.modelo === 'Crematorio';
+/** Cemitério e parque: não atendem chamado nem doente, nem têm ambulância. */
+export const semAtendimento = (p) => funerario(p) || p.modelo === 'Parque';
+/** Causas do valor do terreno, como o painel do lote as chama. */
+export const CAUSAS_DO_VALOR = { parque: 'Parque perto', rio: 'Rio perto', prefeitura: 'Prefeitura perto', loja: 'Loja perto', escola: 'Escola perto', fumaca: 'Fumaça' };
 export const VERBAS = ['Econômica', 'Normal', 'Reforçada'];
-export const POLITICAS = { Poupanca: 'Poupança em casa', Prevencao: 'Prevenção de incêndio', Ronda: 'Ronda da noite' };
+export const POLITICAS = {
+  Poupanca: 'Poupança em casa',
+  Prevencao: 'Prevenção de incêndio',
+  Ronda: 'Ronda da noite',
+  Aluguel: 'Aluguel protegido',
+  Bolsa: 'Bolsa de estudo',
+  Filtro: 'Filtro nas fábricas',
+};
 export const EVENTOS = { Surto: 'Surto de doença', Festival: 'Festival na cidade' };
 export const RESPOSTAS = {
   Campanha: 'Fazer campanha',
@@ -67,7 +80,7 @@ export const RESPOSTAS = {
   Receber: 'Receber o festival',
   Recusar: 'Recusar',
 };
-export const OBRAS = ['Porto', 'Estadio', 'Exposicao', 'Hidreletrica'];
+export const OBRAS = ['Porto', 'Estadio', 'Universidade', 'Exposicao', 'Hidreletrica'];
 /** As três usinas: a de gás é o serviço de energia. */
 export const ENERGIAS = ['Energia', 'Carvao', 'Eolica'];
 export const GRUPOS = { obras: OBRAS, zonas: ['Moradia', 'MoradiaAlta', 'Comercio', 'ComercioAlta', 'Industria'], predios: [...Object.keys(CURTOS), ...AGUAS.slice(1), 'Adutora', ...SAUDES.slice(1), ...ENERGIAS.slice(1)] };

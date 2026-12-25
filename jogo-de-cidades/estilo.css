@@ -52,6 +52,9 @@ button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 1px; }
 #cartoes button { padding: 6px 4px; font-size: 14px; line-height: 1.25; }
 #cartoes small { margin-top: 2px; }
 #cartoes [data-ferramenta="Adutora"] { grid-column: 1 / -1; }
+/* Quatro cartões de saúde numa fileira só: em duas, a tela estreita fica quase sem mapa. */
+#cartoes[aria-label="Prédios de saúde"] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+#cartoes[aria-label="Prédios de saúde"] button { padding: 6px 2px; font-size: 13px; overflow-wrap: anywhere; }
 
 #topo { padding: calc(6px + env(safe-area-inset-top)) 8px 8px; border-bottom: 1px solid var(--linha); }
 #numeros { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 6px; }
@@ -112,7 +115,7 @@ main { position: relative; flex: 1; min-height: 0; }
 #aviso { flex: 1; min-width: 0; text-align: left; font-size: 15px; pointer-events: auto; }
 #aviso.largo { order: 1; flex-basis: 100%; }
 #mapas { position: relative; margin-left: auto; pointer-events: auto; }
-#lista-mapas { position: absolute; top: 100%; right: 0; display: grid; gap: 4px; width: 120px; padding-top: 4px; }
+#lista-mapas { position: absolute; top: 100%; right: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: min(260px, 70vw); max-height: 50dvh; overflow-y: auto; padding-top: 4px; }
 #lista-mapas small { display: block; font-size: 11px; font-weight: 400; }
 /* As mesmas cores e marcas das ruas pintadas em mapa.js. */
 #legenda {
@@ -130,11 +133,17 @@ main { position: relative; flex: 1; min-height: 0; }
 }
 #base > #legenda { pointer-events: none; }
 #legenda li { display: flex; align-items: center; gap: 4px; }
-#legenda i { display: grid; place-items: center; width: 14px; height: 14px; background: #2e9e4f; font: 700 14px/1 system-ui; font-style: normal; }
-#legenda li:nth-child(2) i { background: #ffd21f; }
-#legenda li:nth-child(2) i::before { content: ''; width: 4px; height: 4px; background: #111; }
-#legenda li:nth-child(3) i { background: #c62828; color: #fff; }
-#legenda li:nth-child(3) i::before { content: '×'; }
+#legenda i { display: grid; place-items: center; width: 14px; height: 14px; font: 700 14px/1 system-ui; font-style: normal; }
+#legenda i.verde { background: #2e9e4f; }
+#legenda i.amarelo { background: #ffd21f; }
+#legenda i.amarelo::before { content: ''; width: 4px; height: 4px; background: #111; }
+#legenda i.vermelho { background: #c62828; color: #fff; }
+#legenda i.cinza { background: #616161; color: #fff; }
+#legenda i.vermelho::before, #legenda i.cinza::before { content: '×'; }
+#legenda i.azul { background: #1565c0; }
+#legenda i.escola { background: #31409a; }
+#legenda li.total { flex-basis: 100%; font-weight: 700; }
+#legenda { max-width: calc(100% - 16px); }
 
 #base {
   position: absolute;

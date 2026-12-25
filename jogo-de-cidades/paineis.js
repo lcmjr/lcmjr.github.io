@@ -1,9 +1,9 @@
 // Conteúdo dos painéis: cada função devolve [título, html].
-import { CAMPOS, LADO, TIPOS } from './mapa.js?v=414dda2';
-import { painelDoRio, textoDoModelo } from './rio.js?v=414dda2';
-import { textoDoFunerario } from './funeral.js?v=414dda2';
-import { canteiroEm, painelDaObra } from './obras.js?v=414dda2';
-import { NOMES, CURTOS, DO_SOCORRO, RAMOS, VEICULOS, VERBAS, POLITICAS, EVENTOS, RESPOSTAS, estadoDaPolitica, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo, funerario } from './textos.js?v=414dda2';
+import { CAMPOS, LADO, TIPOS } from './mapa.js?v=feb5153';
+import { painelDoRio, textoDoModelo } from './rio.js?v=feb5153';
+import { textoDoFunerario } from './funeral.js?v=feb5153';
+import { canteiroEm, painelDaObra } from './obras.js?v=feb5153';
+import { NOMES, CURTOS, DO_SOCORRO, RAMOS, VEICULOS, VERBAS, POLITICAS, EVENTOS, RESPOSTAS, estadoDaPolitica, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo, funerario, CAUSAS_DO_VALOR } from './textos.js?v=feb5153';
 
 const linhas = (itens) =>
   `<dl>${itens.map(([nome, valor]) => `<div><dt>${nome}</dt><dd>${valor}</dd></div>`).join('')}</dl>`;
@@ -57,6 +57,15 @@ function socorro(p, servico) {
   }.</p>`;
 }
 
+/** Caminhões de lixo: quanto o prédio recolhe no mês e se as horas acabam antes. */
+function coleta(p) {
+  const { veiculos, carga, recolhido, teto, sem_horas } = p.frota;
+  const caminhoes = `${veiculos} ${veiculos === 1 ? 'caminhão' : 'caminhões'}`;
+  let html = `<p>${caminhoes}, carga ${inteiro.format(carga)}. Recolhe ${inteiro.format(Math.round(recolhido / 1000))} de ${inteiro.format(Math.round(teto / 1000))}.</p>`;
+  if (sem_horas) html += '<p class="negativo">Os caminhões rodam demais: construa mais perto.</p>';
+  return html;
+}
+
 /** Um botão por vaga de política; todos abrem o painel delas. */
 function vagasDePolitica({ politicas }) {
   const { liberadas, prefeitura, vagas, lista } = politicas;
@@ -81,6 +90,8 @@ function painelDoPredio(e, p, comparacao) {
     html += textoDoModelo(e, p);
   } else if (servico?.socorro) {
     html += socorro(p, servico);
+  } else if (p.tipo === 'Lixo' && p.frota?.carga) {
+    html += coleta(p);
   } else if (servico?.raio) {
     html += `<p>${inteiro.format(servico.atendidos)} de ${moradores(e.populacao)} da cidade atendidos.</p>`;
   } else if (servico) {
@@ -180,6 +191,10 @@ function nivelDoLote(e, lote, cabem, unidade) {
     html += `<p class="negativo">Pode cair de nível ${faltam > 0 ? `em ${meses(faltam)}` : 'a qualquer mês'}.</p>`;
   }
   if (lote.fumaca > 0) html += `<p class="negativo">Fumaça: −${inteiro.format(lote.fumaca / 10)} pontos. Afaste as fábricas</p>`;
+  if (lote.valor !== undefined) {
+    html += `<p>Valor do terreno: <strong>${lote.valor}</strong> de 100.</p>`;
+    html += lote.causas.map((c) => `<p class="${c.pontos < 0 ? 'negativo' : ''}">${CAUSAS_DO_VALOR[c.origem]}: ${c.pontos > 0 ? '+' : '−'}${Math.abs(c.pontos)}</p>`).join('');
+  }
   if (!bem) return html + oQueSegura(e, lote);
   if (nivel === 3) return `${html}<p>Está no nível máximo.</p>`;
   const faltam = meses_para_subir - Math.max(espera, 0);
@@ -244,9 +259,24 @@ export function painelDaCelula(e, grade, alvo, comparacao, vizinhos, lote, trech
     const { quadradinhos, tira } = lote.viagem;
     html += `<p>Viagem até o trabalho: ${inteiro.format(quadradinhos)} quadradinhos.${tira > 0 ? ` Tira ${porCento(tira)} da satisfação do lote.` : ''}</p>`;
   }
+  if (lote) html += meioDoLote(lote.carro);
   if (noNivel < 3) html += `<p>Bloco igual no nível 3 vira edifício: +${bonus}.</p>`;
   const nivel = lote ? `, nível ${lote.nivel}` : '';
   return [`Lote de ${NOMES[tipo].toLowerCase()}${padrao === 1 ? ', alta densidade' : ''}${nivel}`, html];
+}
+
+// Como os moradores do lote fazem cada viagem: de carro ou a pé.
+function meioDoLote([trabalho, compras]) {
+  const frase = (por) => {
+    const carro = Math.round(por / 10);
+    if (carro === 0) return 'quase todos vão a pé';
+    if (carro === 10) return 'quase todos vão de carro';
+    return `${carro} em 10 vão de carro, ${10 - carro} a pé`;
+  };
+  let html = '';
+  if (trabalho !== null) html += `<p>Ao trabalho, ${frase(trabalho)}.</p>`;
+  if (compras !== null) html += `<p>Às compras, ${frase(compras)}.</p>`;
+  return html;
 }
 
 const ZONAS = [

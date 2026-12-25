@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#ffffff">
   <title>Jogo de cidades</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="estilo.css?v=414dda2">
-  <script type="module" src="jogo.js?v=414dda2"></script>
+  <link rel="stylesheet" href="estilo.css?v=feb5153">
+  <script type="module" src="jogo.js?v=feb5153"></script>
 </head>
 <body>
   <header id="topo">
@@ -44,21 +44,21 @@
         <div id="lista-mapas" role="group" aria-label="Mapas" hidden>
           <button data-mapa="">Normal</button>
           <button data-mapa="Agua">Água</button>
+          <button data-mapa="Energia">Luz</button>
+          <button data-mapa="Lixo">Lixo</button>
           <button data-mapa="Saude">Saúde</button>
+          <button data-mapa="Cemiterio">Cemitério</button>
           <button data-mapa="Educacao">Escola</button>
           <button data-mapa="Policia">Polícia</button>
           <button data-mapa="Bombeiros">Bombeiros</button>
           <button data-mapa="Transito">Trânsito</button>
           <button data-mapa="Poluicao">Poluição</button>
+          <button data-mapa="Terreno">Valor do terreno</button>
         </div>
       </div>
     </div>
     <div id="base">
-      <ul id="legenda" aria-label="Legenda das ruas" hidden>
-        <li><i></i><span>até metade do prazo</span></li>
-        <li><i></i><span>no prazo</span></li>
-        <li><i></i><span>tarde demais</span></li>
-      </ul>
+      <ul id="legenda" aria-label="Legenda do mapa" hidden></ul>
       <div id="previa" hidden>
         <p id="previa-texto" role="status"></p>
         <div class="botoes">
