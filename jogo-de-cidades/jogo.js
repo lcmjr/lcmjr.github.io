@@ -1,15 +1,15 @@
-import { carregarPonte } from './ponte.js?v=0cb973e';
-import { criarMapa, CAMPOS, LADO, TIPOS } from './mapa.js?v=0cb973e';
-import { medir } from './medidor.js?v=0cb973e';
-import { comandosDe } from './comandos.js?v=0cb973e';
-import { avisoAtual } from './avisos.js?v=0cb973e';
-import { painelDeMetas, progresso, cumpridas, premioDe, fraseDaMeta, marcoDeMoradores } from './metas.js?v=0cb973e';
-import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=0cb973e';
-import { painelDePoliticas } from './politicas.js?v=0cb973e';
-import { cartoesDeAgua, painelDaRede, textoDaPrevia } from './rio.js?v=0cb973e';
-import { cartoesDaSaude } from './funeral.js?v=0cb973e';
-import { NOMES, CURTOS, GRUPOS, AGUAS, SAUDES, funerario, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=0cb973e';
-import { painelDasObras, obraDe, placar } from './obras.js?v=0cb973e';
+import { carregarPonte } from './ponte.js?v=28ba0a0';
+import { criarMapa, CAMPOS, LADO, TIPOS } from './mapa.js?v=28ba0a0';
+import { medir } from './medidor.js?v=28ba0a0';
+import { comandosDe } from './comandos.js?v=28ba0a0';
+import { avisoAtual } from './avisos.js?v=28ba0a0';
+import { painelDeMetas, progresso, cumpridas, premioDe, fraseDaMeta, marcoDeMoradores } from './metas.js?v=28ba0a0';
+import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=28ba0a0';
+import { painelDePoliticas } from './politicas.js?v=28ba0a0';
+import { cartoesDeAgua, painelDaRede, textoDaPrevia } from './rio.js?v=28ba0a0';
+import { cartoesDaSaude } from './funeral.js?v=28ba0a0';
+import { NOMES, CURTOS, GRUPOS, AGUAS, SAUDES, funerario, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=28ba0a0';
+import { painelDasObras, obraDe, placar } from './obras.js?v=28ba0a0';
 
 // O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';
@@ -375,7 +375,7 @@ function desenharPainel() {
     const lote = ocupado ? pedir({ op: 'lote', linha, coluna }).lote : undefined;
     if (['Rua', 'Ponte'].includes(celula(linha, coluna)) && e.transito.liberado) {
       trecho = pedir({ op: 'trecho', linha, coluna }).trecho;
-      // O semáforo é do motor, e só existe com `?motor=webgl`.
+      // O semáforo é do motor, e não existe no Canvas 2D (`?motor=2d`).
       if (trecho?.cruzamento) trecho.semaforo = Boolean(ponte?.semaforo(linha * LADO + coluna));
     }
     const vizinhos = lojaAlta ? vizinhosDe(linha, coluna) : undefined;

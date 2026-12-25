@@ -1,10 +1,10 @@
 // Desenho do mapa e gestos. Não sabe nada das regras: devolve células e áreas tocadas.
-import { CURTOS, funerario, meses } from './textos.js?v=0cb973e';
-import { ICONES } from './icones.js?v=0cb973e';
-import { criarCarros } from './carros.js?v=0cb973e';
-import { formas } from './formas.js?v=0cb973e';
-import { medir } from './medidor.js?v=0cb973e';
-import { criarMotor } from './motor.js?v=0cb973e';
+import { CURTOS, funerario, meses } from './textos.js?v=28ba0a0';
+import { ICONES } from './icones.js?v=28ba0a0';
+import { criarCarros } from './carros.js?v=28ba0a0';
+import { formas } from './formas.js?v=28ba0a0';
+import { medir } from './medidor.js?v=28ba0a0';
+import { criarMotor } from './motor.js?v=28ba0a0';
 
 export const LADO = 96;
 /** Bytes por célula da grade: tipo, ocupação, ligada, padrão e nível. */
@@ -57,8 +57,8 @@ const limitar = (v, min, max) => Math.min(max, Math.max(min, v));
  * opcoes.tocar(linha, coluna) e opcoes.area({ l0, c0, l1, c1 }) recebem o resultado.
  */
 export function criarMapa(canvas, animados, opcoes) {
-  // Com `?motor=webgl` o mapa vai à placa. O WebGL2 é pedido antes de qualquer 2D no canvas.
-  const webgl = new URLSearchParams(location.search).get('motor') === 'webgl' ? canvas.getContext('webgl2', { antialias: false }) : null;
+  // O mapa vai à placa; `?motor=2d`, ou um aparelho sem WebGL2, usa o Canvas 2D. O WebGL2 é pedido antes de qualquer 2D no canvas.
+  const webgl = new URLSearchParams(location.search).get('motor') !== '2d' ? canvas.getContext('webgl2', { antialias: false }) : null;
   // Sem cidade aberta o motor não desenha: o fundo do mapa fica por conta do CSS.
   if (webgl) canvas.style.background = '#b9b6ae';
   // O motor nasce no primeiro uso, quando a ponte já carregou.

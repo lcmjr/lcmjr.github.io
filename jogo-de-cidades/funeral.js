@@ -1,5 +1,5 @@
 // Textos do cemitério e do crematório: cartões e painéis. As contas vêm do núcleo.
-import { inteiro, dinheiro, moradores, meses } from './textos.js?v=0cb973e';
+import { inteiro, dinheiro, moradores, meses } from './textos.js?v=28ba0a0';
 
 // [ferramenta, nome, a favor, contra].
 const CARTOES = [
