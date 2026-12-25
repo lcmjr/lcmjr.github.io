@@ -1,8 +1,10 @@
 // Desenho do mapa e gestos. Não sabe nada das regras: devolve células e áreas tocadas.
-import { CURTOS, funerario, meses } from './textos.js?v=741f804';
-import { ICONES } from './icones.js?v=741f804';
-import { criarCarros } from './carros.js?v=741f804';
-import { formas } from './formas.js?v=741f804';
+import { CURTOS, funerario, meses } from './textos.js?v=0cb973e';
+import { ICONES } from './icones.js?v=0cb973e';
+import { criarCarros } from './carros.js?v=0cb973e';
+import { formas } from './formas.js?v=0cb973e';
+import { medir } from './medidor.js?v=0cb973e';
+import { criarMotor } from './motor.js?v=0cb973e';
 
 export const LADO = 96;
 /** Bytes por célula da grade: tipo, ocupação, ligada, padrão e nível. */
@@ -55,8 +57,16 @@ const limitar = (v, min, max) => Math.min(max, Math.max(min, v));
  * opcoes.tocar(linha, coluna) e opcoes.area({ l0, c0, l1, c1 }) recebem o resultado.
  */
 export function criarMapa(canvas, animados, opcoes) {
+  // Com `?motor=webgl` o mapa vai à placa. O WebGL2 é pedido antes de qualquer 2D no canvas.
+  const webgl = new URLSearchParams(location.search).get('motor') === 'webgl' ? canvas.getContext('webgl2', { antialias: false }) : null;
+  // Sem cidade aberta o motor não desenha: o fundo do mapa fica por conta do CSS.
+  if (webgl) canvas.style.background = '#b9b6ae';
+  // O motor nasce no primeiro uso, quando a ponte já carregou.
+  let motor = null;
+  const motorDe = () => (motor ||= webgl && opcoes.ponte() && criarMotor(webgl, canvas, opcoes.ponte(), redesenhar));
+  const cena = (mensagem) => motorDe()?.cena(mensagem);
   // Trocado por um instante pelo de cada carimbo, para os mesmos traços servirem aos dois.
-  let ctx = canvas.getContext('2d');
+  let ctx = webgl ? null : canvas.getContext('2d');
   // Cada construção é desenhada uma vez em um canvas fora da tela e depois só copiada:
   // traço a traço, o mapa cheio passava do tempo de um quadro. Valem para um zoom.
   const carimbos = new Map();
@@ -78,15 +88,18 @@ export function criarMapa(canvas, animados, opcoes) {
   let construcoes = [];
   let cobertas = new Uint8Array();
   let marca = null;
+  // A marcação que o motor tem, para só mandar quando muda (inclui o rascunho do dedo).
+  let marcaNoMotor = 'null';
+  // Quando os `data-*` do motor foram gravados pela última vez.
+  let escrito = 0;
   let camada = null; // { tipo, descobertos, raio, centro, faixas, origens }
   let rascunho = null;
   let gesto = null;
-  let pedido = false;
+  // O quadro pedido, ou 0.
+  let pedido = 0;
 
   const redesenhar = () => {
-    if (pedido) return;
-    pedido = true;
-    requestAnimationFrame(desenhar);
+    pedido ||= requestAnimationFrame(desenhar);
   };
 
   function enquadrar() {
@@ -219,7 +232,41 @@ export function criarMapa(canvas, animados, opcoes) {
   );
 
   function desenhar() {
-    pedido = false;
+    cancelAnimationFrame(pedido);
+    pedido = 0;
+    medir('mapa', webgl ? desenharMotor : desenharMapa);
+    // Veículos ficam fora da medição do mapa.
+    if (dados.grade.length) pintarTransito();
+  }
+
+  /** Com o motor, o mapa é uma lista de peças para a placa. */
+  function desenharMotor() {
+    const destaque = rascunho ? { area: rascunho, ruim: false } : marca;
+    const texto = JSON.stringify(destaque);
+    if (texto !== marcaNoMotor && motorDe()) {
+      cena({ op: 'marca', area: destaque?.area ?? null, ruim: Boolean(destaque?.ruim) });
+      marcaNoMotor = texto;
+    }
+    const agora = performance.now();
+    const bits = motorDe()?.desenhar(vista, {
+      largura: canvas.clientWidth,
+      altura: canvas.clientHeight,
+      dpr: window.devicePixelRatio || 1,
+      agora,
+      semMovimento: semMovimento.matches,
+    });
+    // Os `data-*` para o teste: a cada quadro parado ou com lista nova; na animação, no máximo a cada 100 ms.
+    if (bits !== undefined && (bits & 1 || !(bits & 2) || agora - escrito >= 100)) {
+      const feito = motor.desenhado();
+      Object.assign(canvas.dataset, feito.mapa);
+      Object.assign(animados.dataset, feito.veiculos);
+      escrito = agora;
+    }
+    // Bit 2: há veículos andando no motor.
+    if (bits & 2) redesenhar();
+  }
+
+  function desenharMapa() {
     const [w, h, z] = [canvas.clientWidth, canvas.clientHeight, vista.z];
     const escala = window.devicePixelRatio || 1;
     ctx.setTransform(escala, 0, 0, escala, 0, 0);
@@ -439,7 +486,6 @@ export function criarMapa(canvas, animados, opcoes) {
     canvas.dataset.construcoes = tamanhos.some(Boolean) ? tamanhos : '';
     // Quantas ruas de cada faixa.
     canvas.dataset.faixas = faixas ? FAIXAS.map((_, n) => camada.faixas.filter((f) => f[1] === n).length) : '';
-    pintarTransito();
   }
 
   const tipoEm = (l, c) => TIPOS[dados.grade[(l * LADO + c) * CAMPOS]];
@@ -721,7 +767,10 @@ export function criarMapa(canvas, animados, opcoes) {
     return ((l === -1 || l === 2) && (c === 0 || c === 1)) || ((c === -1 || c === 2) && (l === 0 || l === 1));
   };
 
-  function pintarTransito() {
+  // Toda chamada dos veículos passa por aqui, inclusive as do próprio quadro seguinte.
+  const pintarTransito = () => medir('veiculos', pintarVeiculos);
+
+  function pintarVeiculos() {
     cancelAnimationFrame(quadro);
     quadro = 0;
     const [w, h, z] = [canvas.clientWidth, canvas.clientHeight, vista.z];
@@ -741,15 +790,14 @@ export function criarMapa(canvas, animados, opcoes) {
     const lado = Math.max(6, z / 2);
     const acesa = Math.floor(agora / PISCADA) % 2 === 0;
     // Carros só de perto, e fora dos mapas dos serviços; ficam por baixo dos veículos de socorro.
-    const comCarros = z >= 8 && !semMovimento.matches && (!camada || camada.tipo === 'Transito');
+    const comCarros = !webgl && z >= 8 && !semMovimento.matches && (!camada || camada.tipo === 'Transito');
     const velocidade = transito.duracao ? 1000 / transito.duracao : 0;
     const andando = comCarros ? carros.desenhar(por_cima, { agora, velocidade, ox, oy, z, w, h }) : [];
-    animados.dataset.carros = andando.length;
-    animados.dataset.carro = andando[0] ?? '';
     const veiculos = [];
     const fases = [];
     let vivos = false;
-    for (const { tipo, saida, chegada, volta, caminho, alvo = caminho.at(-1) } of transito.lista) {
+    // Com o motor, os veículos e os carros são desenhados por ele, e este canvas fica vazio.
+    for (const { tipo, saida, chegada, volta, caminho, alvo = caminho.at(-1) } of webgl ? [] : transito.lista) {
       if (volta <= t || !(caminho.some(aVista) || aVista(alvo))) continue;
       vivos = true;
       if (t < saida) continue;
@@ -796,8 +844,13 @@ export function criarMapa(canvas, animados, opcoes) {
       veiculos.push(`${((x - ox) / z).toFixed(2)},${((y - oy) / z).toFixed(2)}`);
     }
     // O que está desenhado, para o teste de tela.
-    animados.dataset.veiculos = veiculos.join(' ');
-    animados.dataset.fases = fases.join(' ');
+    // Com o motor, estes `data-*` vêm dele.
+    if (!webgl) {
+      animados.dataset.carros = andando.length;
+      animados.dataset.carro = andando[0] ?? '';
+      animados.dataset.veiculos = veiculos.join(' ');
+      animados.dataset.fases = fases.join(' ');
+    }
     animados.dataset.quadros = ++quadros;
     if ((vivos && f < 1 && velocidade) || (comCarros && carros.quantos() && velocidade)) quadro = requestAnimationFrame(pintarTransito);
   }
@@ -834,9 +887,12 @@ export function criarMapa(canvas, animados, opcoes) {
         novos.grade.every((v, i) => v === dados.grade[i]) &&
         JSON.stringify(novos.predios) === JSON.stringify(dados.predios) &&
         JSON.stringify(novos.canteiros) === JSON.stringify(dados.canteiros) &&
-        String(novos.vazao) === String(dados.vazao);
+        String(novos.vazao) === String(dados.vazao) &&
+        String(novos.adutoras) === String(dados.adutoras);
       dados = novos;
       if (igual) return;
+      const { grade: _, ...semGrade } = novos;
+      cena({ op: 'mapa', ...semGrade });
       construcoes = formas(dados.grade, LADO, CAMPOS);
       cobertas = new Uint8Array(LADO * LADO);
       for (const b of construcoes) {
@@ -852,19 +908,29 @@ export function criarMapa(canvas, animados, opcoes) {
     sobrepor(nova) {
       if (JSON.stringify(nova) === JSON.stringify(camada)) return;
       camada = nova;
+      cena({ op: 'camada', camada: nova ?? null });
       redesenhar();
     },
+    /** Se o motor desenha os carros. */
+    motor: Boolean(webgl),
     /** Os trechos com viagens e quantos carros andam neles; `animar` desenha. */
-    carros: carros.definir,
+    carros(ruas, quantos) {
+      // O motor lê as ruas direto da cidade e move os carros ele mesmo.
+      if (webgl) cena({ op: 'carros' });
+      else carros.definir(ruas, quantos);
+    },
     /** Viagens do dia que começa em `hora`; o dia passa em `duracao` ms, ou está parado (0). */
     animar(hora, lista, duracao) {
       const agora = performance.now();
+      cena({ op: 'transito', hora, lista, duracao, agora });
       if (hora !== transito.hora || duracao !== transito.duracao) {
         // Dia novo recomeça; pausar e soltar continuam de onde estava.
         const de = hora === transito.hora ? fracao(agora) : 0;
         transito = { hora, lista, de, inicio: agora, duracao };
       } else transito.lista = lista;
-      pintarTransito();
+      // Com o motor, o quadro inteiro é refeito na hora: os veículos estão nele.
+      if (webgl && dados.grade.length) desenhar();
+      else pintarTransito();
     },
     /** Leva o ponto ao centro; com `raio`, afasta até o círculo caber na largura. */
     centrarEm(x, y, raio) {

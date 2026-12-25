@@ -1,5 +1,5 @@
 // Grandes obras: o cartão de cada uma e o canteiro. As contas vêm do núcleo.
-import { NOMES, inteiro, dinheiro, meses, moradores, porCento } from './textos.js?v=741f804';
+import { NOMES, inteiro, dinheiro, meses, moradores, porCento } from './textos.js?v=0cb973e';
 
 const FAVOR = {
   Porto: () => 'Exporta 20% a mais; a baixa do mercado pesa metade.',

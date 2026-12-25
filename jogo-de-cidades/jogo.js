@@ -1,14 +1,15 @@
-import { carregarPonte } from './ponte.js?v=741f804';
-import { criarMapa, CAMPOS, LADO, TIPOS } from './mapa.js?v=741f804';
-import { comandosDe } from './comandos.js?v=741f804';
-import { avisoAtual } from './avisos.js?v=741f804';
-import { painelDeMetas, progresso, cumpridas, premioDe, fraseDaMeta, marcoDeMoradores } from './metas.js?v=741f804';
-import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=741f804';
-import { painelDePoliticas } from './politicas.js?v=741f804';
-import { cartoesDeAgua, painelDaRede, textoDaPrevia } from './rio.js?v=741f804';
-import { cartoesDaSaude } from './funeral.js?v=741f804';
-import { NOMES, CURTOS, GRUPOS, AGUAS, SAUDES, funerario, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=741f804';
-import { painelDasObras, obraDe, placar } from './obras.js?v=741f804';
+import { carregarPonte } from './ponte.js?v=0cb973e';
+import { criarMapa, CAMPOS, LADO, TIPOS } from './mapa.js?v=0cb973e';
+import { medir } from './medidor.js?v=0cb973e';
+import { comandosDe } from './comandos.js?v=0cb973e';
+import { avisoAtual } from './avisos.js?v=0cb973e';
+import { painelDeMetas, progresso, cumpridas, premioDe, fraseDaMeta, marcoDeMoradores } from './metas.js?v=0cb973e';
+import { painelDaCelula, painelDeFinancas, painelDaSatisfacao, predioEm, CONFIRMACOES } from './paineis.js?v=0cb973e';
+import { painelDePoliticas } from './politicas.js?v=0cb973e';
+import { cartoesDeAgua, painelDaRede, textoDaPrevia } from './rio.js?v=0cb973e';
+import { cartoesDaSaude } from './funeral.js?v=0cb973e';
+import { NOMES, CURTOS, GRUPOS, AGUAS, SAUDES, funerario, inteiro, decimal, dinheiro, moradores, quemSai, porCento, frase } from './textos.js?v=0cb973e';
+import { painelDasObras, obraDe, placar } from './obras.js?v=0cb973e';
 
 // O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';
@@ -57,6 +58,8 @@ let fimDaCumprida;
 let dedoNoPainel = null; // pointerId
 
 const mapa = criarMapa($('mapa'), $('veiculos'), {
+  // Só usada com o motor; a ponte carrega depois do mapa.
+  ponte: () => ponte,
   forma: () => {
     if (!aberta || !ferramenta) return null;
     if (ferramenta === 'rua' || ferramenta === 'Adutora') return 'linha';
@@ -83,7 +86,7 @@ const vizinhosDe = (linha, coluna) => pedir({ op: 'vizinhos', linha, coluna }).v
 
 function pedir(pedido) {
   try {
-    return ponte.pedir(pedido);
+    return medir('rust', () => ponte.pedir(pedido));
   } catch (erro) {
     quebrar(erro);
     throw erro;
@@ -149,7 +152,7 @@ function levaAUltimaIndustria({ l0, c0, l1, c1 }) {
 function desenharTela() {
   if (!aberta) return;
   e = pedir({ op: 'estado' });
-  grade = ponte.grade();
+  grade = medir('rust', () => ponte.grade());
   avaliarPrevia();
 
   mapa.atualizar({
@@ -164,7 +167,7 @@ function desenharTela() {
   mapa.marcar(previa && { area: previa.area, ruim: Boolean(previa.erro) });
   const { hora, trajetos } = pedir({ op: 'trajetos' });
   const { liberado: comCarros } = e.transito;
-  const ruas = comCarros ? pedir({ op: 'fluxo' }).ruas : [];
+  const ruas = comCarros && !mapa.motor ? pedir({ op: 'fluxo' }).ruas : [];
   mapa.carros(ruas, Math.min(CARROS, Math.round(e.populacao / MORADORES_POR_CARRO)));
   mapa.animar(hora, trajetos, velocidade ? 1000 / velocidade : 0);
 
@@ -372,6 +375,8 @@ function desenharPainel() {
     const lote = ocupado ? pedir({ op: 'lote', linha, coluna }).lote : undefined;
     if (['Rua', 'Ponte'].includes(celula(linha, coluna)) && e.transito.liberado) {
       trecho = pedir({ op: 'trecho', linha, coluna }).trecho;
+      // O semáforo é do motor, e só existe com `?motor=webgl`.
+      if (trecho?.cruzamento) trecho.semaforo = Boolean(ponte?.semaforo(linha * LADO + coluna));
     }
     const vizinhos = lojaAlta ? vizinhosDe(linha, coluna) : undefined;
     conteudo = painelDaCelula(e, grade, painel, comparacao, vizinhos, lote, trecho, mapaEscolhido === 'Transito');

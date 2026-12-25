@@ -1,9 +1,9 @@
 // Conteúdo dos painéis: cada função devolve [título, html].
-import { CAMPOS, LADO, TIPOS } from './mapa.js?v=741f804';
-import { painelDoRio, textoDoModelo } from './rio.js?v=741f804';
-import { textoDoFunerario } from './funeral.js?v=741f804';
-import { canteiroEm, painelDaObra } from './obras.js?v=741f804';
-import { NOMES, CURTOS, DO_SOCORRO, RAMOS, VEICULOS, VERBAS, POLITICAS, estadoDaPolitica, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo, funerario } from './textos.js?v=741f804';
+import { CAMPOS, LADO, TIPOS } from './mapa.js?v=0cb973e';
+import { painelDoRio, textoDoModelo } from './rio.js?v=0cb973e';
+import { textoDoFunerario } from './funeral.js?v=0cb973e';
+import { canteiroEm, painelDaObra } from './obras.js?v=0cb973e';
+import { NOMES, CURTOS, DO_SOCORRO, RAMOS, VEICULOS, VERBAS, POLITICAS, estadoDaPolitica, inteiro, decimal, dinheiro, porMes, meses, moradores, porCento, frase, fraseDoElo, funerario } from './textos.js?v=0cb973e';
 
 const linhas = (itens) =>
   `<dl>${itens.map(([nome, valor]) => `<div><dt>${nome}</dt><dd>${valor}</dd></div>`).join('')}</dl>`;
@@ -186,7 +186,9 @@ function nivelDoLote(e, lote, cabem, unidade) {
 
 /** Manutenção e, com o trânsito liberado, as viagens que passam na rua ou no cruzamento. */
 function painelDaRua(nome, manutencao, trecho, noMapaTransito) {
-  let html = `<p>Manutenção: ${dinheiro(manutencao)} por mês.</p>`;
+  // Junto da manutenção para não crescer o painel: no celular estreito ele cobria o cruzamento.
+  const sinal = trecho?.semaforo ? ' Tem semáforo.' : '';
+  let html = `<p>Manutenção: ${dinheiro(manutencao)} por mês.${sinal}</p>`;
   if (!trecho) return [nome, html];
   const { cruzamento, viagens, uso, atraso, origens } = trecho;
   // No cruzamento o atraso vem em milésimos de quadradinho; no trecho, por mil do tempo livre.
