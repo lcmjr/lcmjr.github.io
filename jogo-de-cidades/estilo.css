@@ -435,3 +435,46 @@ dialog p { margin: 10px 0 18px; color: var(--suave); }
     padding: 6px max(12px, calc(50% - 320px)) calc(6px + env(safe-area-inset-bottom));
   }
 }
+
+/* Onda UI-2: Dock em 2 níveis, Barra Tática (grade 2x2) e Inspetor Contextual */
+#dock-subbarra {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--painel, rgba(20, 25, 32, 0.92));
+  border-top: 1px solid var(--borda, rgba(255, 255, 255, 0.12));
+}
+#dock-subbarra button,
+nav[aria-label="Ferramentas"] button,
+#lista-mapas button {
+  min-width: 44px;
+  min-height: 44px;
+}
+#lista-mapas.grade-camadas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+#lista-mapas.grade-camadas .cat-mapa {
+  grid-column: 1 / -1;
+}
+#painel.inspetor {
+  width: min(360px, 100vw);
+}
+@media (max-width: 640px) {
+  #painel.inspetor {
+    width: 100%;
+    min-height: 45dvh;
+    max-height: 75dvh;
+    overflow-y: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #painel.inspetor,
+  #dock-subbarra,
+  #lista-mapas.grade-camadas {
+    transition: none;
+    animation: none;
+  }
+}

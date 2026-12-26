@@ -1,7 +1,7 @@
 // Folha procedural de sprites 2.5D ilustrados (zero dependências externas).
 // Cada sprite é pintado em uma célula de 160 × 160 px com projeção oblíqua (fachada + telhado + sombra).
-import { desenhosServicos } from './sprites-servicos.js?v=8285fdc';
-import { desenhosVeiculos } from './sprites-veiculos.js?v=8285fdc';
+import { desenhosServicos } from './sprites-servicos.js?v=45ed9ef';
+import { desenhosVeiculos } from './sprites-veiculos.js?v=45ed9ef';
 
 const CELL = 160;
 const PAD = 4;
@@ -47,6 +47,10 @@ function caixa25d(ctx, x, y, w, d, h, { parede, sombra, teto, borda = '#1e242b',
   ctx.fillStyle = 'rgba(255,255,255,0.22)';
   ctx.fillRect(x, y - h, w, 3);
   ctx.fillRect(x, y - h, 3, d);
+  if (w >= 48 && d >= 32) {
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+    ctx.fillRect(x + 6, y - h + 6, w - 12, d - 12);
+  }
 
   ctx.strokeStyle = borda;
   ctx.lineWidth = 1.6;

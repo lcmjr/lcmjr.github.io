@@ -13,6 +13,11 @@ export function desenhosServicos({ caixa25d, telhadoDuasAguas, arvore, baseTerre
       baseTerreno(ctx, '#6e624d');
       caixa25d(ctx, 24, 72, 92, 56, 30, { parede: '#9a5a3a', sombra: '#733e24', teto: '#57534e', janelas: 3, corJanela: '#fde68a' });
       caixa25d(ctx, 114, 76, 18, 18, 52, { parede: '#b45309', sombra: '#78350f', teto: '#292524', janelas: 0 });
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.45)';
+      ctx.beginPath();
+      ctx.arc(123, 20, 7, 0, Math.PI * 2);
+      ctx.arc(130, 14, 5, 0, Math.PI * 2);
+      ctx.fill();
     },
     ind2_0(ctx) {
       baseTerreno(ctx, '#615848');

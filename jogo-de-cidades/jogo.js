@@ -1,45 +1,33 @@
-// A casca da tela: manda ações ao worker (que roda o Rust) e aplica a resposta. O que a tela mostra e
-// faz com cada ação está no Rust (web/src/tela); aqui fica só o que é do navegador.
-import { carregarPonte } from './ponte.js?v=8285fdc';
-import { criarMapa } from './mapa.js?v=8285fdc';
-import { anotar, medir } from './medidor.js?v=8285fdc';
-import { alternarMudo, mudo, somConstruir, somDemolir } from './audio.js?v=8285fdc';
-import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=8285fdc';
-import { abrirDialogoCidades, ligarAtalhos } from './atalhos.js?v=8285fdc';
-import { modoSandbox, salvarSlot } from './saves.js?v=8285fdc';
+// Orquestração enxuta: conecta a ponte WASM aos módulos da HUD.
+import { carregarPonte } from './ponte.js?v=45ed9ef';
+import { criarMapa } from './mapa.js?v=45ed9ef';
+import { anotar, medir } from './medidor.js?v=45ed9ef';
+import { alternarMudo, mudo, somConstruir, somDemolir } from './audio.js?v=45ed9ef';
+import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=45ed9ef';
+import { ligarAtalhos } from './atalhos.js?v=45ed9ef';
+import { abrirDialogoCidades } from './saves-ui.js?v=45ed9ef';
+import { modoSandbox, salvarSlot } from './saves.js?v=45ed9ef';
+import { definirEstadoHud } from './estado-hud.js?v=45ed9ef';
+import { ligarDock } from './dock.js?v=45ed9ef';
+import { ligarCamadas } from './camadas.js?v=45ed9ef';
+import { ligarInspetor } from './inspetor.js?v=45ed9ef';
 
-// O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';
 const CHAVE_NOITE = 'jogo-cidades-noite';
 const ARQUIVO_MAXIMO = 1_000_000;
-// Um função por aviso, com o nome literal: o teste de tela reconhece cada prazo pelo texto.
 const FIM_DO_AVISO = {
   cumprida: () => mandar({ tipo: 'fim_do_aviso', qual: 'cumprida' }),
   migrada: () => mandar({ tipo: 'fim_do_aviso', qual: 'migrada' }),
 };
 const $ = (id) => document.getElementById(id);
 
-let ponte; // a da página: só o motor e as funções puras de grade e forma
-let chamar; // manda a ação ao worker, onde a cidade fica
-let salvo = null; // texto do salvo da cidade, o último que o Rust mandou
-let guardadoAoAbrir = null; // o que estava no localStorage quando a página abriu
-let falhaAoSalvar = false; // o último valor que a página mandou como `salvou`
-let aberta = false; // a última resposta trouxe um desenho: há cidade na tela
-let quebrado = false; // o wasm falhou: não se salva nem se atende mais nada
-let ultimo = null; // a última resposta com desenho (grade para a rua inteira, lado do mapa)
-let desenhoPendente = null; // o desenho que ainda não foi escrito, porque outra ação está pedida
-let pendentes = 0; // ações mandadas e sem resposta
-let ferramenta = null; // a ferramenta da tela, para a forma do gesto que sai antes da resposta
-let semaforoCelula = null; // o cruzamento que o painel pediu por último
-let velocidade = 0;
-let relogio = null;
-let passando = false; // há um dia sendo calculado
-const prazos = {}; // o fim dos avisos (cumprida e migrada), para trocar o prazo do mesmo tipo
+let ponte, chamar, salvo = null, guardadoAoAbrir = null, falhaAoSalvar = false;
+let aberta = false, quebrado = false, ultimo = null, desenhoPendente = null;
+let pendentes = 0, ferramenta = null, semaforoCelula = null, velocidade = 0, relogio = null, passando = false;
+const prazos = {};
 
 const mapa = criarMapa($('mapa'), $('veiculos'), {
-  // A ponte carrega depois do mapa: ele só a pede quando desenha.
   ponte: () => ponte,
-  // Sem WebGL2 não há como desenhar o mapa. O aviso vem depois do resto da página.
   semPlaca: () =>
     queueMicrotask(() =>
       dialogo('O mapa não pode ser desenhado', 'Este navegador não tem WebGL2. Atualize o navegador ou abra o jogo em outro.', [
@@ -47,17 +35,12 @@ const mapa = criarMapa($('mapa'), $('veiculos'), {
       ]),
     ),
   forma: () => (aberta && ferramenta ? ponte.forma(ferramenta) : null),
-  lado: () => (ferramenta === 'Rotatoria' || ferramenta === 'Semaforo' || ferramenta === 'Trilho' || ferramenta === 'Calcadao' ? 1 : (ultimo?.r.mapa?.lado ?? 2)),
-  // Dedo parado numa rua com a adutora: a rua toda, na grade da última resposta.
+  lado: () => (['Rotatoria', 'Semaforo', 'Trilho', 'Calcadao'].includes(ferramenta) ? 1 : (ultimo?.r.mapa?.lado ?? 2)),
   segurar: (linha, coluna) => (ferramenta === 'Adutora' && ultimo ? ponte.ruaInteira(ultimo.grade, linha, coluna) : null),
   tocar: (linha, coluna, alt) => aberta && mandar({ tipo: alt ? 'conta_gotas' : 'tocar', linha, coluna }),
   area: (area) => mandar({ tipo: 'area', area }),
 });
 
-/**
- * Manda uma ação ao worker e aplica a resposta. As respostas chegam em ordem: os efeitos de todas são feitos,
- * mas a tela só é escrita quando não há mais nada pedido (a mais nova, como o `vez` de antes).
- */
 async function mandar(acao) {
   if (quebrado) return;
   pendentes++;
@@ -82,16 +65,13 @@ async function mandar(acao) {
     pendentes--;
     return quebrar(new Error(r.erro));
   }
-  // O painel de um cruzamento pediu um semáforo que esta ação não tinha: repete com ele, e só a repetida vale.
   const refazer = r.semaforo_de != null && r.semaforo_de !== cruzamento;
   if (r.semaforo_de != null) semaforoCelula = r.semaforo_de;
   if (refazer) mandar({ tipo: 'nada' });
   pendentes--;
   if (r.salvo != null) salvo = r.salvo;
   if (r.botoes != null) {
-    const grade = resposta.grade ?? ultimo?.grade;
-    const fluxo = resposta.fluxo ?? ultimo?.fluxo;
-    ultimo = { r, grade, fluxo };
+    ultimo = { r, grade: resposta.grade ?? ultimo?.grade, fluxo: resposta.fluxo ?? ultimo?.fluxo };
     aberta = true;
     if (!refazer) {
       desenhoPendente = {
@@ -113,42 +93,26 @@ async function mandar(acao) {
   return r;
 }
 
-/** Os efeitos que só o navegador faz, na ordem em que o Rust os manda. */
 function efeitoDe(efeito) {
   switch (efeito.efeito) {
-    case 'centrar':
-      return mapa.centrarEm(efeito.x, efeito.y, efeito.raio ?? undefined);
-    case 'centralizar':
-      return mapa.centralizar();
-    case 'mostrar_rio':
-      return mapa.mostrarRio();
-    case 'fechar_mapas':
-      return abrirMenu(false);
+    case 'centrar': return mapa.centrarEm(efeito.x, efeito.y, efeito.raio ?? undefined);
+    case 'centralizar': return mapa.centralizar();
+    case 'mostrar_rio': return mapa.mostrarRio();
+    case 'fechar_mapas': return abrirMenu(false);
     case 'dialogo':
-      return dialogo(
-        efeito.titulo,
-        efeito.texto,
-        efeito.botoes.map(([rotulo, depois], n) => [
-          rotulo,
-          () => mandar({ tipo: 'botao', dados: { acao: 'dialogo', n: String(n) } }),
-          depois === 'baixar_guardado',
-        ]),
-      );
-    case 'salvar':
-      return salvar();
+      return dialogo(efeito.titulo, efeito.texto, efeito.botoes.map(([rotulo, depois], n) => [
+        rotulo, () => mandar({ tipo: 'botao', dados: { acao: 'dialogo', n: String(n) } }), depois === 'baixar_guardado',
+      ]));
+    case 'salvar': return salvar();
     case 'prazo_do_aviso':
       clearTimeout(prazos[efeito.qual]);
       prazos[efeito.qual] = setTimeout(FIM_DO_AVISO[efeito.qual], 6000);
       return;
-    case 'baixar':
-      // O salvo da abertura sai como estava guardado; os outros, com o que a cidade tem agora.
-      return baixar(efeito.nome, efeito.nome === 'cidade-salva.json' ? guardadoAoAbrir : salvo);
-    case 'recarregar':
-      return location.reload();
+    case 'baixar': return baixar(efeito.nome, efeito.nome === 'cidade-salva.json' ? guardadoAoAbrir : salvo);
+    case 'recarregar': return location.reload();
   }
 }
 
-/** Depois de um erro dentro do wasm não se confia mais na memória dele: nada mais é salvo. */
 function quebrar(erro) {
   console.error(erro);
   quebrado = true;
@@ -158,7 +122,6 @@ function quebrar(erro) {
   dialogo('O jogo parou', 'Recarregue a página. O último jogo salvo continua guardado.', [['Recarregar', () => location.reload()]]);
 }
 
-/** O relógio só é recriado quando a velocidade muda. */
 function ajustarRelogio(nova) {
   if (nova === velocidade) return;
   velocidade = nova;
@@ -166,47 +129,23 @@ function ajustarRelogio(nova) {
   if (nova) relogio = setInterval(passarDia, 1000 / nova);
 }
 
-/** Um dia só sai se o anterior voltou. */
 async function passarDia() {
   if (passando) return;
   passando = true;
   const inicio = performance.now();
-  try {
-    await mandar({ tipo: 'dia' });
-  } finally {
-    passando = false;
-    anotar('dia', performance.now() - inicio);
-  }
+  try { await mandar({ tipo: 'dia' }); } finally { passingDone(inicio); }
 }
+const passingDone = (inicio) => { passando = false; anotar('dia', performance.now() - inicio); };
 
-/** Grava o salvo no localStorage; se a gravação passou a falhar ou voltou a dar certo, o Rust fica sabendo. */
 function salvar() {
   if (!aberta || quebrado) return;
   const falhou = !gravar(CHAVE, salvo);
   if (!falhou && salvo != null) salvarSlot(1, salvo);
-  if (falhou !== falhaAoSalvar) {
-    falhaAoSalvar = falhou;
-    mandar({ tipo: 'salvou', falhou });
-  }
+  if (falhou !== falhaAoSalvar) { falhaAoSalvar = falhou; mandar({ tipo: 'salvou', falhou }); }
 }
 
-function ler(chave) {
-  try {
-    return localStorage.getItem(chave);
-  } catch {
-    falhaAoSalvar = true;
-    return null;
-  }
-}
-
-function gravar(chave, valor) {
-  try {
-    localStorage.setItem(chave, valor);
-    return true;
-  } catch {
-    return false;
-  }
-}
+const ler = (chave) => { try { return localStorage.getItem(chave); } catch { falhaAoSalvar = true; return null; } };
+const gravar = (chave, valor) => { try { localStorage.setItem(chave, valor); return true; } catch { return false; } };
 
 function baixar(nome, texto) {
   const link = document.createElement('a');
@@ -216,25 +155,10 @@ function baixar(nome, texto) {
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
 }
 
-async function importar(arquivo) {
-  const grande = arquivo.size > ARQUIVO_MAXIMO;
-  let texto = null;
-  if (!grande) {
-    try {
-      texto = await arquivo.text();
-    } catch {
-      texto = null;
-    }
-  }
-  mandar({ tipo: 'importar', texto, grande });
-}
-
-/** Clique num botão da página: o dataset vai ao Rust; só o que é do navegador fica aqui. */
 document.addEventListener('click', (evento) => {
   soltarPainel(evento);
   const botao = evento.target.closest('button');
   if (!botao || !aberta) return;
-  // Os data-* que o Rust lê; `html` e `rotulo` são da página (o que ela já escreveu no botão).
   const dados = { ...botao.dataset };
   delete dados.html;
   delete dados.rotulo;
@@ -246,100 +170,70 @@ document.addEventListener('click', (evento) => {
     abrirMenu(false);
     return abrirDialogoCidades({
       salvoAtual: () => salvo,
-      metaAtual: () => {
-        const pop = Number($('moradores')?.textContent?.replace(/\D/g, '')) || 0;
-        const mes = Number($('mes')?.textContent?.replace(/\D/g, '')) || 1;
-        return { populacao: pop, mes };
-      },
+      metaAtual: () => ({
+        populacao: Number($('moradores')?.textContent?.replace(/\D/g, '')) || 0,
+        mes: Number($('mes')?.textContent?.replace(/\D/g, '')) || 1,
+      }),
       mandar,
-      aoMudarSandbox: () => mandar({ tipo: 'nada' }),
+      aoMudarSandbox: (sandbox) => { definirEstadoHud({ sandbox }); mandar({ tipo: 'nada' }); },
     });
   }
   if (dados.acao === 'sim-importar') return $('arquivo').click();
   if (dados.acao === 'sim-nova') return mandar({ tipo: 'nova', comeco: dados.comeco });
   if (Object.keys(dados).length === 0) return;
   const onde = botao.closest('#painel') ? 'painel' : botao.closest('#cartoes') ? 'cartoes' : null;
-  // A forma do próximo gesto já vale com a ferramenta nova: a mesma escolha sem painel a desliga.
   if (dados.ferramenta !== undefined) ferramenta = dados.ferramenta === ferramenta && !onde ? null : dados.ferramenta;
   else if (dados.grupo !== undefined || dados.mapa !== undefined) ferramenta = null;
   const campo = dados.acao === 'renomear-bairro' ? $('painel-corpo').querySelector('[data-campo="nome"]').value : undefined;
   mandar({ tipo: 'botao', dados, onde, campo });
 });
 
-function aplicarControles() {
-  const noite = document.body.classList.contains('noite');
-  document.querySelector('[data-controle="noite"]')?.setAttribute('aria-pressed', String(noite));
+const aplicarControles = () => {
+  document.querySelector('[data-controle="noite"]')?.setAttribute('aria-pressed', String(document.body.classList.contains('noite')));
   document.querySelector('[data-controle="mudo"]')?.setAttribute('aria-pressed', String(mudo()));
-}
-
-function alternarNoite() {
-  const ativo = document.body.classList.toggle('noite');
-  gravar(CHAVE_NOITE, ativo ? '1' : '0');
-  aplicarControles();
-}
-
-function alternarSom() {
-  alternarMudo();
-  aplicarControles();
-}
+};
+const alternarNoite = () => { gravar(CHAVE_NOITE, document.body.classList.toggle('noite') ? '1' : '0'); aplicarControles(); };
+const alternarSom = () => { alternarMudo(); aplicarControles(); };
 
 $('aviso').addEventListener('click', () => mandar({ tipo: 'botao', dados: { acao: 'aviso' } }));
 $('confirmar').onclick = async () => {
   const atual = ferramenta;
   const r = await mandar({ tipo: 'confirmar' });
-  if (r?.salvo == null) return;
-  if (atual === 'Demolir') somDemolir();
-  else somConstruir();
+  if (r?.salvo != null) (atual === 'Demolir' ? somDemolir : somConstruir)();
 };
 $('cancelar').onclick = () => mandar({ tipo: 'cancelar' });
 $('fechar').onclick = () => mandar({ tipo: 'fechar' });
-$('arquivo').onchange = () => {
+$('arquivo').onchange = async () => {
   const [arquivo] = $('arquivo').files;
-  if (arquivo) importar(arquivo);
+  if (arquivo) {
+    const grande = arquivo.size > ARQUIVO_MAXIMO;
+    let texto = null;
+    if (!grande) try { texto = await arquivo.text(); } catch { texto = null; }
+    mandar({ tipo: 'importar', texto, grande });
+  }
   $('arquivo').value = '';
 };
-document.addEventListener('pointerdown', (evento) => {
-  if (!evento.target.closest('#mapas')) abrirMenu(false);
-});
-
-ligarAtalhos({
-  aberto: () => aberta,
-  ferramentaAtual: () => ferramenta,
-  limparFerramenta: () => (ferramenta = null),
-  mandar,
-  abrirMenu,
-  alternarNoite,
-  alternarSom,
-});
-
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'hidden' || !aberta) return;
-  // Grava já o salvo que há, sem esperar o worker: ao fechar a aba não daria tempo.
-  salvar();
-  mandar({ tipo: 'esconder' });
-});
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#mapas')) abrirMenu(false); });
+ligarAtalhos({ aberto: () => aberta, ferramentaAtual: () => ferramenta, limparFerramenta: () => (ferramenta = null), mandar, abrirMenu, alternarNoite, alternarSom });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && aberta) { salvar(); mandar({ tipo: 'esconder' }); } });
 addEventListener('pagehide', salvar);
 
 async function iniciar() {
-  try {
-    if (localStorage.getItem(CHAVE_NOITE) === '1') document.body.classList.add('noite');
-  } catch {
-    // sem armazenamento
-  }
+  try { if (localStorage.getItem(CHAVE_NOITE) === '1') document.body.classList.add('noite'); } catch {}
+  definirEstadoHud({ sandbox: modoSandbox() });
   aplicarControles();
-  try {
-    ({ ponte, chamar } = await carregarPonte());
-  } catch (erro) {
+  try { ({ ponte, chamar } = await carregarPonte()); } catch (erro) {
     console.error(erro);
-    dialogo('O jogo não carregou', 'Confira a conexão e tente de novo.', [['Tentar de novo', () => location.reload()]]);
-    return;
+    return dialogo('O jogo não carregou', 'Confira a conexão e tente de novo.', [['Tentar de novo', () => location.reload()]]);
   }
   const guardado = ler(CHAVE);
   guardadoAoAbrir = guardado;
-  // Sem leitura do localStorage, o Rust fica sabendo antes de desenhar a cidade.
   if (falhaAoSalvar) mandar({ tipo: 'salvou', falhou: true });
   await mandar({ tipo: 'abrir', texto: guardado });
 }
 
 ligarPainel();
+ligarDock({ mandar });
+ligarCamadas();
+ligarInspetor();
 iniciar();

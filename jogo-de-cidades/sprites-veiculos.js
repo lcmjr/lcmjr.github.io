@@ -25,6 +25,9 @@ function carro(ctx, cor, teto, w = 96, h = 52) {
   ctx.fillStyle = '#fef08a';
   ctx.fillRect(x + w - 6, y + 8, 5, 10);
   ctx.fillRect(x + w - 6, y + h - 18, 5, 10);
+  ctx.fillStyle = '#ef4444';
+  ctx.fillRect(x + 1, y + 9, 4, 9);
+  ctx.fillRect(x + 1, y + h - 18, 4, 9);
 }
 
 function vertical(fn) {
