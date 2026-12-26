@@ -1,7 +1,7 @@
 // Desenho do mapa pela placa (WebGL2). Recebe a lista de peças do Rust e desenha cada uma como retângulo.
 // Não sabe de rua, zona nem prédio: só de peças, de câmera e da folha de letras e ícones.
-import { ICONES } from './icones.js?v=c28ea5a';
-import { pintarSprites } from './sprites.js?v=c28ea5a';
+import { ICONES } from './icones.js?v=cb81297';
+import { pintarSprites } from './sprites.js?v=cb81297';
 
 // `?semdesenho` não manda nada à placa: só os testes de painel usam, sem custo de desenho.
 const semDesenho = new URLSearchParams(location.search).has('semdesenho');
