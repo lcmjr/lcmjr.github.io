@@ -1,9 +1,9 @@
 // A casca da tela: manda ações ao worker (que roda o Rust) e aplica a resposta. O que a tela mostra e
 // faz com cada ação está no Rust (web/src/tela); aqui fica só o que é do navegador.
-import { carregarPonte } from './ponte.js?v=96c80a1';
-import { criarMapa } from './mapa.js?v=96c80a1';
-import { anotar, medir } from './medidor.js?v=96c80a1';
-import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=96c80a1';
+import { carregarPonte } from './ponte.js?v=5739a53';
+import { criarMapa } from './mapa.js?v=5739a53';
+import { anotar, medir } from './medidor.js?v=5739a53';
+import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=5739a53';
 
 // O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';
@@ -43,7 +43,7 @@ const mapa = criarMapa($('mapa'), $('veiculos'), {
       ]),
     ),
   forma: () => (aberta && ferramenta ? ponte.forma(ferramenta) : null),
-  lado: () => (ferramenta === 'Rotatoria' ? 1 : (ultimo?.r.mapa?.lado ?? 2)),
+  lado: () => (ferramenta === 'Rotatoria' || ferramenta === 'Semaforo' ? 1 : (ultimo?.r.mapa?.lado ?? 2)),
   // Dedo parado numa rua com a adutora: a rua toda, na grade da última resposta.
   segurar: (linha, coluna) => (ferramenta === 'Adutora' && ultimo ? ponte.ruaInteira(ultimo.grade, linha, coluna) : null),
   tocar: (linha, coluna) => aberta && mandar({ tipo: 'tocar', linha, coluna }),
