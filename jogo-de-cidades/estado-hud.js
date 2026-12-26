@@ -5,6 +5,7 @@ const estado = {
   painel: null,
   camada: null,
   follow: false,
+  contaGotas: false,
   sandbox: false,
   semHud: false,
 };

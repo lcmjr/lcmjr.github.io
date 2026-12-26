@@ -1,16 +1,16 @@
 // Orquestração enxuta: conecta a ponte WASM aos módulos da HUD.
-import { carregarPonte } from './ponte.js?v=cfa8d96';
-import { criarMapa } from './mapa.js?v=cfa8d96';
-import { anotar, medir } from './medidor.js?v=cfa8d96';
-import { alternarMudo, mudo, somConstruir, somDemolir } from './audio.js?v=cfa8d96';
-import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=cfa8d96';
-import { ligarAtalhos } from './atalhos.js?v=cfa8d96';
-import { abrirDialogoCidades } from './saves-ui.js?v=cfa8d96';
-import { modoSandbox, salvarSlot } from './saves.js?v=cfa8d96';
-import { definirEstadoHud } from './estado-hud.js?v=cfa8d96';
-import { ligarDock } from './dock.js?v=cfa8d96';
-import { ligarCamadas } from './camadas.js?v=cfa8d96';
-import { ligarInspetor } from './inspetor.js?v=cfa8d96';
+import { carregarPonte } from './ponte.js?v=280fd21';
+import { criarMapa } from './mapa.js?v=280fd21';
+import { anotar, medir } from './medidor.js?v=280fd21';
+import { alternarMudo, mudo, somConstruir, somDemolir } from './audio.js?v=280fd21';
+import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=280fd21';
+import { ligarAtalhos } from './atalhos.js?v=280fd21';
+import { abrirDialogoCidades } from './saves-ui.js?v=280fd21';
+import { modoSandbox, salvarSlot } from './saves.js?v=280fd21';
+import { assinarEstadoHud, definirEstadoHud, obterEstadoHud } from './estado-hud.js?v=280fd21';
+import { ligarDock } from './dock.js?v=280fd21';
+import { ligarCamadas } from './camadas.js?v=280fd21';
+import { ligarInspetor } from './inspetor.js?v=280fd21';
 
 const CHAVE = 'jogo-de-cidades';
 const CHAVE_NOITE = 'jogo-cidades-noite';
@@ -34,10 +34,15 @@ const mapa = criarMapa($('mapa'), $('veiculos'), {
         ['Recarregar', () => location.reload()],
       ]),
     ),
-  forma: () => (aberta && ferramenta ? ponte.forma(ferramenta) : null),
+  forma: () => (aberta && ferramenta && !obterEstadoHud().contaGotas ? ponte.forma(ferramenta) : null),
   lado: () => (['Rotatoria', 'Semaforo', 'Trilho', 'Calcadao'].includes(ferramenta) ? 1 : (ultimo?.r.mapa?.lado ?? 2)),
   segurar: (linha, coluna) => (ferramenta === 'Adutora' && ultimo ? ponte.ruaInteira(ultimo.grade, linha, coluna) : null),
-  tocar: (linha, coluna, alt) => aberta && mandar({ tipo: alt ? 'conta_gotas' : 'tocar', linha, coluna }),
+  tocar: (linha, coluna, alt) => {
+    if (!aberta) return;
+    const usarContaGotas = alt || obterEstadoHud().contaGotas;
+    if (usarContaGotas) definirEstadoHud({ contaGotas: false });
+    mandar({ tipo: usarContaGotas ? 'conta_gotas' : 'tocar', linha, coluna });
+  },
   area: (area) => mandar({ tipo: 'area', area }),
 });
 
@@ -166,6 +171,7 @@ document.addEventListener('click', (evento) => {
   if (dados.acao === 'desfazer') return mandar({ tipo: 'desfazer' });
   if (dados.controle === 'noite') return alternarNoite();
   if (dados.controle === 'mudo') return alternarSom();
+  if (dados.controle === 'conta-gotas') return definirEstadoHud({ contaGotas: !obterEstadoHud().contaGotas });
   if (dados.controle === 'cidades') {
     abrirMenu(false);
     return abrirDialogoCidades({
@@ -181,16 +187,22 @@ document.addEventListener('click', (evento) => {
   if (dados.acao === 'sim-importar') return $('arquivo').click();
   if (dados.acao === 'sim-nova') return mandar({ tipo: 'nova', comeco: dados.comeco });
   if (Object.keys(dados).length === 0) return;
+  if (botao.closest('#lista-mapas') && dados.acao) abrirMenu(false);
   const onde = botao.closest('#painel') ? 'painel' : botao.closest('#cartoes') ? 'cartoes' : null;
   if (dados.ferramenta !== undefined) ferramenta = dados.ferramenta === ferramenta && !onde ? null : dados.ferramenta;
   else if (dados.grupo !== undefined || dados.mapa !== undefined) ferramenta = null;
+  if (dados.ferramenta !== undefined || dados.grupo !== undefined || dados.aba !== undefined) {
+    definirEstadoHud({ contaGotas: false });
+  }
   const campo = dados.acao === 'renomear-bairro' ? $('painel-corpo').querySelector('[data-campo="nome"]').value : undefined;
   mandar({ tipo: 'botao', dados, onde, campo });
 });
 
 const aplicarControles = () => {
-  document.querySelector('[data-controle="noite"]')?.setAttribute('aria-pressed', String(document.body.classList.contains('noite')));
-  document.querySelector('[data-controle="mudo"]')?.setAttribute('aria-pressed', String(mudo()));
+  const noite = String(document.body.classList.contains('noite'));
+  const som = String(mudo());
+  for (const b of document.querySelectorAll('[data-controle="noite"]')) b.setAttribute('aria-pressed', noite);
+  for (const b of document.querySelectorAll('[data-controle="mudo"]')) b.setAttribute('aria-pressed', som);
 };
 const alternarNoite = () => { gravar(CHAVE_NOITE, document.body.classList.toggle('noite') ? '1' : '0'); aplicarControles(); };
 const alternarSom = () => { alternarMudo(); aplicarControles(); };
@@ -214,6 +226,10 @@ $('arquivo').onchange = async () => {
   $('arquivo').value = '';
 };
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#mapas')) abrirMenu(false); });
+assinarEstadoHud((estado) => {
+  $('botao-conta-gotas')?.setAttribute('aria-pressed', String(Boolean(estado.contaGotas)));
+  document.body.classList.toggle('conta-gotas', Boolean(estado.contaGotas));
+});
 ligarAtalhos({ aberto: () => aberta, ferramentaAtual: () => ferramenta, limparFerramenta: () => (ferramenta = null), mandar, abrirMenu, alternarNoite, alternarSom });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && aberta) { salvar(); mandar({ tipo: 'esconder' }); } });
 addEventListener('pagehide', salvar);
@@ -233,7 +249,7 @@ async function iniciar() {
 }
 
 ligarPainel();
-ligarDock({ mandar });
+ligarDock();
 ligarCamadas();
 ligarInspetor();
 iniciar();

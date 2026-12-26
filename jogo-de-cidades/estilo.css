@@ -85,14 +85,21 @@ button:focus-visible, input:focus-visible {
 .botoes { display: flex; flex-wrap: wrap; gap: 8px; }
 .botoes > button { flex: 1 1 0; }
 
-/* Os sete serviços quebram em linhas sem partir palavras ao meio. */
+/* Os botões de opções quebram em linhas sem partir palavras ao meio; scroll fluido no mobile. */
 #opcoes > button { flex: 1 1 86px; padding: 6px 4px; font-size: 14px; overflow-wrap: normal; }
-#opcoes { max-height: 30dvh; overflow-y: auto; overscroll-behavior: contain; }
+#opcoes {
+  max-height: 36dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  align-content: flex-start;
+  scroll-padding-bottom: 16px;
+}
 #opcoes small { display: block; font-size: 11px; font-weight: 400; color: var(--suave); }
 #opcoes button[aria-pressed='true'] small { color: rgb(255 255 255 / 88%); }
 
-/* Os três modelos de água, numa fileira própria. */
-#cartoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; flex-basis: 100%; }
+/* Os cartões de serviço em grade de 3 colunas, com folga inferior para nunca cortar no scroll. */
+#cartoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; flex-basis: 100%; margin-bottom: 4px; }
 #cartoes button { padding: 6px 4px; font-size: 14px; line-height: 1.25; }
 #cartoes small { margin-top: 2px; }
 #cartoes[aria-label="Prédios de saúde"] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -115,14 +122,14 @@ button:focus-visible, input:focus-visible {
 }
 
 /* Área de toque >= 44 px cobrindo rótulo + valor sem esconder o rótulo nem invadir y < 0. */
-#satisfacao {
+.kpi-botao {
   display: inline-flex; align-items: center; min-width: 44px; min-height: 44px;
   margin: -18px -6px -4px; padding: 18px 6px 4px;
   border: 0; border-radius: 6px; background: transparent;
   font: inherit; text-align: left; text-decoration: underline dotted var(--suave); text-underline-offset: 3px;
 }
 @media (hover: hover) {
-  #satisfacao:hover { background: rgb(56 189 248 / 12%); }
+  .kpi-botao:hover { background: rgb(56 189 248 / 12%); }
 }
 
 #tempo { display: grid; grid-template-columns: repeat(4, 1fr) 44px; gap: 6px; margin-top: 6px; }
@@ -147,6 +154,7 @@ main { position: relative; flex: 1; min-height: 0; background: #1d2a22; }
   -webkit-touch-callout: none;
 }
 #veiculos { pointer-events: none; }
+body.conta-gotas #mapa { cursor: crosshair; }
 
 #sobre {
   z-index: 2;
@@ -154,7 +162,7 @@ main { position: relative; flex: 1; min-height: 0; background: #1d2a22; }
   inset: 8px 8px auto;
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
   pointer-events: none;
 }
@@ -184,30 +192,58 @@ main { position: relative; flex: 1; min-height: 0; background: #1d2a22; }
 #demanda .negativa em::before { content: '−'; }
 
 #aviso {
-  flex: 1; min-width: 0; text-align: left; font-size: 14px;
-  pointer-events: auto; color: var(--texto);
+  order: 2;
+  flex: 1 1 100%;
+  min-width: 0;
+  text-align: left;
+  font-size: 14px;
+  pointer-events: auto;
+  color: var(--texto);
   border-color: rgb(234 179 8 / 45%);
 }
-#aviso.largo { order: 1; flex-basis: 100%; }
 
-#botao-desfazer {
+#barra-tatica {
+  position: relative;
+  z-index: 4;
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
   pointer-events: auto;
-  background: var(--fundo-vidro);
-  backdrop-filter: blur(8px);
-  box-shadow: var(--sombra-sm);
 }
-#mapas { position: relative; z-index: 4; pointer-events: auto; }
+#barra-tatica > button,
 #botao-mapas {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
   background: var(--fundo-vidro);
   backdrop-filter: blur(8px);
   box-shadow: var(--sombra-sm);
 }
+#barra-tatica svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+#botao-mapas span { font-size: 13px; }
+@media (max-width: 374px) {
+  #botao-mapas span { display: none; }
+}
+#mapas { position: static; pointer-events: auto; }
 #lista-mapas {
-  position: absolute; top: 100%; right: 0;
+  position: absolute; top: calc(100% + 6px); right: 0;
   display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
-  width: min(304px, 78vw); max-height: 50dvh; overflow-y: auto;
-  margin-top: 6px; padding: 8px;
+  width: min(304px, calc(100vw - 16px)); max-height: min(46dvh, calc(100dvh - 280px)); overflow-y: auto;
+  padding: 8px;
   background: var(--fundo-vidro);
   backdrop-filter: blur(10px);
   border: 1px solid var(--borda);
@@ -234,22 +270,6 @@ body.sem-hud #topo, body.sem-hud #sobre, body.sem-hud #base, body.sem-hud nav {
 }
 body.noite #mapa { filter: brightness(0.62) saturate(0.95) hue-rotate(8deg); }
 body.noite #veiculos { filter: brightness(0.78); }
-#lista-mapas button[data-controle] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-#lista-mapas button[data-controle] svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  flex: none;
-}
 
 #legenda {
   align-self: flex-start;
@@ -301,6 +321,7 @@ body.noite #veiculos { filter: brightness(0.78); }
   border-top: 1px solid var(--borda);
   padding: 10px;
 }
+#opcoes { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 #previa p { margin-bottom: 8px; font-weight: 700; text-align: center; }
 #previa.recusada p { color: var(--ruim); }
 
@@ -365,15 +386,15 @@ body.noite #veiculos { filter: brightness(0.78); }
 
 nav {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 5px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
   padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--linha);
   background: linear-gradient(180deg, var(--fundo) 0%, #0f1318 100%);
 }
 nav button {
   display: flex; flex-direction: column; align-items: center; gap: 2px;
-  padding: 6px 0; font-size: 12px;
+  padding: 6px 2px; font-size: 11px; white-space: nowrap;
   background: var(--superficie);
 }
 nav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -391,8 +412,8 @@ dialog::backdrop { background: rgb(0 0 0 / 70%); backdrop-filter: blur(4px); }
 dialog p { margin: 10px 0 18px; color: var(--suave); }
 .bairros { list-style: none; padding: 0; }
 #opcoes .resumo { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--suave); }
-#opcoes > .sub-abas { display: flex; gap: 6px; flex-basis: 100%; order: -3; }
-#opcoes > .sub-abas button { flex: 1 1 0; }
+#opcoes > .sub-abas { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; order: -3; }
+#opcoes > .sub-abas button { flex: 1 1 0; min-height: 44px; padding: 6px 6px; font-size: 13px; white-space: nowrap; }
 #opcoes > #cartoes { order: -1; }
 #opcoes > .resumo { order: -2; }
 .slots-lista { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
@@ -411,7 +432,8 @@ dialog p { margin: 10px 0 18px; color: var(--suave); }
   }
   #numeros { gap: 22px; }
   #tempo { margin-top: 0; grid-template-columns: repeat(4, minmax(56px, 72px)) 56px; }
-  #aviso { flex: 0 1 480px; max-width: 480px; }
+  #aviso { order: 0; flex: 0 1 420px; max-width: 420px; }
+  #barra-tatica { order: 1; }
   #previa, #opcoes {
     width: min(640px, calc(100% - 24px));
     margin: 0 auto 8px;
@@ -434,9 +456,10 @@ dialog p { margin: 10px 0 18px; color: var(--suave); }
     gap: 8px;
     padding: 6px max(12px, calc(50% - 320px)) calc(6px + env(safe-area-inset-bottom));
   }
+  nav button { font-size: 12px; padding: 6px 4px; }
 }
 
-/* Onda UI-2: Dock em 2 níveis, Barra Tática (grade 2x2) e Inspetor Contextual */
+/* Onda UI-2: Dock em 6 pilares, Barra Tática compacta e Inspetor Contextual */
 #dock-subbarra {
   display: flex;
   justify-content: center;
@@ -465,8 +488,7 @@ nav[aria-label="Ferramentas"] button,
 @media (max-width: 640px) {
   #painel.inspetor {
     width: 100%;
-    min-height: 45dvh;
-    max-height: 75dvh;
+    max-height: 60dvh;
     overflow-y: auto;
   }
 }

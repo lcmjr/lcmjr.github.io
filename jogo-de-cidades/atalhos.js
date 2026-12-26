@@ -1,6 +1,6 @@
 // Atalhos de teclado da HUD consumindo catalogo.js e estado-hud.js.
-import { ATALHOS, PILARES } from './catalogo.js?v=cfa8d96';
-import { definirEstadoHud, obterEstadoHud } from './estado-hud.js?v=cfa8d96';
+import { ATALHOS } from './catalogo.js?v=280fd21';
+import { definirEstadoHud, obterEstadoHud } from './estado-hud.js?v=280fd21';
 
 const $ = (id) => document.getElementById(id);
 
@@ -23,6 +23,8 @@ export function ligarAtalhos({ aberto, ferramentaAtual, limparFerramenta, mandar
       const noMenu = $('lista-mapas').contains(document.activeElement);
       abrirMenu(false);
       if (noMenu) $('botao-mapas').focus({ preventScroll: true });
+    } else if (obterEstadoHud().contaGotas) {
+      definirEstadoHud({ contaGotas: false });
     } else if (!$('previa').hidden) {
       mandar({ tipo: 'cancelar' });
     } else if (!$('painel').hidden) {
@@ -51,12 +53,10 @@ export function ligarAtalhos({ aberto, ferramentaAtual, limparFerramenta, mandar
     }
     if (k === ATALHOS.noite) return void alternarNoite();
     if (k === ATALHOS.mudo) return void alternarSom();
-    if (k === ATALHOS.ruas) return void document.querySelector('nav button[data-grupo="ruas"]')?.click();
+    if (k === ATALHOS.ruas) return void document.querySelector('nav button[data-grupo="vias"]')?.click();
     if (k === ATALHOS.demolir) return void document.querySelector('nav button[data-ferramenta="Demolir"]')?.click();
     const idx = ATALHOS.pilares.indexOf(k);
     if (idx !== -1) {
-      const pilar = PILARES[idx];
-      if (pilar) definirEstadoHud({ pilar: obterEstadoHud().pilar === pilar.id ? null : pilar.id });
       const btn = document.querySelectorAll('nav button')[idx];
       if (btn) btn.click();
     }

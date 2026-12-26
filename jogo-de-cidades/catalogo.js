@@ -5,10 +5,10 @@ export const PILARES = [
     id: 'vias',
     rotulo: 'Vias',
     atalho: '1',
-    grupo: 'ruas',
+    grupo: 'vias',
     subAbas: [
-      { id: 'ruas', rotulo: 'Ruas', ferramentas: ['Rua', 'Avenida', 'Rodovia', 'Calcadao'] },
-      { id: 'cruzamentos', rotulo: 'Cruzamentos', ferramentas: ['Rotatoria', 'Semaforo'] },
+      { id: 'vias', rotulo: 'Ruas', ferramentas: ['rua', 'Avenida', 'MaoUnica', 'Calcadao'] },
+      { id: 'vias-cruzamentos', rotulo: 'Cruzamentos', ferramentas: ['Rotatoria', 'Semaforo'] },
     ],
   },
   {
@@ -17,8 +17,8 @@ export const PILARES = [
     atalho: '2',
     grupo: 'zonas',
     subAbas: [
-      { id: 'residencial', rotulo: 'Moradia', ferramentas: ['Casa', 'Predio'] },
-      { id: 'trabalho', rotulo: 'Trabalho', ferramentas: ['Comercio', 'Industria'] },
+      { id: 'zonas', rotulo: 'Zonas', ferramentas: ['Moradia', 'MoradiaAlta', 'Comercio', 'ComercioAlta', 'ComercioEscritorio', 'ComercioHotel', 'Industria', 'IndustriaFazenda', 'IndustriaAlimentos', 'IndustriaMadeireira', 'IndustriaMoveis'] },
+      { id: 'bairros', rotulo: 'Bairros', ferramentas: ['Bairro1', 'Bairro2', 'Bairro3', 'Bairro4', 'Bairro5', 'Bairro6', 'Bairro7', 'Bairro8', 'BairroApagar'] },
     ],
   },
   {
@@ -27,8 +27,10 @@ export const PILARES = [
     atalho: '3',
     grupo: 'infra',
     subAbas: [
-      { id: 'energia', rotulo: 'Energia', ferramentas: ['Usina', 'RedeEletrica'] },
-      { id: 'agua', rotulo: 'Água', ferramentas: ['Bomba', 'Adutora', 'Esgoto'] },
+      { id: 'infra', rotulo: 'Energia', ferramentas: ['Energia', 'Carvao', 'Eolica', 'Subestacao'] },
+      { id: 'infra-agua', rotulo: 'Água', ferramentas: ['Agua', 'Captacao', 'Reservatorio', 'Manutencao', 'Adutora'] },
+      { id: 'infra-esgoto', rotulo: 'Esgoto', ferramentas: ['Despejo', 'Tratamento'] },
+      { id: 'infra-lixo', rotulo: 'Lixo', ferramentas: ['Lixo', 'Aterro', 'Incinerador', 'Reciclagem'] },
     ],
   },
   {
@@ -37,8 +39,8 @@ export const PILARES = [
     atalho: '4',
     grupo: 'servicos',
     subAbas: [
-      { id: 'essenciais', rotulo: 'Essenciais', ferramentas: ['Escola', 'Hospital', 'Seguranca'] },
-      { id: 'lazer', rotulo: 'Lazer', ferramentas: ['Parque', 'Praca'] },
+      { id: 'servicos', rotulo: 'Essenciais', ferramentas: ['Saude', 'PostoSaude', 'Cemiterio', 'Crematorio', 'Educacao', 'EnsinoMedio', 'Faculdade', 'Policia', 'PostoPolicial', 'Bombeiros', 'PostoBombeiros'] },
+      { id: 'servicos-lazer', rotulo: 'Lazer', ferramentas: ['Parque', 'Praca'] },
     ],
   },
   {
@@ -47,8 +49,7 @@ export const PILARES = [
     atalho: '5',
     grupo: 'transporte',
     subAbas: [
-      { id: 'onibus', rotulo: 'Ônibus', ferramentas: ['PontoOnibus', 'GaragemOnibus'] },
-      { id: 'trilhos', rotulo: 'Trilhos', ferramentas: ['Trilho', 'Estacao'] },
+      { id: 'transporte', rotulo: 'Transporte', ferramentas: ['Garagem', 'TerminalDeCarga', 'Trilho', 'Metro'] },
     ],
   },
   {

@@ -1,7 +1,7 @@
 // Desenho do mapa pela placa (WebGL2). Recebe a lista de peças do Rust e desenha cada uma como retângulo.
 // Não sabe de rua, zona nem prédio: só de peças, de câmera e da folha de letras e ícones.
-import { ICONES } from './icones.js?v=cfa8d96';
-import { pintarSprites } from './sprites.js?v=cfa8d96';
+import { ICONES } from './icones.js?v=280fd21';
+import { pintarSprites } from './sprites.js?v=280fd21';
 
 // `?semdesenho` não manda nada à placa: só os testes de painel usam, sem custo de desenho.
 const semDesenho = new URLSearchParams(location.search).has('semdesenho');
@@ -10,7 +10,7 @@ const TAMANHO = 56;
 /** Letras da folha, na ordem da grade de 21 colunas. Só os caracteres que o mapa e as siglas usam. */
 const LETRAS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ!.,+-%/$ '];
 const FOLHA = 2048;
-const FOLHA_ALTURA = 2048;
+const FOLHA_ALTURA = 4096;
 const CELULA_LETRA = 96;
 const CELULA_ICONE = 160;
 

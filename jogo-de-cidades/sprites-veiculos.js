@@ -7,6 +7,11 @@ function carro(ctx, cor, teto, w = 96, h = 52) {
   ctx.beginPath();
   ctx.roundRect(x + 4, y + 6, w, h, 12);
   ctx.fill();
+  ctx.fillStyle = '#0f172a';
+  for (const rx of [x + 14, x + w - 28]) {
+    ctx.fillRect(rx, y - 3, 14, 5);
+    ctx.fillRect(rx, y + h - 2, 14, 5);
+  }
   ctx.fillStyle = cor;
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, 12);
