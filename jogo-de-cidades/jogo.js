@@ -1,9 +1,9 @@
 // A casca da tela: manda ações ao worker (que roda o Rust) e aplica a resposta. O que a tela mostra e
 // faz com cada ação está no Rust (web/src/tela); aqui fica só o que é do navegador.
-import { carregarPonte } from './ponte.js?v=f0a4d49';
-import { criarMapa } from './mapa.js?v=f0a4d49';
-import { anotar, medir } from './medidor.js?v=f0a4d49';
-import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=f0a4d49';
+import { carregarPonte } from './ponte.js?v=3d45037';
+import { criarMapa } from './mapa.js?v=3d45037';
+import { anotar, medir } from './medidor.js?v=3d45037';
+import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=3d45037';
 
 // O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';
@@ -283,6 +283,27 @@ document.addEventListener('keydown', (evento) => {
     const atual = ferramenta;
     ferramenta = null;
     mandar({ tipo: 'botao', dados: { ferramenta: atual } });
+  }
+});
+
+// Atalhos rápidos: 1–6 ferramentas da barra, B demolir e H modo foto (oculta HUD).
+document.addEventListener('keydown', (evento) => {
+  if (!aberta || $('dialogo').open || evento.ctrlKey || evento.metaKey || evento.altKey) return;
+  if (evento.target.matches('input, textarea, select')) return;
+  const k = evento.key.toLowerCase();
+  if (k === 'h') {
+    document.body.classList.toggle('sem-hud');
+    return;
+  }
+  if (k === 'b') {
+    const btn = document.querySelector('nav button[data-ferramenta="Demolir"]');
+    if (btn) btn.click();
+    return;
+  }
+  if (k >= '1' && k <= '6') {
+    const botoes = document.querySelectorAll('nav button');
+    const btn = botoes[Number(k) - 1];
+    if (btn) btn.click();
   }
 });
 

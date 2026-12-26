@@ -209,6 +209,22 @@ main { position: relative; flex: 1; min-height: 0; background: #1d2a22; }
 }
 #lista-mapas button { padding: 8px 6px; font-size: 14px; overflow-wrap: normal; }
 #lista-mapas small { display: block; font-size: 11px; font-weight: 400; color: var(--suave); }
+#lista-mapas .cat-mapa {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--suave);
+  padding: 6px 2px 2px;
+  border-top: 1px solid var(--linha);
+  margin-top: 2px;
+}
+#lista-mapas button[data-mapa=""] { grid-column: 1 / -1; }
+body.sem-hud #topo, body.sem-hud #sobre, body.sem-hud #base, body.sem-hud nav {
+  opacity: 0;
+  pointer-events: none;
+}
 
 #legenda {
   align-self: flex-start;

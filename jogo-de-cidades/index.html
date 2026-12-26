@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#141920">
   <title>Jogo de cidades</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="estilo.css?v=f0a4d49">
-  <script type="module" src="jogo.js?v=f0a4d49"></script>
+  <link rel="stylesheet" href="estilo.css?v=3d45037">
+  <script type="module" src="jogo.js?v=3d45037"></script>
 </head>
 <body>
   <header id="topo">
@@ -43,16 +43,19 @@
         <button id="botao-mapas" data-acao="mapas" aria-expanded="false" aria-controls="lista-mapas">Mapas</button>
         <div id="lista-mapas" role="group" aria-label="Mapas" hidden>
           <button data-mapa="">Normal</button>
+          <span class="cat-mapa">Infraestrutura</span>
           <button data-mapa="Agua">Água</button>
           <button data-mapa="Esgoto">Esgoto</button>
           <button data-mapa="Energia">Luz</button>
           <button data-mapa="Lixo">Lixo</button>
+          <span class="cat-mapa">Serviços</span>
           <button data-mapa="Saude">Saúde</button>
           <button data-mapa="Cemiterio">Cemitério</button>
-          <button data-mapa="Onibus" hidden>Ônibus</button>
           <button data-mapa="Educacao">Escola</button>
           <button data-mapa="Policia">Polícia</button>
           <button data-mapa="Bombeiros">Bombeiros</button>
+          <span class="cat-mapa">Fluxos e Ambiente</span>
+          <button data-mapa="Onibus" hidden>Ônibus</button>
           <button data-mapa="Transito">Trânsito</button>
           <button data-mapa="Poluicao">Poluição</button>
           <button data-mapa="Terreno">Valor do terreno</button>

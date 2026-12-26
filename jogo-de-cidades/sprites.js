@@ -1,6 +1,6 @@
 // Folha procedural de sprites 2.5D ilustrados (zero dependências externas).
 // Cada sprite é pintado em uma célula de 160 × 160 px com projeção oblíqua (fachada + telhado + sombra).
-import { desenhosServicos } from './sprites-servicos.js?v=f0a4d49';
+import { desenhosServicos } from './sprites-servicos.js?v=3d45037';
 
 const CELL = 160;
 const PAD = 4;
