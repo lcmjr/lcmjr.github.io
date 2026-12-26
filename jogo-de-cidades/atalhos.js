@@ -1,5 +1,5 @@
 // Atalhos de teclado e diálogo de 4 slots de save + Modo Sandbox.
-import { apagarSlot, carregarSlot, definirSandbox, listarSlots, modoSandbox, salvarSlot } from './saves.js?v=3310abc';
+import { apagarSlot, carregarSlot, definirSandbox, listarSlots, modoSandbox, salvarSlot } from './saves.js?v=1c1eca4';
 
 const $ = (id) => document.getElementById(id);
 
