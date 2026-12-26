@@ -1,10 +1,10 @@
 // A casca da tela: manda ações ao worker (que roda o Rust) e aplica a resposta. O que a tela mostra e
 // faz com cada ação está no Rust (web/src/tela); aqui fica só o que é do navegador.
-import { carregarPonte } from './ponte.js?v=a90d658';
-import { criarMapa } from './mapa.js?v=a90d658';
-import { anotar, medir } from './medidor.js?v=a90d658';
-import { alternarMudo, mudo, somConstruir, somDemolir } from './audio.js?v=a90d658';
-import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=a90d658';
+import { carregarPonte } from './ponte.js?v=eae40da';
+import { criarMapa } from './mapa.js?v=eae40da';
+import { anotar, medir } from './medidor.js?v=eae40da';
+import { alternarMudo, mudo, somConstruir, somDemolir } from './audio.js?v=eae40da';
+import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=eae40da';
 
 // O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';
@@ -314,11 +314,17 @@ document.addEventListener('keydown', (evento) => {
   }
 });
 
-// Atalhos rápidos: 1–6 ferramentas da barra, B demolir, H modo foto, N modo noite e M mudo.
+// Atalhos rápidos: Ctrl/Cmd+Z desfaz, 1–6 ferramentas da barra, B demolir, H modo foto, N noite e M mudo.
 document.addEventListener('keydown', (evento) => {
-  if (!aberta || $('dialogo').open || evento.repeat || evento.ctrlKey || evento.metaKey || evento.altKey) return;
-  if (evento.target.matches('input, textarea, select')) return;
+  if (!aberta || $('dialogo').open || evento.repeat || evento.altKey) return;
+  if (evento.target.matches('input, textarea, select') || evento.target.isContentEditable) return;
   const k = evento.key.toLowerCase();
+  if ((evento.ctrlKey || evento.metaKey) && !evento.shiftKey && k === 'z') {
+    evento.preventDefault();
+    mandar({ tipo: 'desfazer' });
+    return;
+  }
+  if (evento.ctrlKey || evento.metaKey) return;
   if (k === 'h') {
     document.body.classList.toggle('sem-hud');
     return;
