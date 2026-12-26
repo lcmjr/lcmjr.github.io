@@ -1,6 +1,6 @@
 // Dock em 2 níveis: 6 pilares fixos + sub-barra contextual ligada ao estado-hud.js.
-import { PILARES } from './catalogo.js?v=45ed9ef';
-import { assinarEstadoHud, definirEstadoHud, obterEstadoHud } from './estado-hud.js?v=45ed9ef';
+import { PILARES } from './catalogo.js?v=cfa8d96';
+import { assinarEstadoHud, definirEstadoHud, obterEstadoHud } from './estado-hud.js?v=cfa8d96';
 
 const $ = (id) => document.getElementById(id);
 
