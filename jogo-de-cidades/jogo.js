@@ -1,12 +1,14 @@
 // A casca da tela: manda ações ao worker (que roda o Rust) e aplica a resposta. O que a tela mostra e
 // faz com cada ação está no Rust (web/src/tela); aqui fica só o que é do navegador.
-import { carregarPonte } from './ponte.js?v=e530b1b';
-import { criarMapa } from './mapa.js?v=e530b1b';
-import { anotar, medir } from './medidor.js?v=e530b1b';
-import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=e530b1b';
+import { carregarPonte } from './ponte.js?v=a90d658';
+import { criarMapa } from './mapa.js?v=a90d658';
+import { anotar, medir } from './medidor.js?v=a90d658';
+import { alternarMudo, mudo, somConstruir, somDemolir } from './audio.js?v=a90d658';
+import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=a90d658';
 
 // O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';
+const CHAVE_NOITE = 'jogo-cidades-noite';
 const ARQUIVO_MAXIMO = 1_000_000;
 // Um função por aviso, com o nome literal: o teste de tela reconhece cada prazo pelo texto.
 const FIM_DO_AVISO = {
@@ -105,6 +107,7 @@ async function mandar(acao) {
     }
   }
   for (const efeito of r.efeitos) efeitoDe(efeito);
+  return r;
 }
 
 /** Os efeitos que só o navegador faz, na ordem em que o Rust os manda. */
@@ -232,6 +235,8 @@ document.addEventListener('click', (evento) => {
   delete dados.html;
   delete dados.rotulo;
   if (dados.acao === 'mapas') return abrirMenu($('lista-mapas').hidden);
+  if (dados.controle === 'noite') return alternarNoite();
+  if (dados.controle === 'mudo') return alternarSom();
   if (dados.acao === 'sim-importar') return $('arquivo').click();
   if (dados.acao === 'sim-nova') return mandar({ tipo: 'nova', comeco: dados.comeco });
   if (Object.keys(dados).length === 0) return;
@@ -243,8 +248,31 @@ document.addEventListener('click', (evento) => {
   mandar({ tipo: 'botao', dados, onde, campo });
 });
 
+function aplicarControles() {
+  const noite = document.body.classList.contains('noite');
+  document.querySelector('[data-controle="noite"]')?.setAttribute('aria-pressed', String(noite));
+  document.querySelector('[data-controle="mudo"]')?.setAttribute('aria-pressed', String(mudo()));
+}
+
+function alternarNoite() {
+  const ativo = document.body.classList.toggle('noite');
+  gravar(CHAVE_NOITE, ativo ? '1' : '0');
+  aplicarControles();
+}
+
+function alternarSom() {
+  alternarMudo();
+  aplicarControles();
+}
+
 $('aviso').addEventListener('click', () => mandar({ tipo: 'botao', dados: { acao: 'aviso' } }));
-$('confirmar').onclick = () => mandar({ tipo: 'confirmar' });
+$('confirmar').onclick = async () => {
+  const atual = ferramenta;
+  const r = await mandar({ tipo: 'confirmar' });
+  if (r?.salvo == null) return;
+  if (atual === 'Demolir') somDemolir();
+  else somConstruir();
+};
 $('cancelar').onclick = () => mandar({ tipo: 'cancelar' });
 $('fechar').onclick = () => mandar({ tipo: 'fechar' });
 $('arquivo').onchange = () => {
@@ -286,13 +314,21 @@ document.addEventListener('keydown', (evento) => {
   }
 });
 
-// Atalhos rápidos: 1–6 ferramentas da barra, B demolir e H modo foto (oculta HUD).
+// Atalhos rápidos: 1–6 ferramentas da barra, B demolir, H modo foto, N modo noite e M mudo.
 document.addEventListener('keydown', (evento) => {
-  if (!aberta || $('dialogo').open || evento.ctrlKey || evento.metaKey || evento.altKey) return;
+  if (!aberta || $('dialogo').open || evento.repeat || evento.ctrlKey || evento.metaKey || evento.altKey) return;
   if (evento.target.matches('input, textarea, select')) return;
   const k = evento.key.toLowerCase();
   if (k === 'h') {
     document.body.classList.toggle('sem-hud');
+    return;
+  }
+  if (k === 'n') {
+    alternarNoite();
+    return;
+  }
+  if (k === 'm') {
+    alternarSom();
     return;
   }
   if (k === 'b') {
@@ -316,6 +352,12 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('pagehide', salvar);
 
 async function iniciar() {
+  try {
+    if (localStorage.getItem(CHAVE_NOITE) === '1') document.body.classList.add('noite');
+  } catch {
+    // sem armazenamento
+  }
+  aplicarControles();
   try {
     ({ ponte, chamar } = await carregarPonte());
   } catch (erro) {

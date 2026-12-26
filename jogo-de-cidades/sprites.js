@@ -1,6 +1,7 @@
 // Folha procedural de sprites 2.5D ilustrados (zero dependências externas).
 // Cada sprite é pintado em uma célula de 160 × 160 px com projeção oblíqua (fachada + telhado + sombra).
-import { desenhosServicos } from './sprites-servicos.js?v=e530b1b';
+import { desenhosServicos } from './sprites-servicos.js?v=a90d658';
+import { desenhosVeiculos } from './sprites-veiculos.js?v=a90d658';
 
 const CELL = 160;
 const PAD = 4;
@@ -270,6 +271,7 @@ const DESENHOS = {
     ctx.fillRect(48, 124, 60, 10);
   },
   ...desenhosServicos({ caixa25d, telhadoDuasAguas, arvore, baseTerreno }),
+  ...desenhosVeiculos(),
 };
 
 /**

@@ -225,6 +225,24 @@ body.sem-hud #topo, body.sem-hud #sobre, body.sem-hud #base, body.sem-hud nav {
   opacity: 0;
   pointer-events: none;
 }
+body.noite #mapa { filter: brightness(0.62) saturate(0.95) hue-rotate(8deg); }
+body.noite #veiculos { filter: brightness(0.78); }
+#lista-mapas button[data-controle] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+#lista-mapas button[data-controle] svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
 
 #legenda {
   align-self: flex-start;

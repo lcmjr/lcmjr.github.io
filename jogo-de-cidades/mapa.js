@@ -1,12 +1,12 @@
 // Mapa e gestos. Não sabe nada das regras: devolve células e áreas tocadas. Quem desenha é o motor (WebGL2).
-import { medir } from './medidor.js?v=e530b1b';
-import { criarMotor } from './motor.js?v=e530b1b';
+import { medir } from './medidor.js?v=a90d658';
+import { criarMotor } from './motor.js?v=a90d658';
 
 export const LADO = 128;
 /** Bytes por célula da grade: tipo, ocupação, ligada, padrão, nível, quanto cabe e bairro. */
 export const CAMPOS = 7;
 export const TIPOS = ['Livre', 'Agua', 'Rua', 'Moradia', 'Comercio', 'Industria', 'Predio', 'Ponte', 'Obra'];
-const ZOOM_MAXIMO = 48;
+const ZOOM_MAXIMO = 72;
 const FOLGA_DO_TOQUE = 8;
 const SEGURAR_MS = 500;
 
