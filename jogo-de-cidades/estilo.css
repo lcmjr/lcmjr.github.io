@@ -190,7 +190,14 @@ main { position: relative; flex: 1; min-height: 0; background: #1d2a22; }
 }
 #aviso.largo { order: 1; flex-basis: 100%; }
 
-#mapas { position: relative; z-index: 4; margin-left: auto; pointer-events: auto; }
+#botao-desfazer {
+  margin-left: auto;
+  pointer-events: auto;
+  background: var(--fundo-vidro);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--sombra-sm);
+}
+#mapas { position: relative; z-index: 4; pointer-events: auto; }
 #botao-mapas {
   background: var(--fundo-vidro);
   backdrop-filter: blur(8px);
@@ -358,7 +365,7 @@ body.noite #veiculos { filter: brightness(0.78); }
 
 nav {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 5px;
   padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--linha);
@@ -372,7 +379,7 @@ nav button {
 nav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 dialog {
-  width: min(360px, calc(100% - 32px));
+  width: min(380px, calc(100% - 32px));
   border: 1px solid var(--borda);
   border-radius: var(--raio-painel);
   padding: 20px;
@@ -384,8 +391,15 @@ dialog::backdrop { background: rgb(0 0 0 / 70%); backdrop-filter: blur(4px); }
 dialog p { margin: 10px 0 18px; color: var(--suave); }
 .bairros { list-style: none; padding: 0; }
 #opcoes .resumo { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--suave); }
+#opcoes > .sub-abas { display: flex; gap: 6px; flex-basis: 100%; order: -3; }
+#opcoes > .sub-abas button { flex: 1 1 0; }
 #opcoes > #cartoes { order: -1; }
 #opcoes > .resumo { order: -2; }
+.slots-lista { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.slot-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--linha); font-size: 14px; }
+.slot-item small { display: block; color: var(--suave); font-size: 12px; }
+.slot-acoes { display: flex; gap: 4px; flex: none; }
+.slot-acoes button { padding: 6px 10px; font-size: 13px; }
 
 @media (min-width: 768px) {
   #topo {

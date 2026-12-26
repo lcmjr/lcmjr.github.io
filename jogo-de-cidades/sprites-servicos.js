@@ -163,6 +163,27 @@ export function desenhosServicos({ caixa25d, telhadoDuasAguas, arvore, baseTerre
       baseTerreno(ctx, '#6b5e47');
       caixa25d(ctx, 24, 72, 108, 56, 30, { parede: '#78716c', sombra: '#57534e', teto: '#65a30d', janelas: 3 });
     },
+    srv_Reciclagem(ctx) {
+      baseTerreno(ctx, '#4b6b57');
+      caixa25d(ctx, 22, 72, 112, 54, 30, { parede: '#e2e8f0', sombra: '#94a3b8', teto: '#16a34a', janelas: 3, corJanela: '#bbf7d0' });
+      ctx.fillStyle = '#0ea5e9';
+      ctx.fillRect(42, 86, 18, 12);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(70, 86, 18, 12);
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(98, 86, 18, 12);
+    },
+    srv_Praca(ctx) {
+      baseTerreno(ctx, '#65a30d');
+      ctx.fillStyle = '#e7e5e4';
+      ctx.fillRect(28, 60, 104, 76);
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(80, 98, 18, 0, Math.PI * 2);
+      ctx.fill();
+      arvore(ctx, 42, 72, 13);
+      arvore(ctx, 118, 72, 13);
+    },
     srv_Garagem(ctx) {
       baseTerreno(ctx, '#475569');
       caixa25d(ctx, 22, 70, 114, 56, 30, { parede: '#334155', sombra: '#1e293b', teto: '#0ea5e9', janelas: 4, corJanela: '#bae6fd' });
@@ -170,6 +191,10 @@ export function desenhosServicos({ caixa25d, telhadoDuasAguas, arvore, baseTerre
     srv_Estacao(ctx) {
       baseTerreno(ctx, '#64748b');
       caixa25d(ctx, 22, 70, 116, 56, 34, { parede: '#b45309', sombra: '#78350f', teto: '#d97706', janelas: 5, corJanela: '#fef3c7' });
+    },
+    srv_Metro(ctx) {
+      baseTerreno(ctx, '#334155');
+      caixa25d(ctx, 28, 76, 104, 48, 22, { parede: '#1d4ed8', sombra: '#1e3a8a', teto: '#3b82f6', janelas: 4, corJanela: '#dbeafe' });
     },
     srv_Cemiterio(ctx) {
       baseTerreno(ctx, '#4b7a48');

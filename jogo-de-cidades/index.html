@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#141920">
   <title>Jogo de cidades</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="estilo.css?v=6582dc7">
-  <script type="module" src="jogo.js?v=6582dc7"></script>
+  <link rel="stylesheet" href="estilo.css?v=3310abc">
+  <script type="module" src="jogo.js?v=3310abc"></script>
 </head>
 <body>
   <header id="topo">
@@ -39,11 +39,12 @@
         <span><i><b id="demanda-2"></b></i><em>I</em></span>
       </div>
       <button id="aviso" aria-live="polite" hidden></button>
+      <button id="botao-desfazer" data-acao="desfazer" title="Desfazer (Ctrl+Z)" disabled>Desfazer</button>
       <div id="mapas">
         <button id="botao-mapas" data-acao="mapas" aria-expanded="false" aria-controls="lista-mapas">Mapas</button>
         <div id="lista-mapas" role="group" aria-label="Mapas" hidden>
           <button data-mapa="">Normal</button>
-          <span class="cat-mapa">Infraestrutura</span>
+          <span class="cat-mapa">Infra</span>
           <button data-mapa="Agua">Água</button>
           <button data-mapa="Esgoto">Esgoto</button>
           <button data-mapa="Energia">Luz</button>
@@ -54,18 +55,20 @@
           <button data-mapa="Educacao">Escola</button>
           <button data-mapa="Policia">Polícia</button>
           <button data-mapa="Bombeiros">Bombeiros</button>
-          <span class="cat-mapa">Fluxos e Ambiente</span>
-          <button data-mapa="Onibus" hidden>Ônibus</button>
-          <button data-mapa="Transito">Trânsito</button>
+          <span class="cat-mapa">Ambiente</span>
           <button data-mapa="Poluicao">Poluição</button>
           <button data-mapa="Ruido">Ruído</button>
           <button data-mapa="Terreno">Valor do terreno</button>
           <button data-mapa="Idades">Idades</button>
+          <span class="cat-mapa">Fluxos</span>
+          <button data-mapa="Onibus" hidden>Ônibus</button>
+          <button data-mapa="Transito">Trânsito</button>
           <span class="cat-mapa">Visual e Som</span>
           <button type="button" data-controle="noite" aria-pressed="false" title="Modo noite (N)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>Noite</button>
           <button type="button" data-controle="mudo" aria-pressed="false" title="Silenciar som (M)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg>Mudo</button>
+          <button type="button" data-controle="cidades">Cidades / Slots</button>
         </div>
       </div>
     </div>
@@ -91,8 +94,6 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3 4 21M17 3l3 18M12 4v3M12 11v3M12 18v2"/></svg>Rua</button>
     <button data-grupo="zonas" aria-pressed="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Zonas</button>
-    <button data-grupo="bairros" aria-pressed="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM3 12h18M12 3v18"/></svg>Bairros</button>
     <button data-grupo="predios" aria-pressed="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-6h4v6"/></svg>Prédios</button>
     <button data-ferramenta="Demolir" aria-pressed="false">

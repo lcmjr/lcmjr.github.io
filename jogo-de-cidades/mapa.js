@@ -1,6 +1,6 @@
 // Mapa e gestos. Não sabe nada das regras: devolve células e áreas tocadas. Quem desenha é o motor (WebGL2).
-import { medir } from './medidor.js?v=6582dc7';
-import { criarMotor } from './motor.js?v=6582dc7';
+import { medir } from './medidor.js?v=3310abc';
+import { criarMotor } from './motor.js?v=3310abc';
 
 export const LADO = 128;
 /** Bytes por célula da grade: tipo, ocupação, ligada, padrão, nível, quanto cabe e bairro. */
@@ -176,11 +176,14 @@ export function criarMapa(canvas, animados, opcoes) {
     rascunho = null;
     redesenhar();
     if (evento.type === 'pointercancel') return;
-    if (gesto.forma) {
+    if (evento.altKey && !gesto.andou) {
+      const { x, y } = noMapa(posicao(evento));
+      if (x >= 0 && x < LADO && y >= 0 && y < LADO) opcoes.tocar(Math.floor(y), Math.floor(x), true);
+    } else if (gesto.forma) {
       if (feito) opcoes.area(feito);
     } else if (!gesto.andou) {
       const { x, y } = noMapa(posicao(evento));
-      if (x >= 0 && x < LADO && y >= 0 && y < LADO) opcoes.tocar(Math.floor(y), Math.floor(x));
+      if (x >= 0 && x < LADO && y >= 0 && y < LADO) opcoes.tocar(Math.floor(y), Math.floor(x), false);
     }
   };
   // Sem isto o Chrome trata um arrasto rápido como arremesso e engole o toque seguinte
@@ -316,6 +319,14 @@ export function criarMapa(canvas, animados, opcoes) {
     centralizar() {
       Object.assign(vista, { x: 49, y: 50, z: 32 });
       enquadrar();
+    },
+    seguir(x, y) {
+      Object.assign(vista, { x, y });
+      canvas.dataset.seguindo = `${x.toFixed(2)},${y.toFixed(2)}`;
+      enquadrar();
+    },
+    pararDeSeguir() {
+      delete canvas.dataset.seguindo;
     },
   };
 }
