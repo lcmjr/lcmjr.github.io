@@ -1,7 +1,7 @@
 // Carrega o wasm e troca JSON com ele pelo buffer. São duas instâncias: a da página só tem o motor de
 // desenho; a cidade fica na do worker (worker.js), para o dia não travar a tela.
 export async function carregarPonte() {
-  const resposta = await fetch(new URL('jogo.wasm?v=eae40da', import.meta.url));
+  const resposta = await fetch(new URL('jogo.wasm?v=c28ea5a', import.meta.url));
   if (!resposta.ok) throw new Error(`jogo.wasm: ${resposta.status}`);
   const { module, instance } = await WebAssembly.instantiate(await resposta.arrayBuffer());
   return { ponte: ponteDe(instance), chamar: criarCliente(module) };
@@ -9,7 +9,7 @@ export async function carregarPonte() {
 
 /** `chamar(mensagem)` devolve a Promise da resposta do worker; `body[data-ocupado]` enquanto há pedido aberto. */
 function criarCliente(modulo) {
-  const worker = new Worker(new URL('worker.js?v=eae40da', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('worker.js?v=c28ea5a', import.meta.url), { type: 'module' });
   const abertos = new Map();
   let ultimo = 0;
   let falha;

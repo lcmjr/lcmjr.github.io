@@ -1,10 +1,11 @@
 // A casca da tela: manda ações ao worker (que roda o Rust) e aplica a resposta. O que a tela mostra e
 // faz com cada ação está no Rust (web/src/tela); aqui fica só o que é do navegador.
-import { carregarPonte } from './ponte.js?v=eae40da';
-import { criarMapa } from './mapa.js?v=eae40da';
-import { anotar, medir } from './medidor.js?v=eae40da';
-import { alternarMudo, mudo, somConstruir, somDemolir } from './audio.js?v=eae40da';
-import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=eae40da';
+import { carregarPonte } from './ponte.js?v=c28ea5a';
+import { criarMapa } from './mapa.js?v=c28ea5a';
+import { anotar, medir } from './medidor.js?v=c28ea5a';
+import { alternarMudo, mudo, somConstruir, somDemolir } from './audio.js?v=c28ea5a';
+import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=c28ea5a';
+import { salvarSlot } from './saves.js?v=c28ea5a';
 
 // O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';
@@ -180,6 +181,7 @@ async function passarDia() {
 function salvar() {
   if (!aberta || quebrado) return;
   const falhou = !gravar(CHAVE, salvo);
+  if (!falhou && salvo != null) salvarSlot(1, salvo);
   if (falhou !== falhaAoSalvar) {
     falhaAoSalvar = falhou;
     mandar({ tipo: 'salvou', falhou });

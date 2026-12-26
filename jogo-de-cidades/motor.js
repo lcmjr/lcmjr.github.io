@@ -1,7 +1,7 @@
 // Desenho do mapa pela placa (WebGL2). Recebe a lista de peças do Rust e desenha cada uma como retângulo.
 // Não sabe de rua, zona nem prédio: só de peças, de câmera e da folha de letras e ícones.
-import { ICONES } from './icones.js?v=eae40da';
-import { pintarSprites } from './sprites.js?v=eae40da';
+import { ICONES } from './icones.js?v=c28ea5a';
+import { pintarSprites } from './sprites.js?v=c28ea5a';
 
 // `?semdesenho` não manda nada à placa: só os testes de painel usam, sem custo de desenho.
 const semDesenho = new URLSearchParams(location.search).has('semdesenho');
@@ -69,9 +69,17 @@ in vec2 vPos;
 in vec4 vCor;
 in vec2 vUv;
 uniform sampler2D folha;
+uniform float noite;
 out vec4 saida;
 float suave(float d) {
   return clamp(d + 0.5, 0.0, 1.0);
+}
+vec4 comNoite(vec4 c) {
+  if (noite > 0.5 && c.a > 0.0) {
+    vec3 u = c.rgb / c.a;
+    if (!(u.r > 0.88 && u.g > 0.78 && u.b < 0.76 && (u.r - u.b) > 0.18)) c.rgb *= vec3(0.58, 0.65, 0.85);
+  }
+  return c;
 }
 void main() {
   vec2 s = vHi - vLo;
@@ -79,7 +87,7 @@ void main() {
   if (vForma == 9u) {
     vec4 t = texture(folha, vUv);
     if (t.a <= 0.01) discard;
-    saida = vec4(t.rgb * vCor.rgb * vCor.a, t.a * vCor.a);
+    saida = comNoite(vec4(t.rgb * vCor.rgb * vCor.a, t.a * vCor.a));
     return;
   }
   if (vForma == 3u || vForma == 4u) {
@@ -88,7 +96,7 @@ void main() {
     float a = (vForma == 3u ? t.r : t.r + t.g) * vCor.a;
     if (a <= 0.0) discard;
     vec3 contorno = vForma == 4u ? vec3(17.0 / 255.0) * t.g : vec3(0.0);
-    saida = vec4((vCor.rgb * t.r + contorno) * vCor.a, a);
+    saida = comNoite(vec4((vCor.rgb * t.r + contorno) * vCor.a, a));
     return;
   }
   float cov = 1.0;
@@ -149,7 +157,7 @@ void main() {
     cov = suave(s.x / 24.0 - min(r, passo - r) / sqrt(2.0));
   }
   if (cov <= 0.0) discard;
-  saida = vec4(vCor.rgb * vCor.a, vCor.a) * cov;
+  saida = comNoite(vec4(vCor.rgb * vCor.a, vCor.a) * cov);
 }`;
 
 /**
@@ -246,7 +254,7 @@ function montarPlaca(gl, folha) {
   };
 
   const uniforme = (nome) => gl.getUniformLocation(programa, nome);
-  const [origem, zoom, dpr, tela] = ['origem', 'zoom', 'dpr', 'tela'].map(uniforme);
+  const [origem, zoom, dpr, tela, noite] = ['origem', 'zoom', 'dpr', 'tela', 'noite'].map(uniforme);
   // Fundo verde-floresta escuro (combina com FUNDO no Rust).
   gl.clearColor(0x24 / 255, 0x35 / 255, 0x2a / 255, 1);
   gl.enable(gl.BLEND);
@@ -260,7 +268,7 @@ function montarPlaca(gl, folha) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.uniform1i(uniforme('folha'), 0);
-  return { fixa, viva, enviar, origem, zoom, dpr, tela };
+  return { fixa, viva, enviar, origem, zoom, dpr, tela, noite };
 }
 
 /**
@@ -304,7 +312,7 @@ export function criarMotor(gl, canvas, ponte, aoRestaurar) {
     /** `vista` tem x, y e z (centro em células e zoom em pixels CSS por célula). */
     desenhar(vista, { largura, altura, dpr: escala, agora, semMovimento }) {
       if (!placa) return 0;
-      const { fixa, viva, enviar, origem, zoom, dpr, tela } = placa;
+      const { fixa, viva, enviar, origem, zoom, dpr, tela, noite } = placa;
       const bits = ponte.quadro(vista, largura, altura, escala, agora, semMovimento);
       if (bits & 1) enviar(fixa, ponte.lista(0), gl.STATIC_DRAW);
       enviar(viva, ponte.lista(1), gl.DYNAMIC_DRAW);
@@ -315,6 +323,7 @@ export function criarMotor(gl, canvas, ponte, aoRestaurar) {
       gl.uniform1f(zoom, vista.z * escala);
       gl.uniform1f(dpr, escala);
       gl.uniform2f(tela, canvas.width, canvas.height);
+      gl.uniform1f(noite, document.body.classList.contains('noite') ? 1.0 : 0.0);
       if (!semDesenho) for (const lista of [fixa, viva]) {
         gl.bindVertexArray(lista.vao);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, lista.quantos);
