@@ -3,9 +3,17 @@
   --texto: #16181a;
   --suave: #4d5358;
   --fundo: #fff;
+  --superficie: #f6f7f8;
   --linha: #c9ccd1;
+  --borda: #6b7178;
   --acao: #14532d;
+  --acao-hover: #1b6b3a;
   --ruim: #9b0f0f;
+  --foco: #1d4ed8;
+  --sombra-sm: 0 2px 8px rgb(16 24 40 / 12%);
+  --sombra-md: 0 6px 20px rgb(16 24 40 / 18%);
+  --raio: 10px;
+  --raio-painel: 14px;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -26,26 +34,38 @@ button {
   min-height: 44px;
   min-width: 44px;
   padding: 8px 12px;
-  border: 1px solid #6b7178;
+  border: 1px solid var(--borda);
   border-radius: 8px;
   background: var(--fundo);
   color: var(--texto);
   font: inherit;
   font-weight: 600;
+  cursor: pointer;
   touch-action: manipulation;
+  transition: background-color 120ms ease, border-color 120ms ease, transform 80ms ease;
 }
+@media (hover: hover) {
+  button:not(:disabled):hover { background: var(--superficie); border-color: var(--texto); }
+  button[aria-pressed='true']:not(:disabled):hover,
+  button.principal:not(:disabled):hover { background: var(--acao-hover); border-color: var(--acao-hover); }
+}
+button:not(:disabled):active { transform: translateY(1px); }
 button[aria-pressed='true'], button.principal {
   background: var(--acao);
   border-color: var(--acao);
   color: #fff;
 }
-button:disabled { background: #e6e7e9; border-color: var(--linha); color: #5c6166; }
-button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 1px; }
+button:disabled { background: #e6e7e9; border-color: var(--linha); color: #5c6166; cursor: default; }
+button:focus-visible, input:focus-visible { outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--foco); }
+@media (prefers-reduced-motion: reduce) {
+  button { transition: none; }
+  button:not(:disabled):active { transform: none; }
+}
 .negativo { color: var(--ruim); }
 .botoes { display: flex; flex-wrap: wrap; gap: 8px; }
 .botoes > button { flex: 1 1 0; }
-/* Os sete serviços quebram em linhas. */
-#opcoes > button { flex: 1 1 78px; padding: 4px; font-size: 14px; }
+/* Os sete serviços quebram em linhas sem partir palavras ao meio. */
+#opcoes > button { flex: 1 1 86px; padding: 6px 4px; font-size: 14px; overflow-wrap: normal; }
 /* O mapa fica à vista: as opções rolam em vez de cobrir o toque no meio do mapa. */
 #opcoes { max-height: 30dvh; overflow-y: auto; overscroll-behavior: contain; }
 #opcoes small { display: block; font-size: 11px; font-weight: 400; }
@@ -53,9 +73,9 @@ button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 1px; }
 #cartoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; flex-basis: 100%; }
 #cartoes button { padding: 6px 4px; font-size: 14px; line-height: 1.25; }
 #cartoes small { margin-top: 2px; }
-/* Quatro cartões de saúde numa fileira só: em duas, a tela estreita fica quase sem mapa. */
-#cartoes[aria-label="Prédios de saúde"] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-#cartoes[aria-label="Prédios de saúde"] button { padding: 6px 2px; font-size: 13px; overflow-wrap: anywhere; }
+/* Cartões de saúde em 3 colunas para caber sem quebrar palavras em telas estreitas. */
+#cartoes[aria-label="Prédios de saúde"] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+#cartoes[aria-label="Prédios de saúde"] button { padding: 6px 4px; font-size: 13px; overflow-wrap: break-word; }
 
 #topo { padding: calc(6px + env(safe-area-inset-top)) 8px 8px; border-bottom: 1px solid var(--linha); }
 #numeros { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 6px; }
@@ -64,10 +84,15 @@ button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 1px; }
 #numeros > div { display: flex; flex-direction: column; justify-content: flex-end; }
 #numeros dd { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (max-width: 400px) { #numeros { column-gap: 4px; } #numeros dt { font-size: 11px; } #numeros dd { font-size: 15px; } }
-/* Área de toque de 44 px sem aumentar o topo: cobre também o rótulo. */
+/* Área de toque >= 44 px cobrindo rótulo + valor sem esconder o rótulo nem invadir y < 0. */
 #satisfacao {
-  display: block; min-width: 48px; min-height: 0; margin: -24px 0 -4px; padding: 24px 0 4px;
-  border: 0; background: none; font: inherit; text-align: left; text-decoration: underline dotted; text-underline-offset: 3px;
+  display: inline-flex; align-items: center; min-width: 44px; min-height: 44px;
+  margin: -18px -6px -4px; padding: 18px 6px 4px;
+  border: 0; border-radius: 6px; background: transparent;
+  font: inherit; text-align: left; text-decoration: underline dotted; text-underline-offset: 3px;
+}
+@media (hover: hover) {
+  #satisfacao:hover { background: rgb(20 83 45 / 8%); }
 }
 #tempo { display: grid; grid-template-columns: repeat(4, 1fr) 44px; gap: 6px; margin-top: 6px; }
 #tempo > div { display: contents; }
@@ -88,7 +113,7 @@ main { position: relative; flex: 1; min-height: 0; }
 }
 #veiculos { pointer-events: none; }
 #sobre {
-  z-index: 1;
+  z-index: 2;
   position: absolute;
   inset: 8px 8px auto;
   display: flex;
@@ -97,7 +122,7 @@ main { position: relative; flex: 1; min-height: 0; }
   flex-wrap: wrap;
   pointer-events: none;
 }
-#demanda, #aviso { border: 1px solid #6b7178; border-radius: 8px; background: var(--fundo); }
+#demanda, #aviso { border: 1px solid var(--borda); border-radius: 8px; background: var(--fundo); box-shadow: var(--sombra-sm); }
 #demanda { display: flex; gap: 6px; padding: 4px 8px; font-size: 12px; font-weight: 700; text-align: center; }
 #demanda i { display: flex; align-items: flex-end; width: 12px; height: 26px; background: #e3e4e6; }
 #demanda b { width: 100%; }
@@ -115,8 +140,15 @@ main { position: relative; flex: 1; min-height: 0; }
 #demanda .negativa em::before { content: '−'; }
 #aviso { flex: 1; min-width: 0; text-align: left; font-size: 15px; pointer-events: auto; }
 #aviso.largo { order: 1; flex-basis: 100%; }
-#mapas { position: relative; margin-left: auto; pointer-events: auto; }
-#lista-mapas { position: absolute; top: 100%; right: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: min(260px, 70vw); max-height: 50dvh; overflow-y: auto; padding-top: 4px; }
+#mapas { position: relative; z-index: 4; margin-left: auto; pointer-events: auto; }
+#lista-mapas {
+  position: absolute; top: 100%; right: 0;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+  width: min(296px, 78vw); max-height: 50dvh; overflow-y: auto;
+  margin-top: 4px; padding: 6px;
+  background: var(--fundo); border: 1px solid var(--linha); border-radius: 12px; box-shadow: var(--sombra-md);
+}
+#lista-mapas button { padding: 8px 6px; font-size: 14px; overflow-wrap: normal; }
 #lista-mapas small { display: block; font-size: 11px; font-weight: 400; }
 /* As mesmas cores e marcas das ruas pintadas em mapa.js. */
 #legenda {
@@ -126,9 +158,10 @@ main { position: relative; flex: 1; min-height: 0; }
   gap: 2px 8px;
   margin: 0 8px 6px;
   padding: 4px 6px;
-  border: 1px solid #6b7178;
+  border: 1px solid var(--borda);
   border-radius: 8px;
   background: var(--fundo);
+  box-shadow: var(--sombra-sm);
   font-size: 12px;
   list-style: none;
 }
@@ -152,6 +185,7 @@ main { position: relative; flex: 1; min-height: 0; }
 #legenda { max-width: calc(100% - 16px); }
 
 #base {
+  z-index: 3;
   position: absolute;
   inset: auto 0 0;
   display: flex;
@@ -167,7 +201,7 @@ main { position: relative; flex: 1; min-height: 0; }
   max-height: 50dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-radius: 14px 14px 0 0;
+  border-radius: var(--raio-painel) var(--raio-painel) 0 0;
   box-shadow: 0 -2px 10px rgb(0 0 0 / 20%);
   padding: 8px 14px 14px;
 }
@@ -182,8 +216,26 @@ main { position: relative; flex: 1; min-height: 0; }
 .enfeite.Industrial { background: #8a6a3a; }
 #painel dl div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
 #painel dd { font-variant-numeric: tabular-nums; }
+#painel input {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  font: inherit;
+  color: var(--texto);
+  background: var(--fundo);
+}
 /* Os botões do prédio ficam à vista mesmo com a tabela rolando. */
-#painel .acoes { position: sticky; bottom: -14px; margin-bottom: -14px; padding: 6px 0 14px; background: var(--fundo); }
+#painel .acoes {
+  position: sticky;
+  bottom: -14px;
+  margin: 10px 0 -14px;
+  padding: 10px 0 14px;
+  border-top: 1px solid var(--linha);
+  box-shadow: 0 -4px 10px rgb(16 24 40 / 8%);
+  background: var(--fundo);
+}
 #painel .acoes p { margin-bottom: 0; }
 #painel button.ramo { display: block; width: 100%; margin: 6px 0; padding: 4px 8px; }
 #painel .ramo small { display: block; font-size: 13px; font-weight: 400; }
@@ -202,6 +254,7 @@ main { position: relative; flex: 1; min-height: 0; }
 .imposto b { min-width: 3em; text-align: center; font-variant-numeric: tabular-nums; }
 #painel table { width: 100%; border-collapse: collapse; margin: 8px 0; table-layout: fixed; font-size: 15px; }
 #painel th, #painel td { padding: 5px 4px; border-bottom: 1px solid var(--linha); text-align: right; }
+#painel td { font-variant-numeric: tabular-nums; }
 #painel th[scope='row'] { text-align: left; font-weight: 400; color: var(--suave); }
 
 nav {
@@ -210,11 +263,12 @@ nav {
   gap: 4px;
   padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--linha);
+  background: var(--fundo);
 }
 nav button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 12px; }
 nav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-dialog { width: min(360px, calc(100% - 32px)); border: 1px solid var(--linha); border-radius: 14px; padding: 20px; color: var(--texto); }
+dialog { width: min(360px, calc(100% - 32px)); border: 1px solid var(--linha); border-radius: var(--raio-painel); padding: 20px; color: var(--texto); box-shadow: var(--sombra-md); }
 dialog::backdrop { background: rgb(0 0 0 / 55%); }
 dialog p { margin: 10px 0 18px; }
 .bairros { list-style: none; padding: 0; }
@@ -222,3 +276,38 @@ dialog p { margin: 10px 0 18px; }
 /* Com cartões abertos, eles vêm primeiro: os números ficam inteiros à vista e os serviços rolam abaixo. */
 #opcoes > #cartoes { order: -1; }
 #opcoes > .resumo { order: -2; }
+
+@media (min-width: 768px) {
+  #topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
+  }
+  #numeros { gap: 20px; }
+  #tempo { margin-top: 0; grid-template-columns: repeat(4, minmax(56px, 72px)) 56px; }
+  #aviso { flex: 0 1 480px; max-width: 480px; }
+  #previa, #opcoes {
+    width: min(640px, calc(100% - 24px));
+    margin: 0 auto 8px;
+    border: 1px solid var(--linha);
+    border-radius: var(--raio-painel);
+    box-shadow: var(--sombra-md);
+  }
+  #painel {
+    position: fixed;
+    top: 124px;
+    right: 12px;
+    bottom: 84px;
+    width: 380px;
+    max-height: none;
+    border: 1px solid var(--linha);
+    border-radius: var(--raio-painel);
+    box-shadow: var(--sombra-md);
+  }
+  nav {
+    gap: 8px;
+    padding: 6px max(12px, calc(50% - 320px)) calc(6px + env(safe-area-inset-bottom));
+  }
+}

@@ -15,6 +15,17 @@ export function escrever(elemento, html) {
 
 // A classe da barra vai no `span` que a contém; a de demanda-alta, no pai direto.
 const paiDaBarra = (el) => (el.id === 'demanda-alta' ? el.parentElement : el.closest('span'));
+const escapar = (s) => s.replace(/["\\]/g, '\\$&');
+const ATRIBUTOS_FOCO = ['acao', 'ferramenta', 'ramo', 'politica', 'bairro'];
+
+function seletorDeFoco(el, ativo) {
+  if (!ativo || !el.contains(ativo)) return null;
+  if (ativo.ariaLabel) return `[aria-label="${escapar(ativo.ariaLabel)}"]`;
+  const partes = ATRIBUTOS_FOCO.filter((k) => ativo.dataset?.[k] !== undefined).map(
+    (k) => `[data-${k}="${escapar(ativo.dataset[k])}"]`,
+  );
+  return partes.length ? partes.join('') : null;
+}
 
 /** Um `Elemento` do Rust: só os campos presentes são escritos. */
 function aplicar(item) {
@@ -22,10 +33,10 @@ function aplicar(item) {
   if (item.texto != null && el.textContent !== item.texto) el.textContent = item.texto;
   if (item.html != null) {
     if (item.id === 'painel-corpo') {
-      // Reescrever o painel leva o foco junto: volta ao botão de mesmo nome.
-      const focado = el.contains(document.activeElement) && document.activeElement.ariaLabel;
+      // Reescrever o painel leva o foco junto: volta ao botão equivalente.
+      const seletor = seletorDeFoco(el, document.activeElement);
       if (dedoNoPainel === null) escrever(el, item.html);
-      if (focado) el.querySelector(`[aria-label="${focado}"]`)?.focus({ preventScroll: true });
+      if (seletor) el.querySelector(seletor)?.focus({ preventScroll: true });
     } else escrever(el, item.html);
   }
   if (item.oculto != null) el.hidden = item.oculto;
@@ -69,12 +80,12 @@ export function marcarVelocidade(nova) {
  * Escreve um desenho inteiro: o mapa (atualizar, marcar, bairros, carros, animar), os elementos, os botões e,
  * por último, a cobertura (sobrepor). `d` é { r, grade, fluxo }: a resposta lida, e a grade e o fluxo em bytes.
  */
-export function escreverTela({ r, grade, fluxo }, mapa) {
+export function escreverTela({ r, grade, fluxo, gradeNova = true, fluxoNovo = true }, mapa) {
   const m = r.mapa;
-  mapa.atualizar({ ...m.atualizar, grade });
+  mapa.atualizar({ ...m.atualizar, ...(gradeNova && grade ? { grade } : {}) });
   mapa.marcar(m.marcar && { area: semSentido(m.marcar.area), ruim: m.marcar.ruim });
   mapa.bairros(m.bairros);
-  mapa.carros(fluxo);
+  if (fluxoNovo && fluxo) mapa.carros(fluxo);
   mapa.animar(m.animar.hora, m.animar.trajetos, r.botoes.velocidade ? 1000 / r.botoes.velocidade : 0);
   // Os botões marcados saem depois das opções e antes do painel, como em jogo.js: um botão que o painel traz
   // só fica marcado no desenho seguinte.

@@ -1,9 +1,9 @@
 // A casca da tela: manda ações ao worker (que roda o Rust) e aplica a resposta. O que a tela mostra e
 // faz com cada ação está no Rust (web/src/tela); aqui fica só o que é do navegador.
-import { carregarPonte } from './ponte.js?v=127ce6a';
-import { criarMapa } from './mapa.js?v=127ce6a';
-import { anotar, medir } from './medidor.js?v=127ce6a';
-import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=127ce6a';
+import { carregarPonte } from './ponte.js?v=96c80a1';
+import { criarMapa } from './mapa.js?v=96c80a1';
+import { anotar, medir } from './medidor.js?v=96c80a1';
+import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=96c80a1';
 
 // O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';
@@ -84,9 +84,17 @@ async function mandar(acao) {
   pendentes--;
   if (r.salvo != null) salvo = r.salvo;
   if (r.botoes != null) {
-    ultimo = { r, grade: resposta.grade, fluxo: resposta.fluxo };
+    const grade = resposta.grade ?? ultimo?.grade;
+    const fluxo = resposta.fluxo ?? ultimo?.fluxo;
+    ultimo = { r, grade, fluxo };
     aberta = true;
-    if (!refazer) desenhoPendente = ultimo;
+    if (!refazer) {
+      desenhoPendente = {
+        ...ultimo,
+        gradeNova: Boolean(resposta.grade) || Boolean(desenhoPendente?.gradeNova),
+        fluxoNovo: Boolean(resposta.fluxo) || Boolean(desenhoPendente?.fluxoNovo),
+      };
+    }
     ajustarRelogio(r.botoes.velocidade);
   }
   if (pendentes === 0) {
@@ -258,6 +266,25 @@ for (const tipo of ['keydown', 'keyup']) {
     mandar({ tipo: 'espaco' });
   });
 }
+
+// Escape fecha em cascata: menu de mapas, prévia, painel ou ferramenta ativa.
+document.addEventListener('keydown', (evento) => {
+  if (evento.key !== 'Escape' || !aberta || $('dialogo').open) return;
+  evento.preventDefault();
+  if (!$('lista-mapas').hidden) {
+    const noMenu = $('lista-mapas').contains(document.activeElement);
+    abrirMenu(false);
+    if (noMenu) $('botao-mapas').focus({ preventScroll: true });
+  } else if (!$('previa').hidden) {
+    mandar({ tipo: 'cancelar' });
+  } else if (!$('painel').hidden) {
+    mandar({ tipo: 'fechar' });
+  } else if (ferramenta) {
+    const atual = ferramenta;
+    ferramenta = null;
+    mandar({ tipo: 'botao', dados: { ferramenta: atual } });
+  }
+});
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'hidden' || !aberta) return;

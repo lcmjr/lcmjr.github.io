@@ -1,7 +1,7 @@
 // Carrega o wasm e troca JSON com ele pelo buffer. São duas instâncias: a da página só tem o motor de
 // desenho; a cidade fica na do worker (worker.js), para o dia não travar a tela.
 export async function carregarPonte() {
-  const resposta = await fetch(new URL('jogo.wasm?v=127ce6a', import.meta.url));
+  const resposta = await fetch(new URL('jogo.wasm?v=96c80a1', import.meta.url));
   if (!resposta.ok) throw new Error(`jogo.wasm: ${resposta.status}`);
   const { module, instance } = await WebAssembly.instantiate(await resposta.arrayBuffer());
   return { ponte: ponteDe(instance), chamar: criarCliente(module) };
@@ -9,13 +9,14 @@ export async function carregarPonte() {
 
 /** `chamar(mensagem)` devolve a Promise da resposta do worker; `body[data-ocupado]` enquanto há pedido aberto. */
 function criarCliente(modulo) {
-  const worker = new Worker(new URL('worker.js?v=127ce6a', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('worker.js?v=96c80a1', import.meta.url), { type: 'module' });
   const abertos = new Map();
   let ultimo = 0;
   let falha;
   const marcar = () => document.body.toggleAttribute('data-ocupado', abertos.size > 0);
   worker.onmessage = ({ data: { id, resposta, erro } }) => {
     const pedido = abertos.get(id);
+    if (!pedido) return;
     abertos.delete(id);
     marcar();
     if (erro) pedido.reject(new Error(erro));
@@ -37,6 +38,9 @@ function criarCliente(modulo) {
     });
 }
 
+const ENCODER = new TextEncoder();
+const DECODER = new TextDecoder();
+
 export function ponteDe(instance) {
   const x = instance.exports;
   // Sempre uma visão nova: a memória pode crescer a cada chamada.
@@ -47,7 +51,7 @@ export function ponteDe(instance) {
       const tamanho = x.grade();
       return bytes(x.saida() >>> 0, tamanho).slice();
     },
-    /** Entrega ao motor a grade da cidade (3 bytes por célula); ele a guarda para a próxima mensagem `mapa`. */
+    /** Entrega ao motor a grade da cidade (7 bytes por célula); ele a guarda para a próxima mensagem `mapa`. */
     gradeDoMotor(grade) {
       const onde = x.entrada(grade.length) >>> 0;
       if (!onde) return;
@@ -66,16 +70,16 @@ export function ponteDe(instance) {
       if (!onde) return 'mensagem grande demais';
       bytes(onde, tamanho).set(mensagem);
       const erro = x.cena() >>> 0;
-      return erro ? new TextDecoder().decode(bytes(x.saida() >>> 0, erro)) : null;
+      return erro ? DECODER.decode(bytes(x.saida() >>> 0, erro)) : null;
     },
     /** Uma ação da página (`{acao, ambiente}`): a resposta do Rust, já lida (o worker chama). */
     agir(mensagem) {
-      const texto = new TextEncoder().encode(JSON.stringify(mensagem));
+      const texto = ENCODER.encode(JSON.stringify(mensagem));
       const onde = x.entrada(texto.length) >>> 0;
       if (!onde) return { erro: 'arquivo grande demais' };
       bytes(onde, texto.length).set(texto);
       const tamanho = x.agir() >>> 0;
-      return JSON.parse(new TextDecoder().decode(bytes(x.saida() >>> 0, tamanho)));
+      return JSON.parse(DECODER.decode(bytes(x.saida() >>> 0, tamanho)));
     },
     /** A rua inteira de (linha, coluna) na grade dada, ou nulo fora da rua. Quem chama é a página, que tem a grade. */
     ruaInteira(grade, linha, coluna) {
@@ -83,25 +87,25 @@ export function ponteDe(instance) {
       if (!onde) return null;
       bytes(onde, grade.length).set(grade);
       const tamanho = x.rua_inteira(linha, coluna) >>> 0;
-      return tamanho ? JSON.parse(new TextDecoder().decode(bytes(x.saida() >>> 0, tamanho))) : null;
+      return tamanho ? JSON.parse(DECODER.decode(bytes(x.saida() >>> 0, tamanho))) : null;
     },
     /** A forma do gesto da ferramenta ('linha', 'retangulo', 'predio'), ou nulo se o toque não marca área. */
     forma(ferramenta) {
-      const texto = new TextEncoder().encode(ferramenta ?? '');
+      const texto = ENCODER.encode(ferramenta ?? '');
       const onde = x.entrada(texto.length) >>> 0;
       if (!onde) return null;
       bytes(onde, texto.length).set(texto);
       const tamanho = x.forma() >>> 0;
-      return tamanho ? new TextDecoder().decode(bytes(x.saida() >>> 0, tamanho)) : null;
+      return tamanho ? DECODER.decode(bytes(x.saida() >>> 0, tamanho)) : null;
     },
     /** Mensagem do motor; devolve o texto do erro, ou nulo. */
     cena(mensagem) {
-      const texto = new TextEncoder().encode(JSON.stringify(mensagem));
+      const texto = ENCODER.encode(JSON.stringify(mensagem));
       const onde = x.entrada(texto.length) >>> 0;
       if (!onde) return 'mensagem grande demais';
       bytes(onde, texto.length).set(texto);
       const tamanho = x.cena() >>> 0;
-      return tamanho ? new TextDecoder().decode(bytes(x.saida() >>> 0, tamanho)) : null;
+      return tamanho ? DECODER.decode(bytes(x.saida() >>> 0, tamanho)) : null;
     },
     /** Bits: 1 se a lista fixa mudou, 2 se há animação. */
     quadro(vista, largura, altura, dpr, agora, semMovimento) {
@@ -110,7 +114,7 @@ export function ponteDe(instance) {
     /** Os `data-*` do que está desenhado, para o teste de tela. */
     desenhado() {
       const tamanho = x.desenhado() >>> 0;
-      return JSON.parse(new TextDecoder().decode(bytes(x.saida() >>> 0, tamanho)));
+      return JSON.parse(DECODER.decode(bytes(x.saida() >>> 0, tamanho)));
     },
     /** As peças da lista (0 fixa, 1 viva) em bytes: 56 por peça. */
     lista(qual) {

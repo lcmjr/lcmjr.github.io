@@ -1,6 +1,6 @@
 // Mapa e gestos. Não sabe nada das regras: devolve células e áreas tocadas. Quem desenha é o motor (WebGL2).
-import { medir } from './medidor.js?v=127ce6a';
-import { criarMotor } from './motor.js?v=127ce6a';
+import { medir } from './medidor.js?v=96c80a1';
+import { criarMotor } from './motor.js?v=96c80a1';
 
 export const LADO = 128;
 /** Bytes por célula da grade: tipo, ocupação, ligada, padrão, nível, quanto cabe e bairro. */
@@ -243,20 +243,22 @@ export function criarMapa(canvas, animados, opcoes) {
 
   return {
     atualizar(novos) {
+      const gradeIgual =
+        !novos.grade ||
+        (novos.grade.length === dados.grade.length && novos.grade.every((v, i) => v === dados.grade[i]));
       const igual =
-        novos.grade.length === dados.grade.length &&
-        novos.grade.every((v, i) => v === dados.grade[i]) &&
+        gradeIgual &&
         JSON.stringify(novos.predios) === JSON.stringify(dados.predios) &&
         JSON.stringify(novos.canteiros) === JSON.stringify(dados.canteiros) &&
         String(novos.vazao) === String(dados.vazao) &&
         String(novos.sujeira) === String(dados.sujeira) &&
         String(novos.adutoras) === String(dados.adutoras) &&
         JSON.stringify(novos.terrenos) === JSON.stringify(dados.terrenos);
-      dados = novos;
+      dados = { ...novos, grade: novos.grade ?? dados.grade };
       if (igual) return;
       const { grade: _, ...semGrade } = novos;
       // A grade vai antes, para o motor copiá-la na mensagem `mapa`.
-      medir('cena', () => motorDe()?.grade(dados.grade));
+      if (novos.grade) medir('cena', () => motorDe()?.grade(novos.grade));
       cena({ op: 'mapa', ...semGrade });
       redesenhar();
     },
