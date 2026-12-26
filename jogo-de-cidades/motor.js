@@ -1,6 +1,7 @@
 // Desenho do mapa pela placa (WebGL2). Recebe a lista de peças do Rust e desenha cada uma como retângulo.
 // Não sabe de rua, zona nem prédio: só de peças, de câmera e da folha de letras e ícones.
-import { ICONES } from './icones.js?v=081c3b1';
+import { ICONES } from './icones.js?v=f0a4d49';
+import { pintarSprites } from './sprites.js?v=f0a4d49';
 
 // `?semdesenho` não manda nada à placa: só os testes de painel usam, sem custo de desenho.
 const semDesenho = new URLSearchParams(location.search).has('semdesenho');
@@ -9,7 +10,7 @@ const TAMANHO = 56;
 /** Letras da folha, na ordem da grade de 21 colunas. Só os caracteres que o mapa e as siglas usam. */
 const LETRAS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ!.,+-%/$ '];
 const FOLHA = 2048;
-const FOLHA_ALTURA = 1024;
+const FOLHA_ALTURA = 2048;
 const CELULA_LETRA = 96;
 const CELULA_ICONE = 160;
 
@@ -75,6 +76,12 @@ float suave(float d) {
 void main() {
   vec2 s = vHi - vLo;
   vec2 q = vPos - vLo;
+  if (vForma == 9u) {
+    vec4 t = texture(folha, vUv);
+    if (t.a <= 0.01) discard;
+    saida = vec4(t.rgb * vCor.rgb * vCor.a, t.a * vCor.a);
+    return;
+  }
   if (vForma == 3u || vForma == 4u) {
     // Letra ou ícone da folha, já premultiplicada: o vermelho é o desenho; o verde, o contorno (só na forma 4).
     vec4 t = texture(folha, vUv);
@@ -187,7 +194,8 @@ function montarFolha() {
     ctx.restore();
     icones[nome] = [x / FOLHA, y / FOLHA_ALTURA, (x + CELULA_ICONE) / FOLHA, (y + CELULA_ICONE) / FOLHA_ALTURA];
   });
-  return { folha, glifos, icones };
+  const sprites = pintarSprites(ctx, FOLHA, FOLHA_ALTURA, 1024);
+  return { folha, glifos, icones, sprites };
 }
 
 /** Tudo o que vive na placa e some com o contexto: programa, buffers das duas listas e textura da folha. */
@@ -239,8 +247,8 @@ function montarPlaca(gl, folha) {
 
   const uniforme = (nome) => gl.getUniformLocation(programa, nome);
   const [origem, zoom, dpr, tela] = ['origem', 'zoom', 'dpr', 'tela'].map(uniforme);
-  // Mesma cor de fundo de `mapa.js`.
-  gl.clearColor(0xb9 / 255, 0xb6 / 255, 0xae / 255, 1);
+  // Fundo verde-floresta escuro (combina com FUNDO no Rust).
+  gl.clearColor(0x24 / 255, 0x35 / 255, 0x2a / 255, 1);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
@@ -261,7 +269,7 @@ function montarPlaca(gl, folha) {
  * `aoRestaurar` pede um quadro novo depois que a placa devolve o contexto perdido.
  */
 export function criarMotor(gl, canvas, ponte, aoRestaurar) {
-  const { folha, glifos, icones } = montarFolha();
+  const { folha, glifos, icones, sprites } = montarFolha();
   // Nulo enquanto o contexto está perdido.
   let placa = montarPlaca(gl, folha);
   canvas.addEventListener('webglcontextlost', (evento) => {
@@ -281,7 +289,7 @@ export function criarMotor(gl, canvas, ponte, aoRestaurar) {
     const erro = ponte.cena(mensagem);
     if (erro) throw new Error(erro);
   };
-  cena({ op: 'atlas', glifos, icones });
+  cena({ op: 'atlas', glifos, icones, sprites });
 
   return {
     cena,

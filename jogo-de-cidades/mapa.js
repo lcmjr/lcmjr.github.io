@@ -1,6 +1,6 @@
 // Mapa e gestos. Não sabe nada das regras: devolve células e áreas tocadas. Quem desenha é o motor (WebGL2).
-import { medir } from './medidor.js?v=081c3b1';
-import { criarMotor } from './motor.js?v=081c3b1';
+import { medir } from './medidor.js?v=f0a4d49';
+import { criarMotor } from './motor.js?v=f0a4d49';
 
 export const LADO = 128;
 /** Bytes por célula da grade: tipo, ocupação, ligada, padrão, nível, quanto cabe e bairro. */
@@ -22,7 +22,7 @@ export function criarMapa(canvas, animados, opcoes) {
   const webgl = canvas.getContext('webgl2', { antialias: false });
   if (!webgl) opcoes.semPlaca();
   // Sem cidade aberta o motor não desenha: o fundo do mapa fica por conta do CSS.
-  if (webgl) canvas.style.background = '#b9b6ae';
+  if (webgl) canvas.style.background = '#24352a';
   // O motor nasce no primeiro uso, quando a ponte já carregou.
   let motor = null;
   const motorDe = () => (motor ||= webgl && opcoes.ponte() && criarMotor(webgl, canvas, opcoes.ponte(), redesenhar));

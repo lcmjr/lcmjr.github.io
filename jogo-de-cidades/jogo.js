@@ -1,9 +1,9 @@
 // A casca da tela: manda ações ao worker (que roda o Rust) e aplica a resposta. O que a tela mostra e
 // faz com cada ação está no Rust (web/src/tela); aqui fica só o que é do navegador.
-import { carregarPonte } from './ponte.js?v=081c3b1';
-import { criarMapa } from './mapa.js?v=081c3b1';
-import { anotar, medir } from './medidor.js?v=081c3b1';
-import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=081c3b1';
+import { carregarPonte } from './ponte.js?v=f0a4d49';
+import { criarMapa } from './mapa.js?v=f0a4d49';
+import { anotar, medir } from './medidor.js?v=f0a4d49';
+import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=f0a4d49';
 
 // O GitHub Pages divide o localStorage entre projetos: o prefixo evita colisão.
 const CHAVE = 'jogo-de-cidades';
