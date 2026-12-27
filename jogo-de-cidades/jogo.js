@@ -1,16 +1,16 @@
 // Orquestração enxuta: conecta a ponte WASM aos módulos da HUD.
-import { carregarPonte } from './ponte.js?v=280fd21';
-import { criarMapa } from './mapa.js?v=280fd21';
-import { anotar, medir } from './medidor.js?v=280fd21';
-import { alternarMudo, mudo, somConstruir, somDemolir } from './audio.js?v=280fd21';
-import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=280fd21';
-import { ligarAtalhos } from './atalhos.js?v=280fd21';
-import { abrirDialogoCidades } from './saves-ui.js?v=280fd21';
-import { modoSandbox, salvarSlot } from './saves.js?v=280fd21';
-import { assinarEstadoHud, definirEstadoHud, obterEstadoHud } from './estado-hud.js?v=280fd21';
-import { ligarDock } from './dock.js?v=280fd21';
-import { ligarCamadas } from './camadas.js?v=280fd21';
-import { ligarInspetor } from './inspetor.js?v=280fd21';
+import { carregarPonte } from './ponte.js?v=f03b053';
+import { criarMapa } from './mapa.js?v=f03b053';
+import { anotar, medir } from './medidor.js?v=f03b053';
+import { alternarMudo, mudo, somConstruir, somDemolir } from './audio.js?v=f03b053';
+import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=f03b053';
+import { ligarAtalhos } from './atalhos.js?v=f03b053';
+import { abrirDialogoCidades } from './saves-ui.js?v=f03b053';
+import { modoSandbox, salvarSlot } from './saves.js?v=f03b053';
+import { assinarEstadoHud, definirEstadoHud, obterEstadoHud } from './estado-hud.js?v=f03b053';
+import { ligarDock } from './dock.js?v=f03b053';
+import { ligarCamadas } from './camadas.js?v=f03b053';
+import { ligarInspetor } from './inspetor.js?v=f03b053';
 
 const CHAVE = 'jogo-de-cidades';
 const CHAVE_NOITE = 'jogo-cidades-noite';
