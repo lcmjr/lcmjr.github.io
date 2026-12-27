@@ -1,175 +1,175 @@
-// Dock em 6 pilares ligado ao estado-hud.js; as sub-abas vivem dentro de #opcoes.
-import { definirEstadoHud, obterEstadoHud } from './estado-hud.js?v=e9a6aa2';
-import { ligarSwipe, ligarSwipeMenu, paginaDoSwipe } from './sheet.js?v=e9a6aa2';
-import { pintarArtes } from './cartoes-arte.js?v=e9a6aa2';
+// Dock in 6 pilares connected to state-hud.js; at sub-tabs vivem inside of #options.
+import { setHudState, getHudState } from './state-hud.js?v=01442b0';
+import { connectSwipe, connectSwipeMenu, pageOfSwipe } from './sheet.js?v=01442b0';
+import { paintArt } from './card-art.js?v=01442b0';
 
 const $ = (id) => document.getElementById(id);
 
-export function ligarDock() {
+export function connectDock() {
   const nav = document.querySelector('nav[aria-label="Ferramentas"]');
   if (!nav) return;
 
-  // Pílula de velocidade da referência: tocar na ativa cicla 1→2→4→1
-  // (pausado, ela mostra 1× e tocar retoma). Os botões continuam os
-  // mesmos pro resto do jogo; só a apresentação é uma pílula só.
-  $('tempo')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-velocidade]');
-    if (!btn || btn.dataset.velocidade === '0' || btn.getAttribute('aria-pressed') !== 'true') return;
-    const proxima = { 1: '2', 2: '4', 4: '1' }[btn.dataset.velocidade];
+  // Pílula of speed of referência: tap in active cicla 1→2→4→1
+  // (pausado, ela shows 1× e tap retoma). Os botões continuam os
+  // mesmos pro resto of game; só a apresentação é one pílula só.
+  $('time')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-speed]');
+    if (!btn || btn.dataset.speed === '0' || btn.getAttribute('aria-pressed') !== 'true') return;
+    const next = { 1: '2', 2: '4', 4: '1' }[btn.dataset.speed];
     e.stopPropagation();
-    document.querySelector(`[data-velocidade="${proxima}"]`)?.click();
+    document.querySelector(`[data-speed="${next}"]`)?.click();
   }, true);
-  // Supressão com prazo: se o clique do gesto não vier (dedo saiu do
-  // botão), o próximo toque de verdade não é engolido.
-  let suprimirAte = 0;
+  // Supressão with deadline: if o click of gesture não vier (dedo saiu of
+  // botão), o próximo tap of verdade não é engolido.
+  let suppressUntil = 0;
   nav.addEventListener('click', (e) => {
-    if (performance.now() < suprimirAte) {
-      suprimirAte = 0; e.preventDefault(); e.stopPropagation(); return;
+    if (performance.now() < suppressUntil) {
+      suppressUntil = 0; e.preventDefault(); e.stopPropagation(); return;
     }
-    const btn = e.target.closest('button[data-pilar]');
+    const btn = e.target.closest('button[data-pillar]');
     if (!btn) return;
-    const pilar = btn.dataset.pilar;
-    definirEstadoHud({ pilar: obterEstadoHud().pilar === pilar ? null : pilar, contaGotas: false });
+    const pillar = btn.dataset.pillar;
+    setHudState({ pillar: getHudState().pillar === pillar ? null : pillar, eyedropper: false });
   }, true);
-  // Sobe/desce mora nos botões de categoria (Luiz): swipe pra cima num
-  // botão do dock sobe o menu daquela categoria; pra baixo desce/fecha.
-  // Toque continua alternando, como sempre.
-  let gesto = null;
+  // Sobe/falls lives in botões of categoria (Luiz): swipe pra up num
+  // botão of dock rises o menu daquela categoria; pra low falls/fecha.
+  // Toque continua alternando, como always.
+  let gesture = null;
   nav.addEventListener('pointerdown', (e) => {
-    const btn = e.target.closest('button[data-pilar]');
+    const btn = e.target.closest('button[data-pillar]');
     if (!btn) return;
-    gesto = { id: e.pointerId, btn, x: e.clientX, y: e.clientY, t: performance.now() };
+    gesture = { id: e.pointerId, btn, x: e.clientX, y: e.clientY, t: performance.now() };
   });
-  // O botão segue o dedo um pouco: o gesto se anuncia antes de valer.
+  // O botão segue o dedo one little: o gesture if anuncia before of valer.
   nav.addEventListener('pointermove', (e) => {
-    if (!gesto || e.pointerId !== gesto.id) return;
-    const dy = e.clientY - gesto.y;
-    const dx = e.clientX - gesto.x;
-    gesto.btn.style.transform = Math.abs(dy) > Math.abs(dx)
+    if (!gesture || e.pointerId !== gesture.id) return;
+    const dy = e.clientY - gesture.y;
+    const dx = e.clientX - gesture.x;
+    gesture.btn.style.transform = Math.abs(dy) > Math.abs(dx)
       ? `translateY(${Math.max(-14, Math.min(14, dy * 0.45))}px)` : '';
   });
-  const soltar = (e) => {
-    if (!gesto || e.pointerId !== gesto.id) return;
-    const dy = e.clientY - gesto.y;
-    const dx = e.clientX - gesto.x;
-    const v = dy / Math.max(1, performance.now() - gesto.t);
-    const btn = gesto.btn;
-    const pilar = btn.dataset.pilar;
-    gesto = null;
+  const release = (e) => {
+    if (!gesture || e.pointerId !== gesture.id) return;
+    const dy = e.clientY - gesture.y;
+    const dx = e.clientX - gesture.x;
+    const v = dy / Math.max(1, performance.now() - gesture.t);
+    const btn = gesture.btn;
+    const pillar = btn.dataset.pillar;
+    gesture = null;
     btn.style.transform = '';
     if (e.type === 'pointercancel') return;
-    if (Math.abs(dy) < 28 && Math.abs(v) < 0.4) return; // toque: clique decide
+    if (Math.abs(dy) < 28 && Math.abs(v) < 0.4) return; // tap: click decide
     if (Math.abs(dx) > Math.abs(dy)) return;
-    // Clique sintético abre/fecha pelo caminho normal (estado + comando
-    // pro núcleo); o clique real do gesto é engolido logo depois.
-    const clicar = (b) => { suprimirAte = 0; b.click(); suprimirAte = performance.now() + 250; };
-    suprimirAte = performance.now() + 250;
+    // Clique sintético opens/fecha pelo path normal (state + command
+    // pro núcleo); o click real of gesture é engolido soon after.
+    const click = (b) => { suppressUntil = 0; b.click(); suppressUntil = performance.now() + 250; };
+    suppressUntil = performance.now() + 250;
     navigator.vibrate?.(8);
-    const opcoes = $('opcoes');
-    const atual = obterEstadoHud().pilar;
-    if (dy < 0 || v < -0.4) { // sobe: abre a categoria e expande
-      if (atual !== pilar) clicar(btn);
-      opcoes?.classList.remove('sheet-mini');
-      if (opcoes) opcoes.dataset.sheet = 'aberto';
-    } else if (atual) { // desce: fecha o menu aberto
-      const aberto = nav.querySelector(`button[data-pilar="${atual}"]`);
-      if (aberto) clicar(aberto); else definirEstadoHud({ pilar: null });
+    const options = $('options');
+    const current = getHudState().pillar;
+    if (dy < 0 || v < -0.4) { // rises: opens a categoria e expande
+      if (current !== pillar) click(btn);
+      options?.classList.remove('sheet-mini');
+      if (options) options.dataset.sheet = 'open';
+    } else if (current) { // falls: fecha o menu open
+      const open = nav.querySelector(`button[data-pillar="${current}"]`);
+      if (open) click(open); else setHudState({ pillar: null });
     }
   };
-  nav.addEventListener('pointerup', soltar);
-  nav.addEventListener('pointercancel', soltar);
+  nav.addEventListener('pointerup', release);
+  nav.addEventListener('pointercancel', release);
 }
 
-/** Cabeçalho do sheet (só fechar, sem título) e barra de satisfação.
-    O HTML do sheet vem do Rust e é reescrito; o cabeçalho é da casca e
-    volta a cada reescrita. Fechar = limpar o pilar (mesmo que tocar nele). */
-export function ligarSheet() {
-  const opcoes = $('opcoes');
-  let ultimaPendente = false;
-  const abas = () => [...opcoes.querySelectorAll('.sub-abas button[data-aba]')];
-  // Indicador de página: um ponto por subcategoria, ativo aceso.
-  const pintarPaginas = () => {
-    const lista = abas();
-    let pontos = opcoes.querySelector('.sheet-paginas');
-    if (!pontos) {
-      pontos = document.createElement('span');
-      pontos.className = 'sheet-paginas';
-      pontos.setAttribute('aria-hidden', 'true');
-      opcoes.querySelector('.sheet-cabeca')?.prepend(pontos);
+/** Cabeçalho of sheet (só close, without título) e barra of satisfação.
+    O HTML of sheet vem of Rust e é reescrito; o cabeçalho é of casca e
+    return a each reescrita. Fechar = clear o pilar (same that tap nele). */
+export function connectSheet() {
+  const options = $('options');
+  let lastPending = false;
+  const tabs = () => [...options.querySelectorAll('.sub-tabs button[data-tab]')];
+  // Indicador of página: one point per subcategoria, active lit.
+  const paintPages = () => {
+    const list = tabs();
+    let points = options.querySelector('.sheet-pages');
+    if (!points) {
+      points = document.createElement('span');
+      points.className = 'sheet-pages';
+      points.setAttribute('aria-hidden', 'true');
+      options.querySelector('.sheet-head')?.prepend(points);
     }
-    const ativa = lista.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
-    pontos.replaceChildren(...lista.map((_, i) => {
+    const active = list.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
+    points.replaceChildren(...list.map((_, i) => {
       const p = document.createElement('i');
-      if (i === ativa) p.className = 'ativa';
+      if (i === active) p.className = 'active';
       return p;
     }));
-    pontos.hidden = lista.length < 2;
+    points.hidden = list.length < 2;
   };
-  const cabeca = () => {
-    if (opcoes.hidden) return;
-    if (ultimaPendente && abas().length) {
-      ultimaPendente = false;
-      abas().at(-1).click();
+  const head = () => {
+    if (options.hidden) return;
+    if (lastPending && tabs().length) {
+      lastPending = false;
+      tabs().at(-1).click();
     }
-    if (opcoes.querySelector('.sheet-cabeca')) { pintarPaginas(); pintarArtes(opcoes); return; }
-    // Sem título: a categoria já está no dock e na sub-aba ativa; o espaço
-    // volta pros cartões. Só o fechar, no canto.
+    if (options.querySelector('.sheet-head')) { paintPages(); paintArt(options); return; }
+    // Sem título: a categoria já está in dock e in sub-tab active; o espaço
+    // return pros cartões. Só o close, in corner.
     const div = document.createElement('div');
-    div.className = 'sheet-cabeca';
-    const alca = document.createElement('button');
-    alca.type = 'button';
-    alca.className = 'sheet-alca';
-    alca.setAttribute('aria-label', 'Arraste para subir ou descer o menu');
-    alca.setAttribute('aria-expanded', String(!opcoes.classList.contains('sheet-mini')));
-    div.append(alca);
-    ligarSwipe(opcoes, div, () => definirEstadoHud({ pilar: null }));
+    div.className = 'sheet-head';
+    const handle = document.createElement('button');
+    handle.type = 'button';
+    handle.className = 'sheet-handle';
+    handle.setAttribute('aria-label', 'Arraste para subir ou descer o menu');
+    handle.setAttribute('aria-expanded', String(!options.classList.contains('sheet-mini')));
+    div.append(handle);
+    connectSwipe(options, div, () => setHudState({ pillar: null }));
     const x = document.createElement('button');
     x.type = 'button';
-    x.className = 'sheet-fechar';
+    x.className = 'sheet-close';
     x.setAttribute('aria-label', 'Fechar');
     x.textContent = '✕';
-    x.onclick = () => definirEstadoHud({ pilar: null });
+    x.onclick = () => setHudState({ pillar: null });
     div.append(x);
-    opcoes.prepend(div);
-    pintarPaginas();
-    pintarArtes(opcoes);
+    options.prepend(div);
+    paintPages();
+    paintArt(options);
   };
-  new MutationObserver(cabeca).observe(opcoes, { childList: true, attributes: true, attributeFilter: ['hidden'] });
-  // Swipe no corpo do menu navega como páginas: subcategoria seguinte/
-  // anterior; na borda, continua pra categoria vizinha do dock (voltando,
-  // cai na última subcategoria dela). Sem volta circular: ponta é ponta.
-  ligarSwipeMenu(opcoes, (direcao) => {
-    const lista = abas();
-    const ativa = Math.max(0, lista.findIndex((b) => b.getAttribute('aria-pressed') === 'true'));
-    const alvo = paginaDoSwipe(direcao * -100, 0, ativa, Math.max(1, lista.length));
-    if (lista.length && alvo !== ativa) { lista[alvo].click(); return; }
-    const pilares = [...document.querySelectorAll('nav button[data-pilar][data-grupo]')];
-    const i = pilares.findIndex((b) => b.dataset.pilar === obterEstadoHud().pilar);
-    const vizinho = pilares[i + direcao];
-    if (!vizinho) return;
-    ultimaPendente = direcao < 0;
-    vizinho.click();
+  new MutationObserver(head).observe(options, { childList: true, attributes: true, attributeFilter: ['hidden'] });
+  // Swipe in corpo of menu navega como páginas: subcategoria next/
+  // previous; in edge, continua pra categoria neighbor of dock (voltando,
+  // cai in última subcategoria dela). Sem return circular: ponta é ponta.
+  connectSwipeMenu(options, (direction) => {
+    const list = tabs();
+    const active = Math.max(0, list.findIndex((b) => b.getAttribute('aria-pressed') === 'true'));
+    const target = pageOfSwipe(direction * -100, 0, active, Math.max(1, list.length));
+    if (list.length && target !== active) { list[target].click(); return; }
+    const pillars = [...document.querySelectorAll('nav button[data-pillar][data-group]')];
+    const i = pillars.findIndex((b) => b.dataset.pillar === getHudState().pillar);
+    const neighbor = pillars[i + direction];
+    if (!neighbor) return;
+    lastPending = direction < 0;
+    neighbor.click();
   });
-  // Painel (Finanças etc.) também desce/sobe pelo cabeçalho; fechar
-  // arrastando é o mesmo Fechar de sempre.
-  const painel = $('painel');
-  const cabecaPainel = painel?.querySelector('header');
-  if (painel && cabecaPainel) {
-    cabecaPainel.classList.add('sheet-cabeca-painel');
-    cabecaPainel.tabIndex = 0;
-    cabecaPainel.setAttribute('aria-label', 'Arraste para subir ou descer o painel');
-    cabecaPainel.setAttribute('aria-expanded', 'true');
-    ligarSwipe(painel, cabecaPainel, () => $('fechar')?.click());
+  // Painel (Finanças etc.) também falls/rises pelo cabeçalho; close
+  // arrastando é o same Fechar of always.
+  const panel = $('panel');
+  const panelHead = panel?.querySelector('header');
+  if (panel && panelHead) {
+    panelHead.classList.add('sheet-head-panel');
+    panelHead.tabIndex = 0;
+    panelHead.setAttribute('aria-label', 'Arraste para subir ou descer o painel');
+    panelHead.setAttribute('aria-expanded', 'true');
+    connectSwipe(panel, panelHead, () => $('close')?.click());
   }
-  const sat = $('satisfacao');
-  const barra = $('barra-satisfacao');
-  if (sat && barra) {
-    const pintar = () => {
+  const sat = $('satisfaction');
+  const bar = $('satisfaction-bar');
+  if (sat && bar) {
+    const paint = () => {
       const n = parseInt(sat.textContent, 10);
-      barra.style.width = Number.isFinite(n) ? `${Math.max(0, Math.min(100, n))}%` : '0';
-      barra.style.background = n >= 70 ? '#2e9e5b' : n >= 45 ? '#e8a13a' : '#d93a2b';
+      bar.style.width = Number.isFinite(n) ? `${Math.max(0, Math.min(100, n))}%` : '0';
+      bar.style.background = n >= 70 ? '#2e9e5b' : n >= 45 ? '#e8a13a' : '#d93a2b';
     };
-    new MutationObserver(pintar).observe(sat, { childList: true, characterData: true, subtree: true });
-    pintar();
+    new MutationObserver(paint).observe(sat, { childList: true, characterData: true, subtree: true });
+    paint();
   }
 }

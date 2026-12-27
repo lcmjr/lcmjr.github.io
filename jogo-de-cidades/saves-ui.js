@@ -1,79 +1,79 @@
-// Diálogo global de Slots (1–4), Modo Sandbox e Seletor de Bioma.
-import { apagarSlot, carregarSlot, definirSandbox, listarSlots, modoSandbox, salvarSlot } from './saves.js?v=e9a6aa2';
+// Diálogo global of Slots (1–4), Modo Sandbox e Seletor of Bioma.
+import { deleteSlot, loadSlot, setSandbox, listSlots, sandboxMode, saveSlot } from './saves.js?v=01442b0';
 
 const $ = (id) => document.getElementById(id);
 
-export const BIOMAS = [
-  { id: 'planicie', rotulo: 'Planície' },
-  { id: 'rio', rotulo: 'Vale do Rio' },
-  { id: 'costa', rotulo: 'Costa' },
+export const BIOMES = [
+  { id: 'plain', label: 'Planície' },
+  { id: 'river', label: 'Vale do rio' },
+  { id: 'coast', label: 'Costa' },
 ];
 
-/** Diálogo de gerenciamento dos 4 slots locais, Modo Sandbox e Seletor de Bioma. */
-export function abrirDialogoCidades({ salvoAtual, metaAtual, mandar, aoMudarSandbox }) {
-  const d = $('dialogo');
-  const titulo = $('dialogo-titulo');
-  const texto = $('dialogo-texto');
-  const botoes = $('dialogo-botoes');
+/** Diálogo of gerenciamento of 4 slots locais, Modo Sandbox e Seletor of Bioma. */
+export function openCitiesDialog({ savedCurrent, goalCurrent, send, onSandboxChange }) {
+  const d = $('dialog');
+  const title = $('dialog-title');
+  const text = $('dialog-text');
+  const buttons = $('dialog-buttons');
 
-  const desenhar = () => {
-    titulo.textContent = 'Cidades salvas e Sandbox';
-    texto.textContent = '';
-    const lista = document.createElement('div');
-    lista.className = 'slots-lista';
-    for (const s of listarSlots()) {
+  const draw = () => {
+    title.textContent = 'Cidades salvas e Sandbox';
+    text.textContent = '';
+    const list = document.createElement('div');
+    list.className = 'slots-list';
+    for (const s of listSlots()) {
       const item = document.createElement('div');
       item.className = 'slot-item';
       const info = document.createElement('div');
-      const detalhe = s.nome ? `${s.populacao} mor. · Mês ${s.mes}` : 'Vazio';
-      info.innerHTML = `<strong>Slot ${s.slot}${s.nome ? `: ${s.nome}` : ''}</strong><small>${detalhe}</small>`;
-      const acoes = document.createElement('div');
-      acoes.className = 'slot-acoes';
-      const btnSalvar = document.createElement('button');
-      btnSalvar.textContent = 'Salvar';
-      btnSalvar.onclick = () => {
-        const atual = salvoAtual();
-        if (atual != null) salvarSlot(s.slot, atual, metaAtual());
-        desenhar();
+      const detail = s.name ? `${s.population} mor. · Mês ${s.month}` : 'Vazio';
+      info.innerHTML = `<strong>Slot ${s.slot}${s.name ? `: ${s.name}` : ''}</strong><small>${detail}</small>`;
+      const actions = document.createElement('div');
+      actions.className = 'slot-actions';
+      const btnSave = document.createElement('button');
+      btnSave.textContent = 'Salvar';
+      btnSave.onclick = () => {
+        const current = savedCurrent();
+        if (current != null) saveSlot(s.slot, current, goalCurrent());
+        draw();
       };
-      acoes.appendChild(btnSalvar);
-      if (s.nome) {
-        const btnCarregar = document.createElement('button');
-        btnCarregar.textContent = 'Abrir';
-        btnCarregar.onclick = () => {
-          const t = carregarSlot(s.slot);
+      actions.appendChild(btnSave);
+      if (s.name) {
+        const btnLoad = document.createElement('button');
+        btnLoad.textContent = 'Abrir';
+        btnLoad.onclick = () => {
+          const t = loadSlot(s.slot);
           d.close();
-          if (t != null) mandar({ tipo: 'abrir', texto: t });
+          if (t != null) send({ kind: 'open', text: t });
         };
-        const btnApagar = document.createElement('button');
-        btnApagar.textContent = 'Apagar';
-        btnApagar.onclick = () => {
-          apagarSlot(s.slot);
-          desenhar();
+        const btnDelete = document.createElement('button');
+        btnDelete.textContent = 'Apagar';
+        btnDelete.onclick = () => {
+          deleteSlot(s.slot);
+          draw();
         };
-        acoes.append(btnCarregar, btnApagar);
+        actions.append(btnLoad, btnDelete);
       }
-      item.append(info, acoes);
-      lista.appendChild(item);
+      item.append(info, actions);
+      list.appendChild(item);
     }
-    texto.appendChild(lista);
+    text.appendChild(list);
 
     const sandboxBtn = document.createElement('button');
-    const ativo = modoSandbox();
-    sandboxBtn.textContent = `Modo Sandbox: ${ativo ? 'Ligado' : 'Desligado'}`;
-    sandboxBtn.setAttribute('aria-pressed', String(ativo));
+    const active = sandboxMode();
+    sandboxBtn.textContent = `Modo Sandbox: ${active ? 'Ligado' : 'Desligado'}`;
+    sandboxBtn.setAttribute('aria-pressed', String(active));
     sandboxBtn.onclick = () => {
-      const novo = definirSandbox(!modoSandbox());
-      aoMudarSandbox(novo);
-      desenhar();
+      const next = setSandbox(!sandboxMode());
+      onSandboxChange(next);
+      draw();
     };
-    const fecharBtn = document.createElement('button');
-    fecharBtn.textContent = 'Fechar';
-    fecharBtn.className = 'principal';
-    fecharBtn.onclick = () => d.close();
-    botoes.replaceChildren(sandboxBtn, fecharBtn);
+    const closeBtn = document.createElement('button');
+    closeBtn.textContent = 'Fechar';
+    closeBtn.className = 'main';
+    closeBtn.onclick = () => d.close();
+    buttons.replaceChildren(sandboxBtn, closeBtn);
   };
 
-  desenhar();
+  draw();
   if (!d.open) d.showModal();
 }

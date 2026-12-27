@@ -1,6 +1,6 @@
-// Ícones do Tabler (https://tabler.io/icons), licença MIT em tabler-licenca.txt.
-// Só os traços, em uma caixa de 24 × 24.
-export const ICONES = {
+// Ícones of Tabler (https://tabler.io/icons), licença MIT in tabler-licenca.txt.
+// Só os traços, in one treasury of 24 × 24.
+export const ICONS = {
   'building-community': 'M8 9l5 5v7h-5v-4m0 4h-5v-7l5 -5m1 1v-6a1 1 0 0 1 1 -1h10a1 1 0 0 1 1 1v17h-8 M13 7l0 .01 M17 7l0 .01 M17 11l0 .01 M17 15l0 .01',
   'bolt': 'M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11',
   'droplet': 'M7.502 19.423c2.602 2.105 6.395 2.105 8.996 0c2.602 -2.105 3.262 -5.708 1.566 -8.546l-4.89 -7.26c-.42 -.625 -1.287 -.803 -1.936 -.397a1.376 1.376 0 0 0 -.41 .397l-4.893 7.26c-1.695 2.838 -1.035 6.441 1.567 8.546',

@@ -1,10 +1,10 @@
-// Áudio procedural leve (Web Audio API, zero dependências externas) com estado Mudo persistido.
+// Áudio procedural light (Web Audio API, zero dependências externas) with state Mudo persistido.
 
-const CHAVE_MUDO = 'jogo_cidades_mudo';
+const KEY_MUTED = 'game_cities_mudo';
 let ctx = null;
 
-function contexto() {
-  if (mudo()) return null;
+function context() {
+  if (muted()) return null;
   const Ctx = globalThis.AudioContext ?? globalThis.webkitAudioContext;
   if (!ctx && typeof Ctx === 'function') {
     try {
@@ -17,47 +17,47 @@ function contexto() {
   return ctx;
 }
 
-export function mudo() {
+export function muted() {
   try {
-    return localStorage.getItem(CHAVE_MUDO) === '1';
+    return localStorage.getItem(KEY_MUTED) === '1';
   } catch {
     return false;
   }
 }
 
-export function alternarMudo() {
-  const novo = !mudo();
+export function toggleMuted() {
+  const next = !muted();
   try {
-    localStorage.setItem(CHAVE_MUDO, novo ? '1' : '0');
+    localStorage.setItem(KEY_MUTED, next ? '1' : '0');
   } catch {
-    // sem armazenamento
+    // without armazenamento
   }
-  if (novo && ctx && ctx.state === 'running') ctx.suspend?.().catch(() => {});
-  return novo;
+  if (next && ctx && ctx.state === 'running') ctx.suspend?.().catch(() => {});
+  return next;
 }
 
-function tom(freq, duracao = 0.08, tipo = 'sine', ganho = 0.04) {
-  const c = contexto();
+function tone(freq, duration = 0.08, type = 'sine', gain = 0.04) {
+  const c = context();
   if (!c) return;
   try {
     const o = c.createOscillator();
     const g = c.createGain();
-    o.type = tipo;
+    o.type = type;
     o.frequency.setValueAtTime(freq, c.currentTime);
-    g.gain.setValueAtTime(ganho, c.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + duracao);
+    g.gain.setValueAtTime(gain, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + duration);
     o.connect(g).connect(c.destination);
     o.start();
-    o.stop(c.currentTime + duracao);
+    o.stop(c.currentTime + duration);
   } catch {
     // áudio indisponível
   }
 }
 
-export const somConstruir = () => tom(320, 0.07, 'triangle', 0.05);
-export const somDemolir = () => tom(140, 0.12, 'sawtooth', 0.04);
-export const somNivel = () => {
-  tom(523, 0.08, 'sine', 0.04);
-  setTimeout(() => tom(659, 0.12, 'sine', 0.04), 70);
+export const soundBuild = () => tone(320, 0.07, 'triangle', 0.05);
+export const soundDemolish = () => tone(140, 0.12, 'sawtooth', 0.04);
+export const soundLevel = () => {
+  tone(523, 0.08, 'sine', 0.04);
+  setTimeout(() => tone(659, 0.12, 'sine', 0.04), 70);
 };
-export const somAlerta = () => tom(440, 0.16, 'square', 0.03);
+export const soundAlert = () => tone(440, 0.16, 'square', 0.03);
