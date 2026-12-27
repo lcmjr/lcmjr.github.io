@@ -1,6 +1,6 @@
 // Sprites 2.5D de predios de servico (2 × 2) estilo Cities: Skylines.
-import { chamineListrada, placa, desenhosIndustria } from './sprites-industria.js?v=6932ac9';
-import { desenhosInfra } from './sprites-infra.js?v=6932ac9';
+import { chamineListrada, placa, desenhosIndustria } from './sprites-industria.js?v=e9a6aa2';
+import { desenhosInfra } from './sprites-infra.js?v=e9a6aa2';
 
 function cruz(ctx, cx, cy, r, cor = '#dc2626') {
   ctx.fillStyle = cor;

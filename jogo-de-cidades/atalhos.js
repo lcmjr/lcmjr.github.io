@@ -1,6 +1,6 @@
 // Atalhos de teclado da HUD consumindo catalogo.js e estado-hud.js.
-import { ATALHOS } from './catalogo.js?v=6932ac9';
-import { definirEstadoHud, obterEstadoHud } from './estado-hud.js?v=6932ac9';
+import { ATALHOS } from './catalogo.js?v=e9a6aa2';
+import { definirEstadoHud, obterEstadoHud } from './estado-hud.js?v=e9a6aa2';
 
 const $ = (id) => document.getElementById(id);
 

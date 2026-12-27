@@ -1,5 +1,5 @@
 // Guarda a cidade fora da página e responde na ordem em que os pedidos chegam: cada ação vira uma resposta do Rust.
-import { ponteDe } from './ponte.js?v=6932ac9';
+import { ponteDe } from './ponte.js?v=e9a6aa2';
 
 let ponte;
 let enviouMapa = false;

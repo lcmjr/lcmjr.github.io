@@ -6,7 +6,7 @@
 // rua brasileira: táxi com luminoso, carro de aplicativo, fusca raro,
 // picape com carga, frota caracterizada. Tudo procedural, célula de 160 px.
 
-import { montarPedestres } from './sprites-pedestres.js?v=6932ac9';
+import { montarPedestres } from './sprites-pedestres.js?v=e9a6aa2';
 
 const VIDRO = '#22344a';
 const BRILHO = 'rgba(186,230,253,0.55)';
