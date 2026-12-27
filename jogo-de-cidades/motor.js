@@ -1,7 +1,8 @@
 // Desenho do mapa pela placa (WebGL2). Recebe a lista de peças do Rust e desenha cada uma como retângulo.
 // Não sabe de rua, zona nem prédio: só de peças, de câmera e da folha de letras e ícones.
-import { ICONES } from './icones.js?v=f03b053';
-import { pintarSprites } from './sprites.js?v=f03b053';
+import { ICONES } from './icones.js?v=906accd';
+import { pintarSprites } from './sprites.js?v=906accd';
+import { TEMAS, temaValido, TEMA_PADRAO } from './temas.js?v=906accd';
 
 // `?semdesenho` não manda nada à placa: só os testes de painel usam, sem custo de desenho.
 const semDesenho = new URLSearchParams(location.search).has('semdesenho');
@@ -165,7 +166,7 @@ void main() {
  * Letras: célula de 96 px, fonte de 64 px, contorno verde e desenho vermelho. Ícones: célula de 160 px,
  * com 16 px de folga. Devolve a folha e as posições (u0, v0, u1, v1) para o Rust, e o avanço de cada letra.
  */
-function montarFolha() {
+function montarFolha(tema = TEMA_PADRAO) {
   const folha = document.createElement('canvas');
   folha.width = FOLHA;
   folha.height = FOLHA_ALTURA;
@@ -202,12 +203,12 @@ function montarFolha() {
     ctx.restore();
     icones[nome] = [x / FOLHA, y / FOLHA_ALTURA, (x + CELULA_ICONE) / FOLHA, (y + CELULA_ICONE) / FOLHA_ALTURA];
   });
-  const sprites = pintarSprites(ctx, FOLHA, FOLHA_ALTURA, 1024);
+  const sprites = pintarSprites(ctx, FOLHA, FOLHA_ALTURA, 1024, tema);
   return { folha, glifos, icones, sprites };
 }
 
 /** Tudo o que vive na placa e some com o contexto: programa, buffers das duas listas e textura da folha. */
-function montarPlaca(gl, folha) {
+function montarPlaca(gl, folha, tema = TEMA_PADRAO) {
   const programa = gl.createProgram();
   for (const [tipo, fonte] of [
     [gl.VERTEX_SHADER, VERTICE],
@@ -255,20 +256,21 @@ function montarPlaca(gl, folha) {
 
   const uniforme = (nome) => gl.getUniformLocation(programa, nome);
   const [origem, zoom, dpr, tela, noite] = ['origem', 'zoom', 'dpr', 'tela', 'noite'].map(uniforme);
-  // Fundo verde-floresta escuro (combina com FUNDO no Rust).
-  gl.clearColor(0x24 / 255, 0x35 / 255, 0x2a / 255, 1);
+  const fundo = TEMAS[temaValido(tema)].fundo;
+  gl.clearColor(parseInt(fundo.slice(1, 3), 16) / 255, parseInt(fundo.slice(3, 5), 16) / 255, parseInt(fundo.slice(5, 7), 16) / 255, 1);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
   // A folha vai à placa uma vez, premultiplicada, com mipmaps; a unidade 0 é a padrão.
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  const textura = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, textura);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, folha);
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.uniform1i(uniforme('folha'), 0);
-  return { fixa, viva, enviar, origem, zoom, dpr, tela, noite };
+  return { fixa, viva, enviar, origem, zoom, dpr, tela, noite, textura };
 }
 
 /**
@@ -276,17 +278,18 @@ function montarPlaca(gl, folha) {
  * `cena(mensagem)` manda uma mensagem ao Rust; `desenhar(vista, medidas)` desenha o quadro.
  * `aoRestaurar` pede um quadro novo depois que a placa devolve o contexto perdido.
  */
-export function criarMotor(gl, canvas, ponte, aoRestaurar) {
-  const { folha, glifos, icones, sprites } = montarFolha();
+export function criarMotor(gl, canvas, ponte, aoRestaurar, temaInicial = TEMA_PADRAO) {
+  let tema = temaValido(temaInicial);
+  let { folha, glifos, icones, sprites } = montarFolha(tema);
   // Nulo enquanto o contexto está perdido.
-  let placa = montarPlaca(gl, folha);
+  let placa = montarPlaca(gl, folha, tema);
   canvas.addEventListener('webglcontextlost', (evento) => {
     // Sem isto o navegador não devolve o contexto.
     evento.preventDefault();
     placa = null;
   });
   canvas.addEventListener('webglcontextrestored', () => {
-    placa = montarPlaca(gl, folha);
+    placa = montarPlaca(gl, folha, tema);
     // A lista fixa do Rust continua valendo: é só mandar de novo.
     placa.enviar(placa.fixa, ponte.lista(0), gl.STATIC_DRAW);
     aoRestaurar();
@@ -301,6 +304,19 @@ export function criarMotor(gl, canvas, ponte, aoRestaurar) {
 
   return {
     cena,
+    /** Repinta a folha no tema novo e troca a textura: a cidade não reinicia. */
+    trocarTema(novo) {
+      tema = temaValido(novo);
+      ({ folha, glifos, icones, sprites } = montarFolha(tema));
+      cena({ op: 'atlas', glifos, icones, sprites });
+      if (!placa) return;
+      const fundo = TEMAS[tema].fundo;
+      gl.clearColor(parseInt(fundo.slice(1, 3), 16) / 255, parseInt(fundo.slice(3, 5), 16) / 255, parseInt(fundo.slice(5, 7), 16) / 255, 1);
+      gl.bindTexture(gl.TEXTURE_2D, placa.textura);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, folha);
+      gl.generateMipmap(gl.TEXTURE_2D);
+    },
     /** Manda a grade da cidade ao Rust, que a guarda para a mensagem `mapa`. */
     grade: (g) => ponte.gradeDoMotor(g),
     /** Atualiza os carros com o fluxo de hoje. */

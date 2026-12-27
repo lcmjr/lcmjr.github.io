@@ -1,5 +1,5 @@
 // Barra Tática Esquerda: popover de camadas em grade 2x2 e ações 1-toque.
-import { assinarEstadoHud, definirEstadoHud } from './estado-hud.js?v=f03b053';
+import { assinarEstadoHud, definirEstadoHud } from './estado-hud.js?v=906accd';
 
 const $ = (id) => document.getElementById(id);
 

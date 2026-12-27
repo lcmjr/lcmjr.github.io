@@ -1,5 +1,5 @@
 // Dock em 6 pilares ligado ao estado-hud.js; as sub-abas vivem dentro de #opcoes.
-import { definirEstadoHud, obterEstadoHud } from './estado-hud.js?v=f03b053';
+import { definirEstadoHud, obterEstadoHud } from './estado-hud.js?v=906accd';
 
 const $ = (id) => document.getElementById(id);
 

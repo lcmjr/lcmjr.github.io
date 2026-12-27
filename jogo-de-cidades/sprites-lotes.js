@@ -45,14 +45,85 @@ function acTeto(ctx, x, y) {
   ctx.fill();
 }
 
+function porta(ctx, x, y, cor = '#7c4a2d') {
+  ctx.fillStyle = cor;
+  ctx.fillRect(x, y, 10, 16);
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(x + 7, y + 7, 2, 2);
+}
+
+function caminho(ctx, x, y, w) {
+  ctx.fillStyle = '#d6cdb4';
+  ctx.fillRect(x, y, w, 34);
+  ctx.fillStyle = 'rgba(120,100,70,0.35)';
+  for (let i = 6; i < 34; i += 9) ctx.fillRect(x, y + i, w, 2);
+}
+
+function caixaDagua(ctx, x, y) {
+  ctx.fillStyle = '#0ea5e9';
+  ctx.beginPath();
+  ctx.arc(x, y, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.beginPath();
+  ctx.arc(x - 3, y - 3, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function antena(ctx, x, y) {
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x, y - 18);
+  ctx.moveTo(x - 7, y - 14);
+  ctx.lineTo(x + 7, y - 14);
+  ctx.moveTo(x - 5, y - 8);
+  ctx.lineTo(x + 5, y - 8);
+  ctx.stroke();
+  ctx.fillStyle = '#ef4444';
+  ctx.beginPath();
+  ctx.arc(x, y - 19, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function vitrine(ctx, x, y, w) {
+  ctx.fillStyle = '#164e63';
+  ctx.fillRect(x, y, w, 18);
+  ctx.fillStyle = 'rgba(186,230,253,0.85)';
+  for (let i = 4; i < w - 8; i += 16) ctx.fillRect(x + i, y + 3, 10, 12);
+}
+
+function placaLoja(ctx, x, y, w, texto, fundo, tinta = '#ffffff') {
+  ctx.fillStyle = fundo; ctx.fillRect(x, y, w, 16);
+  ctx.fillStyle = tinta; ctx.font = '700 11px system-ui, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(texto, x + w / 2, y + 9);
+}
+function varal(ctx, x, y, w) {
+  ctx.strokeStyle = 'rgba(51,65,85,0.8)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.stroke();
+  const cores = ['#ef4444', '#facc15', '#38bdf8', '#f8fafc', '#22c55e'];
+  for (let i = 0; i < 5; i++) {
+    ctx.fillStyle = cores[i]; ctx.fillRect(x + 4 + i * (w / 5), y, w / 5 - 5, 9);
+  }
+}
+function cerca(ctx, x, y, w) {
+  ctx.fillStyle = '#a87c50';
+  for (let i = 0; i < w; i += 9) ctx.fillRect(x + i, y, 5, 14);
+  ctx.fillRect(x, y + 4, w, 3);
+}
+
 export function desenhosLotes({ caixa25d, telhadoDuasAguas, arvore, baseTerreno }) {
   return {
-    // === MORADIA N1 (casas/sobrados, garagem, gramado, piscina ocasional) ===
     casa_0(ctx) {
       baseTerreno(ctx, '#67994c');
       garagem(ctx, 96, 104, 28, 22);
       caixa25d(ctx, 30, 74, 68, 52, 24, { parede: '#f5efe2', sombra: '#d8ceb8', teto: '#b95c3f', janelas: 3 });
       telhadoDuasAguas(ctx, 30, 74, 68, 52, 24, '#c96848', '#8f3f26');
+      porta(ctx, 58, 110);
+      caminho(ctx, 57, 126, 12);
+      caixaDagua(ctx, 88, 44); cerca(ctx, 18, 132, 110);
       arvore(ctx, 118, 70, 15);
     },
     casa_1(ctx) {
@@ -100,19 +171,19 @@ export function desenhosLotes({ caixa25d, telhadoDuasAguas, arvore, baseTerreno 
       arvore(ctx, 36, 122, 14);
       arvore(ctx, 124, 122, 14);
     },
-
-    // === MORADIA N2 (edifícios médios, varandas, área verde) ===
     res2_0(ctx) {
       baseTerreno(ctx, '#73915a');
       caixa25d(ctx, 26, 74, 108, 56, 44, { parede: '#e6dfd3', sombra: '#c4baa8', teto: '#8e624d', janelas: 4 });
       ctx.fillStyle = 'rgba(255,255,255,0.45)';
       for (let y = 78; y < 114; y += 14) ctx.fillRect(34, y, 54, 4);
+      varal(ctx, 92, 84, 36);
       arvore(ctx, 22, 128, 12);
     },
     res2_1(ctx) {
       baseTerreno(ctx, '#6e8c56');
       caixa25d(ctx, 30, 74, 100, 56, 48, { parede: '#d7e2ea', sombra: '#b2c3d1', teto: '#5c6b7a', janelas: 4 });
       acTeto(ctx, 64, 34);
+      caixaDagua(ctx, 104, 40);
       arvore(ctx, 126, 126, 12);
     },
     res2_2(ctx) {
@@ -139,8 +210,6 @@ export function desenhosLotes({ caixa25d, telhadoDuasAguas, arvore, baseTerreno 
       arvore(ctx, 24, 130, 12);
       arvore(ctx, 136, 130, 12);
     },
-
-    // === MORADIA N3 (torres modernas de vidro/concreto + rooftop verde) ===
     res3_0(ctx) {
       baseTerreno(ctx, '#88949e');
       caixa25d(ctx, 30, 82, 100, 50, 72, { parede: '#cbd5e1', sombra: '#94a3b8', teto: '#4d7c0f', janelas: 5, corJanela: '#fef08a' });
@@ -154,6 +223,7 @@ export function desenhosLotes({ caixa25d, telhadoDuasAguas, arvore, baseTerreno 
     res3_2(ctx) {
       baseTerreno(ctx, '#88949e');
       caixa25d(ctx, 32, 82, 96, 50, 76, { parede: '#e7e5e4', sombra: '#a8a29e', teto: '#4d7c0f', janelas: 4, corJanela: '#fde047' });
+      antena(ctx, 104, 26);
     },
     res3_2x1(ctx) {
       baseTerreno(ctx, '#88949e');
@@ -171,13 +241,13 @@ export function desenhosLotes({ caixa25d, telhadoDuasAguas, arvore, baseTerreno 
       acTeto(ctx, 48, 20);
       acTeto(ctx, 98, 20);
     },
-
-    // === COMÉRCIO N1 (lojas com toldos, vitrines e vagas) ===
     loja_0(ctx) {
       baseTerreno(ctx, '#9ca3af');
       vagas(ctx, 32, 128, 5);
       caixa25d(ctx, 26, 70, 108, 52, 26, { parede: '#f1f5f9', sombra: '#cbd5e1', teto: '#64748b', janelas: 4 });
       toldo(ctx, 28, 92, 104, '#dc2626', '#ffffff');
+      vitrine(ctx, 34, 104, 92);
+      placaLoja(ctx, 40, 70, 80, 'MERCADO', '#b91c1c');
     },
     loja_1(ctx) {
       baseTerreno(ctx, '#9ca3af');
@@ -213,8 +283,6 @@ export function desenhosLotes({ caixa25d, telhadoDuasAguas, arvore, baseTerreno 
       toldo(ctx, 24, 92, 112, '#dc2626', '#ffffff');
       acTeto(ctx, 68, 48);
     },
-
-    // === COMÉRCIO N2 (galerias/centros comerciais com AC no teto) ===
     com2_0(ctx) {
       baseTerreno(ctx, '#94a3b8');
       caixa25d(ctx, 24, 72, 112, 56, 44, { parede: '#60a5fa', sombra: '#3b82f6', teto: '#334155', janelas: 5, faixas: true, corJanela: '#dbeafe' });
@@ -243,8 +311,6 @@ export function desenhosLotes({ caixa25d, telhadoDuasAguas, arvore, baseTerreno 
       acTeto(ctx, 42, 32);
       acTeto(ctx, 102, 32);
     },
-
-    // === COMÉRCIO N3, ESCRITÓRIOS & HOTÉIS ===
     com3_0(ctx) {
       baseTerreno(ctx, '#7e8b98');
       caixa25d(ctx, 28, 82, 104, 50, 70, { parede: '#38bdf8', sombra: '#0284c7', teto: '#0369a1', janelas: 5, faixas: true, corJanela: '#e0f2fe' });
@@ -276,6 +342,52 @@ export function desenhosLotes({ caixa25d, telhadoDuasAguas, arvore, baseTerreno 
       caixa25d(ctx, 30, 82, 100, 50, 74, { parede: '#7c3aed', sombra: '#5b21b6', teto: '#a78bfa', janelas: 5, corJanela: '#fde047' });
       ctx.fillStyle = '#eab308';
       ctx.fillRect(48, 124, 60, 10);
+      placaLoja(ctx, 118, 30, 16, 'H', '#7c3aed', '#fde047');
     },
-  };
+    casa_4(ctx) {
+      baseTerreno(ctx, '#5f9150'); garagem(ctx, 100, 108, 26, 20);
+      caixa25d(ctx, 34, 70, 58, 56, 34, { parede: '#e8eef4', sombra: '#b9c7d4', teto: '#334155', janelas: 2 }); telhadoDuasAguas(ctx, 34, 70, 58, 56, 34, '#475569', '#1e293b');
+      porta(ctx, 58, 110, '#334155'); caminho(ctx, 57, 126, 12);
+      arvore(ctx, 122, 66, 13);
+    },
+    casa_5(ctx) {
+      baseTerreno(ctx, '#6fa055'); caixa25d(ctx, 24, 78, 92, 46, 22, { parede: '#fdf0d8', sombra: '#e3c99e', teto: '#c2703d', janelas: 4 });
+      telhadoDuasAguas(ctx, 24, 78, 92, 46, 22, '#d98a52', '#9a5427'); ctx.fillStyle = '#a16207';
+      ctx.fillRect(24, 116, 92, 6); porta(ctx, 64, 106);
+      caminho(ctx, 63, 122, 12); varal(ctx, 28, 128, 34); caixaDagua(ctx, 104, 52);
+      arvore(ctx, 130, 116, 12);
+    },
+    res2_3(ctx) {
+      baseTerreno(ctx, '#718f57'); caixa25d(ctx, 28, 74, 104, 56, 46, { parede: '#e3d5c0', sombra: '#bfa888', teto: '#7c4a2d', janelas: 4, corJanela: '#fde68a' });
+      ctx.fillStyle = 'rgba(124,74,45,0.55)';
+      for (let y = 80; y < 116; y += 14) ctx.fillRect(36, y, 88, 4);
+      caixaDagua(ctx, 112, 40); arvore(ctx, 24, 128, 11);
+    },
+    res3_3(ctx) {
+      baseTerreno(ctx, '#7e8b96'); caixa25d(ctx, 34, 82, 92, 50, 74, { parede: '#d6c7b8', sombra: '#a89480', teto: '#365314', janelas: 4, corJanela: '#fef08a' });
+      caixaDagua(ctx, 56, 26); antena(ctx, 108, 24);
+    },
+    loja_3(ctx) {
+      baseTerreno(ctx, '#a8a29e'); vagas(ctx, 32, 128, 5);
+      caixa25d(ctx, 26, 70, 108, 52, 27, { parede: '#fff7e0', sombra: '#e8d5a8', teto: '#b45309', janelas: 4 }); toldo(ctx, 28, 93, 104, '#f59e0b', '#fff7e0');
+      vitrine(ctx, 34, 105, 92); placaLoja(ctx, 44, 70, 72, 'PADARIA', '#92400e', '#fef3c7');
+    },
+    com2_2(ctx) {
+      baseTerreno(ctx, '#94a3b8'); caixa25d(ctx, 24, 72, 112, 56, 45, { parede: '#2dd4bf', sombra: '#0f766e', teto: '#134e4a', janelas: 5, faixas: true, corJanela: '#ccfbf1' });
+      acTeto(ctx, 48, 36); acTeto(ctx, 96, 36);
+    },
+    com3_1(ctx) {
+      baseTerreno(ctx, '#7e8b98'); caixa25d(ctx, 30, 82, 100, 50, 72, { parede: '#f472b6', sombra: '#be185d', teto: '#831843', janelas: 5, faixas: true, corJanela: '#fce7f3' });
+      antena(ctx, 108, 24);
+    },
+    esc_2(ctx) {
+      baseTerreno(ctx, '#788490'); caixa25d(ctx, 32, 82, 96, 50, 76, { parede: '#334155', sombra: '#1e293b', teto: '#64748b', janelas: 5, faixas: true, corJanela: '#fde047' });
+      antena(ctx, 104, 22);
+    },
+    hotel_1(ctx) {
+      baseTerreno(ctx, '#8b95a0'); caixa25d(ctx, 30, 82, 100, 50, 72, { parede: '#0f766e', sombra: '#115e59', teto: '#5eead4', janelas: 5, corJanela: '#fef08a' });
+      ctx.fillStyle = '#f59e0b'; ctx.fillRect(48, 124, 60, 10);
+      piscina(ctx, 96, 30, 26, 16);
+    },
+      };
 }

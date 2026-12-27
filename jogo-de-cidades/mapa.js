@@ -1,6 +1,6 @@
 // Mapa e gestos. Não sabe nada das regras: devolve células e áreas tocadas. Quem desenha é o motor (WebGL2).
-import { medir } from './medidor.js?v=f03b053';
-import { criarMotor } from './motor.js?v=f03b053';
+import { medir } from './medidor.js?v=906accd';
+import { criarMotor } from './motor.js?v=906accd';
 
 export const LADO = 128;
 /** Bytes por célula da grade: tipo, ocupação, ligada, padrão, nível, quanto cabe e bairro. */
@@ -25,7 +25,7 @@ export function criarMapa(canvas, animados, opcoes) {
   if (webgl) canvas.style.background = '#24352a';
   // O motor nasce no primeiro uso, quando a ponte já carregou.
   let motor = null;
-  const motorDe = () => (motor ||= webgl && opcoes.ponte() && criarMotor(webgl, canvas, opcoes.ponte(), redesenhar));
+  const motorDe = () => (motor ||= webgl && opcoes.ponte() && criarMotor(webgl, canvas, opcoes.ponte(), redesenhar, opcoes.tema?.()));
   const cena = (mensagem) => medir('cena', () => motorDe()?.cena(mensagem));
   // Quem pede menos movimento não vê carros.
   const semMovimento = matchMedia('(prefers-reduced-motion: reduce)');
@@ -270,6 +270,8 @@ export function criarMapa(canvas, animados, opcoes) {
       marca = nova;
       redesenhar();
     },
+    /** Troca o tema visual sem reiniciar a cidade. */
+    trocarTema(tema) { motorDe()?.trocarTema(tema); redesenhar(); },
     /** Liga ou desliga a tinta dos bairros no terreno. */
     bairros(ativo) {
       if (ativo === tintaDeBairros) return;

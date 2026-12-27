@@ -1,16 +1,17 @@
 // Orquestração enxuta: conecta a ponte WASM aos módulos da HUD.
-import { carregarPonte } from './ponte.js?v=f03b053';
-import { criarMapa } from './mapa.js?v=f03b053';
-import { anotar, medir } from './medidor.js?v=f03b053';
-import { alternarMudo, mudo, somConstruir, somDemolir } from './audio.js?v=f03b053';
-import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=f03b053';
-import { ligarAtalhos } from './atalhos.js?v=f03b053';
-import { abrirDialogoCidades } from './saves-ui.js?v=f03b053';
-import { modoSandbox, salvarSlot } from './saves.js?v=f03b053';
-import { assinarEstadoHud, definirEstadoHud, obterEstadoHud } from './estado-hud.js?v=f03b053';
-import { ligarDock } from './dock.js?v=f03b053';
-import { ligarCamadas } from './camadas.js?v=f03b053';
-import { ligarInspetor } from './inspetor.js?v=f03b053';
+import { carregarPonte } from './ponte.js?v=906accd';
+import { criarMapa } from './mapa.js?v=906accd';
+import { anotar, medir } from './medidor.js?v=906accd';
+import { alternarMudo, mudo, somConstruir, somDemolir } from './audio.js?v=906accd';
+import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=906accd';
+import { ligarAtalhos } from './atalhos.js?v=906accd';
+import { abrirDialogoCidades } from './saves-ui.js?v=906accd';
+import { modoSandbox, salvarSlot } from './saves.js?v=906accd';
+import { assinarEstadoHud, definirEstadoHud, obterEstadoHud } from './estado-hud.js?v=906accd';
+import { ligarDock } from './dock.js?v=906accd';
+import { ligarCamadas } from './camadas.js?v=906accd';
+import { ligarInspetor } from './inspetor.js?v=906accd';
+import { gravarTema, lerTema, temaValido } from './temas.js?v=906accd';
 
 const CHAVE = 'jogo-de-cidades';
 const CHAVE_NOITE = 'jogo-cidades-noite';
@@ -23,11 +24,13 @@ const $ = (id) => document.getElementById(id);
 
 let ponte, chamar, salvo = null, guardadoAoAbrir = null, falhaAoSalvar = false;
 let aberta = false, quebrado = false, ultimo = null, desenhoPendente = null;
+let tema = lerTema();
 let pendentes = 0, ferramenta = null, semaforoCelula = null, velocidade = 0, relogio = null, passando = false;
 const prazos = {};
 
 const mapa = criarMapa($('mapa'), $('veiculos'), {
   ponte: () => ponte,
+  tema: () => tema,
   semPlaca: () =>
     queueMicrotask(() =>
       dialogo('O mapa não pode ser desenhado', 'Este navegador não tem WebGL2. Atualize o navegador ou abra o jogo em outro.', [
@@ -169,6 +172,7 @@ document.addEventListener('click', (evento) => {
   delete dados.rotulo;
   if (dados.acao === 'mapas') return abrirMenu($('lista-mapas').hidden);
   if (dados.acao === 'desfazer') return mandar({ tipo: 'desfazer' });
+  if (dados.tema) return aplicarTema(dados.tema);
   if (dados.controle === 'noite') return alternarNoite();
   if (dados.controle === 'mudo') return alternarSom();
   if (dados.controle === 'conta-gotas') return definirEstadoHud({ contaGotas: !obterEstadoHud().contaGotas });
@@ -198,7 +202,17 @@ document.addEventListener('click', (evento) => {
   mandar({ tipo: 'botao', dados, onde, campo });
 });
 
+const aplicarTema = (novo) => {
+  tema = temaValido(novo);
+  gravarTema(tema);
+  document.body.dataset.tema = tema;
+  // Neon é noite controlada; sair dele devolve a preferência de noite.
+  document.body.classList.toggle('noite', tema === 'neon' || ler(CHAVE_NOITE) === '1');
+  mapa.trocarTema(tema);
+  aplicarControles();
+};
 const aplicarControles = () => {
+  for (const b of document.querySelectorAll('[data-tema]')) b.setAttribute('aria-pressed', String(b.dataset.tema === tema));
   const noite = String(document.body.classList.contains('noite'));
   const som = String(mudo());
   for (const b of document.querySelectorAll('[data-controle="noite"]')) b.setAttribute('aria-pressed', noite);
@@ -235,7 +249,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 addEventListener('pagehide', salvar);
 
 async function iniciar() {
-  try { if (localStorage.getItem(CHAVE_NOITE) === '1') document.body.classList.add('noite'); } catch {}
+  document.body.dataset.tema = tema;
+  try { if (tema === 'neon' || localStorage.getItem(CHAVE_NOITE) === '1') document.body.classList.add('noite'); } catch {}
   definirEstadoHud({ sandbox: modoSandbox() });
   aplicarControles();
   try { ({ ponte, chamar } = await carregarPonte()); } catch (erro) {
