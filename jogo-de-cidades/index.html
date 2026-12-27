@@ -6,26 +6,31 @@
   <meta name="theme-color" content="#141920">
   <title>Jogo de cidades</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="estilo.css?v=906accd">
-  <script type="module" src="jogo.js?v=906accd"></script>
+  <link rel="stylesheet" href="estilo.css?v=021b022">
+  <script type="module" src="jogo.js?v=021b022"></script>
 </head>
 <body>
   <header id="topo">
-    <dl id="numeros">
-      <div><dt>Caixa</dt><dd><button type="button" class="kpi-botao" data-acao="financas" aria-label="Abrir Finanças (Caixa)"><span id="caixa">–</span></button></dd></div>
-      <div><dt>Saldo do mês</dt><dd><button type="button" class="kpi-botao" data-acao="financas" aria-label="Abrir Finanças (Saldo do mês)"><span id="saldo">–</span></button></dd></div>
-      <div><dt>Moradores</dt><dd><button type="button" class="kpi-botao" data-acao="demografia" aria-label="Abrir Demografia"><span id="moradores">–</span></button></dd></div>
-      <div><dt>Satisfação</dt><dd><button type="button" id="satisfacao" class="kpi-botao" data-acao="satisfacao">–</button></dd></div>
-      <div><dt id="rotulo-mes">Mês</dt><dd id="mes">–</dd></div>
-    </dl>
-    <div id="tempo">
-      <div role="group" aria-label="Velocidade">
-        <button data-velocidade="0" aria-pressed="true">Pausa</button>
-        <button data-velocidade="1" aria-pressed="false">1×</button>
-        <button data-velocidade="2" aria-pressed="false">2×</button>
-        <button data-velocidade="4" aria-pressed="false">4×</button>
+    <div class="barra-topo">
+      <dl id="numeros">
+        <div class="kpi kpi-caixa"><dt>Caixa</dt><dd><button type="button" class="kpi-botao" data-acao="financas" aria-label="Abrir Finanças (Caixa)"><span id="caixa">–</span></button></dd></div>
+        <div class="kpi kpi-saldo"><dt>Saldo do mês</dt><dd><button type="button" class="kpi-botao" data-acao="financas" aria-label="Abrir Finanças (Saldo do mês)"><span id="saldo">–</span></button></dd></div>
+        <div class="kpi kpi-moradores"><dt>Moradores</dt><dd><button type="button" class="kpi-botao" data-acao="demografia" aria-label="Abrir Demografia"><span id="moradores">–</span></button></dd></div>
+        <div class="kpi kpi-satisfacao"><dt>Satisfação</dt><dd><button type="button" id="satisfacao" class="kpi-botao" data-acao="satisfacao">–</button><span class="barra-sat" aria-hidden="true"><i id="barra-satisfacao"></i></span></dd></div>
+      </dl>
+      <div class="linha-meta">
+        <div id="tempo" role="group" aria-label="Velocidade">
+          <button data-velocidade="0" aria-pressed="true" aria-label="Pausa" title="Pausa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
+          <button data-velocidade="1" aria-pressed="false" aria-label="Velocidade 1 vez, tocar para acelerar">1×</button>
+          <button data-velocidade="2" aria-pressed="false" aria-label="Velocidade 2 vezes, tocar para acelerar">2×</button>
+          <button data-velocidade="4" aria-pressed="false" aria-label="Velocidade 4 vezes, tocar para voltar">4×</button>
+        </div>
+        <button id="botao-meta" data-acao="metas" aria-label="Abrir Progresso">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 1h11l-2.5 3.5L16 12H5"/></svg>
+          <span class="meta-texto"><span class="meta-linha">Meta: <small id="meta-progresso"></small></span><small id="meta-faltam" class="meta-faltam"></small></span>
+        </button>
+        <span class="mes-discreto" title="Mês da cidade"><span id="rotulo-mes" hidden>Mês</span>Mês <span id="mes">–</span></span>
       </div>
-      <button id="botao-meta" data-acao="metas">Meta<small id="meta-progresso"></small></button>
     </div>
   </header>
 
@@ -39,14 +44,6 @@
         <span><i><b id="demanda-2"></b></i><em>I</em></span>
       </div>
       <div id="barra-tatica" role="toolbar" aria-label="Controles do mapa">
-        <button id="botao-desfazer" data-acao="desfazer" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
-        <button type="button" data-controle="noite" aria-pressed="false" title="Modo dia/noite (N)" aria-label="Modo dia e noite">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></button>
-        <button type="button" data-controle="mudo" aria-pressed="false" title="Silenciar som (M)" aria-label="Silenciar som">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg></button>
-        <button type="button" id="botao-conta-gotas" data-controle="conta-gotas" aria-pressed="false" title="Conta-gotas (Alt+Clique)" aria-label="Conta-gotas">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.7 6.3 3 3M7 20l-3 1 1-3L15.6 7.4a2.1 2.1 0 1 1 3 3L8 21z"/></svg></button>
         <div id="mapas">
           <button id="botao-mapas" data-acao="mapas" aria-expanded="false" aria-controls="lista-mapas" aria-label="Mapas" title="Mapas e menu">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"/></svg><span>Mapas</span></button>
@@ -80,6 +77,14 @@
             <span class="cat-mapa">Menu</span>
             <button type="button" data-acao="financas">Finanças</button>
             <button type="button" data-controle="cidades">Cidades / Slots</button>
+            <button id="botao-desfazer" data-acao="desfazer" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Desfazer</button>
+            <button type="button" data-controle="noite" aria-pressed="false" title="Modo dia/noite (N)" aria-label="Modo dia e noite">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>Dia / noite</button>
+            <button type="button" data-controle="mudo" aria-pressed="false" title="Silenciar som (M)" aria-label="Silenciar som">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg>Som</button>
+            <button type="button" id="botao-conta-gotas" data-controle="conta-gotas" aria-pressed="false" title="Conta-gotas (Alt+Clique)" aria-label="Conta-gotas">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.7 6.3 3 3M7 20l-3 1 1-3L15.6 7.4a2.1 2.1 0 1 1 3 3L8 21z"/></svg>Conta-gotas</button>
           </div>
         </div>
       </div>
@@ -102,7 +107,6 @@
     </div>
   </main>
 
-  <div id="dock-subbarra" role="group" aria-label="Sub-abas" hidden></div>
   <nav aria-label="Ferramentas">
     <button type="button" data-pilar="vias" data-grupo="vias" aria-pressed="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3 4 21M17 3l3 18M12 4v3M12 11v3M12 18v2"/></svg>Vias</button>

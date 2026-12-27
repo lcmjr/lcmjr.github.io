@@ -88,49 +88,25 @@ export function detalheDoTema(ctx, nome, tema) {
     ctx.rotate(nome.endsWith('_s') ? Math.PI / 2 : -Math.PI / 2);
     ctx.translate(-80, -80);
   }
-  if (tema === 'neon') {
-    if (veiculo) {
+  // Predio nao recebe carimbo em posicao fixa: a identidade do tema vem
+  // da paleta (corDoTema) e do acabamento na geometria (caixa25d).
+  // So o veiculo ganha acabamento, preso ao desenho dele.
+  if (veiculo) {
+    if (tema === 'neon') {
       ctx.fillStyle = 'rgba(255,64,200,0.35)';
       ctx.beginPath(); ctx.ellipse(80, 102, 52, 10, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(64,224,255,0.8)'; ctx.fillRect(34, 98, 92, 3);
-    } else if (!nome.startsWith('arvore') && !nome.startsWith('arbusto')) {
-      // Letreiro neon na fachada + contorno luminoso do telhado.
-      ctx.fillStyle = 'rgba(255,64,200,0.22)'; ctx.fillRect(38, 62, 84, 16);
-      ctx.strokeStyle = '#ff40c8'; ctx.lineWidth = 2.5; ctx.strokeRect(38, 62, 84, 16);
-      ctx.strokeStyle = 'rgba(64,224,255,0.9)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(28, 52); ctx.lineTo(132, 52); ctx.stroke();
+    } else if (tema === 'construtivista') {
+      ctx.fillStyle = 'rgba(193,39,29,0.92)';
+      ctx.beginPath();
+      ctx.moveTo(30, 96); ctx.lineTo(130, 64); ctx.lineTo(130, 76); ctx.lineTo(30, 108);
+      ctx.closePath(); ctx.fill();
+    } else if (tema === 'papel') {
+      ctx.strokeStyle = 'rgba(255,252,244,0.95)'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.roundRect(24, 52, 112, 56, 14); ctx.stroke();
+    } else {
+      ctx.fillStyle = 'rgba(255,248,235,0.55)'; ctx.fillRect(36, 66, 88, 3);
     }
-  } else if (tema === 'construtivista') {
-    // Diagonal de cartaz + estrela vermelha; carro ganha faixa e estrela.
-    ctx.fillStyle = 'rgba(193,39,29,0.92)';
-    ctx.beginPath();
-    if (veiculo) { ctx.moveTo(30, 96); ctx.lineTo(130, 64); ctx.lineTo(130, 76); ctx.lineTo(30, 108); }
-    else { ctx.moveTo(16, 128); ctx.lineTo(144, 84); ctx.lineTo(144, 104); ctx.lineTo(16, 148); }
-    ctx.closePath(); ctx.fill();
-    const [cx, cy, r] = veiculo ? [80, 80, 11] : [80, 40, 15];
-    ctx.fillStyle = '#c1271d'; ctx.strokeStyle = '#e8b04b'; ctx.lineWidth = 2;
-    ctx.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const ang = -Math.PI / 2 + i * Math.PI / 5, raio = i % 2 ? r * 0.45 : r;
-      const [x, y] = [cx + raio * Math.cos(ang), cy + raio * Math.sin(ang)];
-      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-    }
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-  } else if (tema === 'papel') {
-    // Camada de papel deslocada: borda branca e sombra suave sob o sprite.
-    ctx.strokeStyle = 'rgba(255,252,244,0.95)'; ctx.lineWidth = veiculo ? 5 : 7;
-    ctx.beginPath(); ctx.roundRect(veiculo ? 24 : 14, veiculo ? 52 : 22, veiculo ? 112 : 132, veiculo ? 56 : 122, 14); ctx.stroke();
-    ctx.strokeStyle = 'rgba(120,96,64,0.28)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.roundRect(veiculo ? 28 : 18, veiculo ? 58 : 28, veiculo ? 112 : 132, veiculo ? 56 : 122, 14); ctx.stroke();
-  } else if (!veiculo && !nome.startsWith('arvore') && !nome.startsWith('arbusto') && !nome.startsWith('poste')) {
-    // Cobogó modernista: grade de furos na base da fachada.
-    ctx.fillStyle = 'rgba(255,248,235,0.85)';
-    for (let x = 42; x <= 112; x += 10) for (let y = 116; y <= 126; y += 10) {
-      ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.fillStyle = 'rgba(176,84,44,0.9)'; ctx.fillRect(36, 108, 88, 4);
-  } else if (veiculo) {
-    ctx.fillStyle = 'rgba(255,248,235,0.55)'; ctx.fillRect(36, 66, 88, 3);
   }
   ctx.restore();
 }

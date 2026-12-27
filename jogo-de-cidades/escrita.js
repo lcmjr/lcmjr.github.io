@@ -63,7 +63,7 @@ function marcarBotoes(b) {
     botao.dataset.rotulo ??= botao.textContent;
     botao.hidden = m.oculto;
     botao.disabled = m.faltam != null;
-    escrever(botao, botao.disabled ? `${botao.dataset.rotulo}<small>${m.faltam}</small>` : botao.dataset.rotulo);
+    escrever(botao, botao.disabled ? `${botao.dataset.rotulo}<small>${m.faltam}</small>` : m.problema ? `${botao.dataset.rotulo}<i class="ponto-problema" aria-label="com problema"></i>` : botao.dataset.rotulo);
     botao.setAttribute('aria-pressed', String((botao.dataset.mapa || null) === (b.mapa ?? null)));
   }
   marcarVelocidade(b.velocidade);

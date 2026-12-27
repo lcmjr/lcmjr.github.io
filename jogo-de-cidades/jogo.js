@@ -1,17 +1,18 @@
 // Orquestração enxuta: conecta a ponte WASM aos módulos da HUD.
-import { carregarPonte } from './ponte.js?v=906accd';
-import { criarMapa } from './mapa.js?v=906accd';
-import { anotar, medir } from './medidor.js?v=906accd';
-import { alternarMudo, mudo, somConstruir, somDemolir } from './audio.js?v=906accd';
-import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=906accd';
-import { ligarAtalhos } from './atalhos.js?v=906accd';
-import { abrirDialogoCidades } from './saves-ui.js?v=906accd';
-import { modoSandbox, salvarSlot } from './saves.js?v=906accd';
-import { assinarEstadoHud, definirEstadoHud, obterEstadoHud } from './estado-hud.js?v=906accd';
-import { ligarDock } from './dock.js?v=906accd';
-import { ligarCamadas } from './camadas.js?v=906accd';
-import { ligarInspetor } from './inspetor.js?v=906accd';
-import { gravarTema, lerTema, temaValido } from './temas.js?v=906accd';
+import { carregarPonte } from './ponte.js?v=021b022';
+import { criarMapa } from './mapa.js?v=021b022';
+import { anotar, medir } from './medidor.js?v=021b022';
+import { alternarMudo, mudo, somConstruir, somDemolir } from './audio.js?v=021b022';
+import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=021b022';
+import { ligarAtalhos } from './atalhos.js?v=021b022';
+import { abrirDialogoCidades } from './saves-ui.js?v=021b022';
+import { modoSandbox, salvarSlot } from './saves.js?v=021b022';
+import { assinarEstadoHud, definirEstadoHud, obterEstadoHud } from './estado-hud.js?v=021b022';
+import { ligarDock, ligarSheet } from './dock.js?v=021b022';
+import { ligarAviso } from './aviso.js?v=021b022';
+import { ligarCamadas } from './camadas.js?v=021b022';
+import { ligarInspetor } from './inspetor.js?v=021b022';
+import { gravarTema, lerTema, temaValido } from './temas.js?v=021b022';
 
 const CHAVE = 'jogo-de-cidades';
 const CHAVE_NOITE = 'jogo-cidades-noite';
@@ -221,7 +222,7 @@ const aplicarControles = () => {
 const alternarNoite = () => { gravar(CHAVE_NOITE, document.body.classList.toggle('noite') ? '1' : '0'); aplicarControles(); };
 const alternarSom = () => { alternarMudo(); aplicarControles(); };
 
-$('aviso').addEventListener('click', () => mandar({ tipo: 'botao', dados: { acao: 'aviso' } }));
+ligarAviso(() => mandar({ tipo: 'botao', dados: { acao: 'aviso' } }));
 $('confirmar').onclick = async () => {
   const atual = ferramenta;
   const r = await mandar({ tipo: 'confirmar' });
@@ -265,6 +266,7 @@ async function iniciar() {
 
 ligarPainel();
 ligarDock();
+ligarSheet();
 ligarCamadas();
 ligarInspetor();
 iniciar();

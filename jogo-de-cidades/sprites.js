@@ -1,9 +1,9 @@
 // Folha procedural de sprites 2.5D ilustrados (zero dependências externas).
 // Cada sprite é pintado em uma célula de 160 × 160 px com projeção oblíqua (fachada + telhado + sombra).
-import { desenhosLotes } from './sprites-lotes.js?v=906accd';
-import { desenhosServicos } from './sprites-servicos.js?v=906accd';
-import { desenhosVeiculos } from './sprites-veiculos.js?v=906accd';
-import { corDoTema, detalheDoTema, temaValido, TEMA_PADRAO } from './temas.js?v=906accd';
+import { desenhosLotes } from './sprites-lotes.js?v=021b022';
+import { desenhosServicos } from './sprites-servicos.js?v=021b022';
+import { desenhosVeiculos } from './sprites-veiculos.js?v=021b022';
+import { corDoTema, detalheDoTema, temaValido, TEMA_PADRAO } from './temas.js?v=021b022';
 
 let temaAtual = TEMA_PADRAO;
 const cor = (c) => corDoTema(c, temaAtual);
@@ -53,10 +53,43 @@ function caixa25d(ctx, x, y, w, d, h, { parede, sombra, teto, borda = '#1e242b',
   ctx.fillRect(x, y - h, w, 3);
   ctx.fillRect(x, y - h, 3, d);
   if (w >= 48 && d >= 32) {
+    // Laje habitada: piso interno, parapeto e equipamento, em vez de
+    // retangulo chapado. Posicoes derivadas do tamanho, sem aleatorio.
     ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
     ctx.fillRect(x + 6, y - h + 6, w - 12, d - 12);
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 5, y - h + 5, w - 10, d - 10);
+    const ac = (ax, ay) => {
+      ctx.fillStyle = 'rgba(226,232,240,0.92)';
+      ctx.fillRect(ax, ay, 14, 10);
+      ctx.strokeStyle = 'rgba(71,85,105,0.8)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(ax, ay, 14, 10);
+      ctx.beginPath(); ctx.arc(ax + 7, ay + 5, 3.2, 0, Math.PI * 2); ctx.stroke();
+    };
+    if (w >= 72) ac(x + w - 24, y - h + 10);
+    if (w >= 96 && d >= 44) ac(x + 10, y - h + d - 20);
+    if (w >= 104 && d >= 52) {
+      // Caixa d'agua de verdade: cilindro com tampa, sobre a laje.
+      const cx = x + 18, cy = y - h + 16;
+      ctx.fillStyle = 'rgba(10,16,22,0.25)';
+      ctx.beginPath(); ctx.ellipse(cx + 3, cy + 5, 10, 7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = cor('#0284c7');
+      ctx.beginPath(); ctx.ellipse(cx, cy, 10, 7.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = cor('#38bdf8');
+      ctx.beginPath(); ctx.ellipse(cx, cy - 2, 8, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+    }
   }
+  // Acento do tema preso a borda da laje, nao carimbado na celula.
+  const acento = { neon: '#ff40c8', construtivista: '#c1271d', papel: 'rgba(255,252,244,0.95)', modernista: 'rgba(176,84,44,0.9)' }[temaAtual];
+  ctx.fillStyle = acento;
+  ctx.fillRect(x, y - h + d - 3, w, 3);
 
+  if (h >= 22 && w >= 44) {
+    ctx.fillStyle = 'rgba(30,20,16,0.55)';
+    ctx.fillRect(x + w / 2 - 5, y + d - 13, 10, 13);
+  }
   ctx.strokeStyle = cor(borda);
   ctx.lineWidth = 1.6;
   ctx.strokeRect(x, y - h, w, d);
@@ -145,48 +178,33 @@ const DESENHOS = {
   },
 
   arvore_3(ctx) {
-    // Pinheiro: tronco e três cones empilhados.
-    ctx.fillStyle = 'rgba(8, 16, 10, 0.30)';
-    ctx.beginPath();
-    ctx.ellipse(92, 132, 34, 12, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#5c4028';
-    ctx.fillRect(76, 112, 8, 22);
-    for (const [y, w, cor] of [[118, 62, '#1d4a2a'], [92, 50, '#256035'], [66, 36, '#2f7a42']]) {
-      ctx.fillStyle = cor;
-      ctx.beginPath();
-      ctx.moveTo(80 - w / 2, y);
-      ctx.lineTo(80 + w / 2, y);
-      ctx.lineTo(80, y - 34);
-      ctx.closePath();
-      ctx.fill();
+    // Pinheiro de cima: aneis concentricos de copa, como as outras arvores.
+    arvore(ctx, 80, 92, 40, ['#173d24', '#1f5230', '#2c6b3e']);
+    ctx.strokeStyle = 'rgba(23,61,36,0.65)';
+    ctx.lineWidth = 3;
+    for (const r of [30, 21, 12]) {
+      ctx.beginPath(); ctx.arc(80, 92, r, 0, Math.PI * 2); ctx.stroke();
     }
+    ctx.fillStyle = '#5c4028';
+    ctx.beginPath(); ctx.arc(80, 92, 4, 0, Math.PI * 2); ctx.fill();
   },
   arvore_4(ctx) {
-    // Palmeira: tronco curvo e leque de folhas.
+    // Palmeira de cima: leque radial de folhas a partir do centro.
     ctx.fillStyle = 'rgba(8, 16, 10, 0.30)';
-    ctx.beginPath();
-    ctx.ellipse(94, 130, 32, 11, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#8a6a42';
-    ctx.lineWidth = 7;
-    ctx.beginPath();
-    ctx.moveTo(74, 132);
-    ctx.quadraticCurveTo(78, 92, 92, 62);
-    ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(88, 102, 38, 30, 0, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#3e8f4a';
-    ctx.lineWidth = 6;
-    for (const [dx, dy] of [[-38, -14], [-24, -26], [0, -32], [26, -24], [38, -8], [30, 8]]) {
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + 0.3;
       ctx.beginPath();
-      ctx.moveTo(92, 60);
-      ctx.quadraticCurveTo(92 + dx * 0.6, 60 + dy, 92 + dx, 60 + dy + 16);
+      ctx.moveTo(80, 92);
+      ctx.quadraticCurveTo(80 + Math.cos(a) * 26, 92 + Math.sin(a) * 22 - 4,
+        80 + Math.cos(a) * 44, 92 + Math.sin(a) * 36 + 6);
       ctx.stroke();
     }
     ctx.fillStyle = '#6d4c2a';
-    ctx.beginPath();
-    ctx.arc(88, 64, 5, 0, Math.PI * 2);
-    ctx.arc(97, 65, 5, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(80, 92, 7, 0, Math.PI * 2); ctx.fill();
   },
   arbusto_0(ctx) {
     arvore(ctx, 62, 104, 20, ['#2b5c30', '#3f8041', '#60ab52']);
@@ -199,27 +217,42 @@ const DESENHOS = {
     }
   },
   poste_0(ctx) {
-    // Poste de iluminação: a lâmpada quente continua acesa à noite (shader).
+    // Poste de cima: base, braco e lampada quente (acesa a noite no shader).
     ctx.fillStyle = 'rgba(8, 16, 10, 0.25)';
-    ctx.beginPath();
-    ctx.ellipse(88, 140, 22, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(76, 52, 6, 88);
-    ctx.fillRect(76, 52, 34, 6);
+    ctx.beginPath(); ctx.ellipse(86, 102, 30, 16, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(62, 96); ctx.lineTo(100, 84); ctx.stroke();
+    ctx.fillStyle = '#334155';
+    ctx.beginPath(); ctx.arc(62, 96, 7, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(254, 215, 120, 0.35)';
-    ctx.beginPath();
-    ctx.arc(112, 66, 20, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(104, 82, 19, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#ffd76a';
-    ctx.beginPath();
-    ctx.arc(112, 64, 8, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(104, 82, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#b45309'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(104, 82, 8, 0, Math.PI * 2); ctx.stroke();
   },
   ...desenhosLotes({ caixa25d, telhadoDuasAguas, arvore, baseTerreno }),
   ...desenhosServicos({ caixa25d, telhadoDuasAguas, arvore, baseTerreno }),
   ...desenhosVeiculos(),
 };
+
+/** Desenha um sprite só, na célula de 160 × 160 da origem do ctx.
+    Devolve false se o nome não existe (quem chama usa o reserva). */
+export function pintarSprite(ctx, nome, tema = TEMA_PADRAO) {
+  const fn = DESENHOS[nome];
+  if (!fn) return false;
+  temaAtual = temaValido(tema);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(PAD, PAD, CELL - PAD * 2, CELL - PAD * 2);
+  ctx.clip();
+  fn(ctx);
+  detalheDoTema(ctx, nome, temaAtual);
+  ctx.restore();
+  return true;
+}
 
 /**
  * Desenha todos os sprites 2.5D na metade inferior da folha (`inicioY`) e devolve o mapa nome -> [u0, v0, u1, v1].

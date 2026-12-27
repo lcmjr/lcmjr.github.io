@@ -17,8 +17,11 @@ export const PILARES = [
     atalho: '2',
     grupo: 'zonas',
     subAbas: [
-      { id: 'zonas', rotulo: 'Zonas', ferramentas: ['Moradia', 'MoradiaAlta', 'Comercio', 'ComercioAlta', 'ComercioEscritorio', 'ComercioHotel', 'Industria', 'IndustriaFazenda', 'IndustriaAlimentos', 'IndustriaMadeireira', 'IndustriaMoveis'] },
-      { id: 'bairros', rotulo: 'Bairros', ferramentas: ['Bairro1', 'Bairro2', 'Bairro3', 'Bairro4', 'Bairro5', 'Bairro6', 'Bairro7', 'Bairro8', 'BairroApagar'] },
+      // Estilo Cities: zoneamento (densidade) separado das especializadas;
+      // distrito é ferramenta de seleção/pintura de área, não construção.
+      { id: 'zonas', rotulo: 'Zoneamento', ferramentas: ['Moradia', 'MoradiaAlta', 'Comercio', 'ComercioAlta', 'Industria'] },
+      { id: 'zonas-especializadas', rotulo: 'Especializadas', ferramentas: ['ComercioEscritorio', 'ComercioHotel', 'IndustriaFazenda', 'IndustriaAlimentos', 'IndustriaMadeireira', 'IndustriaMoveis'] },
+      { id: 'bairros', rotulo: 'Distritos', ferramentas: ['Bairro1', 'Bairro2', 'Bairro3', 'Bairro4', 'Bairro5', 'Bairro6', 'Bairro7', 'Bairro8', 'BairroApagar'] },
     ],
   },
   {
@@ -39,7 +42,11 @@ export const PILARES = [
     atalho: '4',
     grupo: 'servicos',
     subAbas: [
-      { id: 'servicos', rotulo: 'Essenciais', ferramentas: ['Saude', 'PostoSaude', 'Cemiterio', 'Crematorio', 'Educacao', 'EnsinoMedio', 'Faculdade', 'Policia', 'PostoPolicial', 'Bombeiros', 'PostoBombeiros'] },
+      // Uma subcategoria por família: novos prédios entram na família sem
+      // alongar uma lista única (saúde e educação já têm vários tipos).
+      { id: 'servicos-saude', rotulo: 'Saúde', ferramentas: ['PostoSaude', 'Saude', 'Cemiterio', 'Crematorio'] },
+      { id: 'servicos-educacao', rotulo: 'Educação', ferramentas: ['Educacao', 'EnsinoMedio', 'Faculdade'] },
+      { id: 'servicos-seguranca', rotulo: 'Segurança', ferramentas: ['PostoPolicial', 'Policia', 'PostoBombeiros', 'Bombeiros'] },
       { id: 'servicos-lazer', rotulo: 'Lazer', ferramentas: ['Parque', 'Praca'] },
     ],
   },
@@ -49,7 +56,9 @@ export const PILARES = [
     atalho: '5',
     grupo: 'transporte',
     subAbas: [
-      { id: 'transporte', rotulo: 'Transporte', ferramentas: ['Garagem', 'TerminalDeCarga', 'Trilho', 'Metro'] },
+      { id: 'transporte-onibus', rotulo: 'Ônibus', ferramentas: ['Garagem'] },
+      { id: 'transporte-carga', rotulo: 'Carga', ferramentas: ['TerminalDeCarga'] },
+      { id: 'transporte-trilhos', rotulo: 'Trilhos', ferramentas: ['Trilho', 'Metro'] },
     ],
   },
   {

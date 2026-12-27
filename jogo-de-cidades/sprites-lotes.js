@@ -60,14 +60,16 @@ function caminho(ctx, x, y, w) {
 }
 
 function caixaDagua(ctx, x, y) {
-  ctx.fillStyle = '#0ea5e9';
-  ctx.beginPath();
-  ctx.arc(x, y, 9, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.5)';
-  ctx.beginPath();
-  ctx.arc(x - 3, y - 3, 3.5, 0, Math.PI * 2);
-  ctx.fill();
+  // Cilindro com tampa e sombra, nao bola azul solta.
+  ctx.fillStyle = 'rgba(10,16,22,0.28)';
+  ctx.beginPath(); ctx.ellipse(x + 3, y + 6, 11, 7.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#0369a1';
+  ctx.fillRect(x - 10, y - 2, 20, 8);
+  ctx.beginPath(); ctx.ellipse(x, y + 6, 10, 5, 0, 0, Math.PI); ctx.fill();
+  ctx.fillStyle = '#0284c7';
+  ctx.beginPath(); ctx.ellipse(x, y - 2, 10, 6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath(); ctx.ellipse(x, y - 3.5, 7.5, 4, 0, 0, Math.PI * 2); ctx.fill();
 }
 
 function antena(ctx, x, y) {
