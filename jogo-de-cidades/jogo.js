@@ -1,18 +1,18 @@
 // Orquestração enxuta: conecta a ponte WASM aos módulos da HUD.
-import { carregarPonte } from './ponte.js?v=021b022';
-import { criarMapa } from './mapa.js?v=021b022';
-import { anotar, medir } from './medidor.js?v=021b022';
-import { alternarMudo, mudo, somConstruir, somDemolir } from './audio.js?v=021b022';
-import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=021b022';
-import { ligarAtalhos } from './atalhos.js?v=021b022';
-import { abrirDialogoCidades } from './saves-ui.js?v=021b022';
-import { modoSandbox, salvarSlot } from './saves.js?v=021b022';
-import { assinarEstadoHud, definirEstadoHud, obterEstadoHud } from './estado-hud.js?v=021b022';
-import { ligarDock, ligarSheet } from './dock.js?v=021b022';
-import { ligarAviso } from './aviso.js?v=021b022';
-import { ligarCamadas } from './camadas.js?v=021b022';
-import { ligarInspetor } from './inspetor.js?v=021b022';
-import { gravarTema, lerTema, temaValido } from './temas.js?v=021b022';
+import { carregarPonte } from './ponte.js?v=fe5290f';
+import { criarMapa } from './mapa.js?v=fe5290f';
+import { anotar, medir } from './medidor.js?v=fe5290f';
+import { alternarMudo, mudo, somConstruir, somDemolir } from './audio.js?v=fe5290f';
+import { abrirMenu, dialogo, escreverTela, ligarPainel, marcarVelocidade, soltarPainel } from './escrita.js?v=fe5290f';
+import { ligarAtalhos } from './atalhos.js?v=fe5290f';
+import { abrirDialogoCidades } from './saves-ui.js?v=fe5290f';
+import { modoSandbox, salvarSlot } from './saves.js?v=fe5290f';
+import { assinarEstadoHud, definirEstadoHud, obterEstadoHud } from './estado-hud.js?v=fe5290f';
+import { ligarDock, ligarSheet } from './dock.js?v=fe5290f';
+import { ligarAviso } from './aviso.js?v=fe5290f';
+import { ligarCamadas } from './camadas.js?v=fe5290f';
+import { ligarInspetor } from './inspetor.js?v=fe5290f';
+import { gravarTema, lerTema, temaValido } from './temas.js?v=fe5290f';
 
 const CHAVE = 'jogo-de-cidades';
 const CHAVE_NOITE = 'jogo-cidades-noite';

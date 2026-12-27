@@ -1,7 +1,7 @@
 // Dock em 6 pilares ligado ao estado-hud.js; as sub-abas vivem dentro de #opcoes.
-import { definirEstadoHud, obterEstadoHud } from './estado-hud.js?v=021b022';
-import { ligarSwipe, ligarSwipeMenu, paginaDoSwipe } from './sheet.js?v=021b022';
-import { pintarArtes } from './cartoes-arte.js?v=021b022';
+import { definirEstadoHud, obterEstadoHud } from './estado-hud.js?v=fe5290f';
+import { ligarSwipe, ligarSwipeMenu, paginaDoSwipe } from './sheet.js?v=fe5290f';
+import { pintarArtes } from './cartoes-arte.js?v=fe5290f';
 
 const $ = (id) => document.getElementById(id);
 

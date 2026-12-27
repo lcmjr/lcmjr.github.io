@@ -1,9 +1,9 @@
 // Folha procedural de sprites 2.5D ilustrados (zero dependências externas).
 // Cada sprite é pintado em uma célula de 160 × 160 px com projeção oblíqua (fachada + telhado + sombra).
-import { desenhosLotes } from './sprites-lotes.js?v=021b022';
-import { desenhosServicos } from './sprites-servicos.js?v=021b022';
-import { desenhosVeiculos } from './sprites-veiculos.js?v=021b022';
-import { corDoTema, detalheDoTema, temaValido, TEMA_PADRAO } from './temas.js?v=021b022';
+import { desenhosLotes } from './sprites-lotes.js?v=fe5290f';
+import { desenhosServicos } from './sprites-servicos.js?v=fe5290f';
+import { desenhosVeiculos } from './sprites-veiculos.js?v=fe5290f';
+import { corDoTema, detalheDoTema, temaValido, TEMA_PADRAO } from './temas.js?v=fe5290f';
 
 let temaAtual = TEMA_PADRAO;
 const cor = (c) => corDoTema(c, temaAtual);
