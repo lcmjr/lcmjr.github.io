@@ -3,8 +3,8 @@
 // sem prédio (vias, distritos, adutora) ganha desenho próprio simples.
 // O HTML do cartão vem do Rust e é reescrito; a arte entra por cima,
 // uma vez por cartão (classe `com-arte`), a partir do dock.js.
-import { pintarSprite } from './sprites.js?v=fe5290f';
-import { lerTema } from './temas.js?v=fe5290f';
+import { pintarSprite } from './sprites.js?v=e09862a';
+import { lerTema } from './temas.js?v=e09862a';
 
 // Ferramenta -> sprite, quando não é o `srv_<Ferramenta>` dos serviços.
 const SPRITE_DO_CARTAO = {
