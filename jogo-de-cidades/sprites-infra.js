@@ -1,5 +1,5 @@
 // Sprites 2.5D de infraestrutura: energia, agua, esgoto e lixo.
-import { chamineListrada, silo, tanque, placa } from './sprites-industria.js?v=e09862a';
+import { chamineListrada, silo, tanque, placa } from './sprites-industria.js?v=6932ac9';
 
 export function desenhosInfra({ caixa25d, arvore, baseTerreno }) {
   return {

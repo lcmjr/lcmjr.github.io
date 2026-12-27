@@ -1,5 +1,5 @@
 // Diálogo global de Slots (1–4), Modo Sandbox e Seletor de Bioma.
-import { apagarSlot, carregarSlot, definirSandbox, listarSlots, modoSandbox, salvarSlot } from './saves.js?v=e09862a';
+import { apagarSlot, carregarSlot, definirSandbox, listarSlots, modoSandbox, salvarSlot } from './saves.js?v=6932ac9';
 
 const $ = (id) => document.getElementById(id);
 
