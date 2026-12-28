@@ -1,19 +1,19 @@
 // Orquestração enxuta: conecta a bridge WASM to módulos of HUD.
-import { loadBridge } from './bridge.js?v=01442b0';
-import { PROTOCOL_VERSION } from './protocol.js?v=01442b0';
-import { createMap } from './map.js?v=01442b0';
-import { record, measure } from './meter.js?v=01442b0';
-import { toggleMuted, muted, soundBuild, soundDemolish } from './audio.js?v=01442b0';
-import { openMenu, dialog, writeScreen, connectPanel, markSpeed, releasePanel } from './writing.js?v=01442b0';
-import { connectShortcuts } from './shortcuts.js?v=01442b0';
-import { openCitiesDialog } from './saves-ui.js?v=01442b0';
-import { sandboxMode, saveSlot } from './saves.js?v=01442b0';
-import { subscribeHudState, setHudState, getHudState } from './state-hud.js?v=01442b0';
-import { connectDock, connectSheet } from './dock.js?v=01442b0';
-import { connectNotice } from './notice.js?v=01442b0';
-import { connectLayers } from './layers.js?v=01442b0';
-import { connectInspector } from './inspector.js?v=01442b0';
-import { storeTheme, readTheme, themeValid } from './themes.js?v=01442b0';
+import { loadBridge } from './bridge.js?v=0ad7622';
+import { PROTOCOL_VERSION } from './protocol.js?v=0ad7622';
+import { createMap } from './map.js?v=0ad7622';
+import { record, measure } from './meter.js?v=0ad7622';
+import { toggleMuted, muted, soundBuild, soundDemolish } from './audio.js?v=0ad7622';
+import { openMenu, dialog, writeScreen, connectPanel, markSpeed, releasePanel } from './writing.js?v=0ad7622';
+import { connectShortcuts } from './shortcuts.js?v=0ad7622';
+import { openCitiesDialog } from './saves-ui.js?v=0ad7622';
+import { sandboxMode, saveSlot } from './saves.js?v=0ad7622';
+import { subscribeHudState, setHudState, getHudState } from './state-hud.js?v=0ad7622';
+import { connectDock, connectSheet } from './dock.js?v=0ad7622';
+import { connectNotice } from './notice.js?v=0ad7622';
+import { connectLayers } from './layers.js?v=0ad7622';
+import { connectInspector } from './inspector.js?v=0ad7622';
+import { storeTheme, readTheme, themeValid } from './themes.js?v=0ad7622';
 
 const KEY = 'game-of-cities';
 const KEY_NIGHT = 'game-cities-night';
