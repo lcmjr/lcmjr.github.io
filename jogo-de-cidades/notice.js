@@ -16,8 +16,9 @@ export function connectNotice(toClickText) {
     notice.innerHTML = `<span class="notice-icon">${BELL}</span><span class="notice-text"></span>`;
     notice.querySelector('.notice-text').textContent = text;
     if (isNew) {
-      notice.classList.remove('open');
-      notice.classList.add('new');
+      // Decisão de Luiz: aviso novo abre sozinho ao chegar.
+      notice.classList.add('open');
+      notice.classList.remove('new');
     }
     notice.setAttribute('aria-expanded', String(notice.classList.contains('open')));
     notice.setAttribute('aria-label', `Aviso: ${text}`);

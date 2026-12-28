@@ -1,7 +1,7 @@
 // Dock in 6 pilares connected to state-hud.js; at sub-tabs vivem inside of #options.
-import { setHudState, getHudState } from './state-hud.js?v=8cc445f';
-import { connectSwipe, connectSwipeMenu, pageOfSwipe } from './sheet.js?v=8cc445f';
-import { paintArt } from './card-art.js?v=8cc445f';
+import { setHudState, getHudState } from './state-hud.js?v=2dd1fc5';
+import { connectSwipe, connectSwipeMenu, pageOfSwipe } from './sheet.js?v=2dd1fc5';
+import { paintArt } from './card-art.js?v=2dd1fc5';
 
 const $ = (id) => document.getElementById(id);
 
@@ -122,13 +122,20 @@ export function connectSheet() {
     handle.setAttribute('aria-label', 'Arraste para subir ou descer o menu');
     handle.setAttribute('aria-expanded', String(!options.classList.contains('sheet-mini')));
     div.append(handle);
-    connectSwipe(options, div, () => setHudState({ pillar: null }));
+    // Fechar é o same tap no pilar open: o state alone não fecha, quem
+    // fecha o sheet é o Rust ao receber o data-group de novo.
+    const closeSheet = () => {
+      const current = getHudState().pillar;
+      const open = current && document.querySelector(`nav button[data-pillar="${current}"]`);
+      if (open) open.click(); else setHudState({ pillar: null });
+    };
+    connectSwipe(options, div, closeSheet);
     const x = document.createElement('button');
     x.type = 'button';
     x.className = 'sheet-close';
     x.setAttribute('aria-label', 'Fechar');
     x.textContent = '✕';
-    x.onclick = () => setHudState({ pillar: null });
+    x.onclick = closeSheet;
     div.append(x);
     options.prepend(div);
     paintPages();

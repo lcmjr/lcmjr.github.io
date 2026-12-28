@@ -32,6 +32,7 @@ function apply(item) {
   const el = $(item.id);
   if (!el) return;
   if (item.text != null && el.textContent !== item.text) el.textContent = item.text;
+  if (item.id === 'balance' && item.text != null) el.classList.toggle('negative', item.text.trim().startsWith('-'));
   if (item.html != null) {
     if (item.id === 'panel-body') {
       // Reescrever o painel leva o foco junto: volta ao botão equivalente.

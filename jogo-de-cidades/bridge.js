@@ -1,7 +1,7 @@
 // Carrega o wasm e swap JSON with ele pelo buffer. São two instâncias: a of página só tem o renderer of
 // drawing; a city stays in of worker (worker.js), for o day não travar a screen.
 export async function loadBridge() {
-  const response = await fetch(new URL('game.wasm?v=8cc445f', import.meta.url));
+  const response = await fetch(new URL('game.wasm?v=2dd1fc5', import.meta.url));
   if (!response.ok) throw new Error(`game.wasm: ${response.status}`);
   const { module, instance } = await WebAssembly.instantiate(await response.arrayBuffer());
   return { bridge: bridgeOf(instance), call: createClient(module) };
@@ -9,7 +9,7 @@ export async function loadBridge() {
 
 /** `call(mensagem)` devolve a Promise of response of worker; `body[data-occupied]` enquanto há request open. */
 function createClient(module) {
-  const worker = new Worker(new URL('worker.js?v=8cc445f', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('worker.js?v=2dd1fc5', import.meta.url), { type: 'module' });
   const open = new Map();
   let last = 0;
   let failure;

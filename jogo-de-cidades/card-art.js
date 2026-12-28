@@ -3,8 +3,8 @@
 // without prédio (roads, distritos, water_main) ganha drawing próprio simples.
 // O HTML of cartão vem of Rust e é reescrito; a arte enters per up,
 // one vez per cartão (class `with-arte`), a partir of dock.js.
-import { paintSprite } from './sprites.js?v=8cc445f';
-import { readTheme } from './themes.js?v=8cc445f';
+import { paintSprite } from './sprites.js?v=2dd1fc5';
+import { readTheme } from './themes.js?v=2dd1fc5';
 
 // Ferramenta -> sprite, quando não é o `srv_<Ferramenta>` of serviços.
 const SPRITE_OF_CARD = {
@@ -24,7 +24,7 @@ const SPRITE_OF_CARD = {
   Police: 'srv_police', PostPolicial: 'srv_PostoPolicial',
   Firefighters: 'srv_firefighters', PostFirefighters: 'srv_PostoBombeiros',
   Park: 'srv_park', Parque: 'srv_park', Square: 'srv_square', Praca: 'srv_square',
-  Garage: 'srv_garage', Garagem: 'srv_garage', TerminalDeCarga: 'srv_TerminalDeCarga',
+  Garage: 'srv_garage', Garagem: 'srv_garage', TerminalDeCarga: 'srv_TerminalDeCarga', TerminalOfCargo: 'srv_TerminalDeCarga',
 };
 // Tintas of distritos, at mesmas of map (renderer/land.rs).
 const TINTS = ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#009688', '#1e88e5', '#8e24aa', '#ec407a'];
