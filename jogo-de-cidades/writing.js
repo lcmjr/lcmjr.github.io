@@ -1,19 +1,19 @@
-// O que escreve no DOM a partir da resposta do Rust: elementos, botões marcados, mapas, velocidade e diálogos.
-// Só mexe no que muda (texto, html e atributos), para não perder foco nem toque.
+// The that writes in the DOM the leave of the answer of the Rust: elements, buttons marcados, maps, speed and dialogs.
+// Only mexe in the that changes (text, html and attributes), stops not lose foco nem tap.
 
 const $ = (id) => document.getElementById(id);
 
-/** Quando o dedo está no painel, o corpo não é reescrito: o toque trocaria o botão e perderia o clique. */
+/** When the finger is in the panel, the body not is reescrito: the tap trocaria the button and perderia the click. */
 let fingerInPanel = null; // pointerId
 
-/** Só reescreve quando muda, para não perder foco nem toque a cada dia. */
+/** Only reescreve when changes, stops not lose foco nem tap the each day. */
 export function write(element, html) {
   if (element.dataset.html === html) return;
   element.dataset.html = html;
   element.innerHTML = html;
 }
 
-// A classe da barra vai no `span` que a contém; a de demand-high, no pai direto.
+// The class of the barra goes in the `span` that the contains; the of demand-high, in the parent direto.
 const barParent = (el) => (el.id === 'demand-high' ? el.parentElement : el.closest('span'));
 const escape = (s) => s.replace(/["\\]/g, '\\$&');
 const FOCUS_ATTRIBUTES = ['action', 'tool', 'branch', 'politica', 'district'];
@@ -27,7 +27,7 @@ function focusSelector(el, active) {
   return parts.length ? parts.join('') : null;
 }
 
-/** Um `Element` do Rust: só os campos presentes são escritos. */
+/** A `Element` of the Rust: only the fields presentes are escritos. */
 function apply(item) {
   const el = $(item.id);
   if (!el) return;
@@ -35,7 +35,7 @@ function apply(item) {
   if (item.id === 'balance' && item.text != null) el.classList.toggle('negative', item.text.trim().startsWith('-'));
   if (item.html != null) {
     if (item.id === 'panel-body') {
-      // Reescrever o painel leva o foco junto: volta ao botão equivalente.
+      // Reescrever the panel takes the foco near: returns to the button equivalente.
       const selector = focusSelector(el, document.activeElement);
       if (fingerInPanel === null) write(el, item.html);
       if (selector) el.querySelector(selector)?.focus({ preventScroll: true });
@@ -49,12 +49,12 @@ function apply(item) {
   for (const [name, value] of item.attributes ?? []) el.setAttribute(name, value);
 }
 
-/** Os botões marcados (`aria-pressed`), os mapas e a velocidade, como a resposta os manda. */
+/** The buttons marcados (`aria-pressed`), the maps and the speed, as the answer the sends. */
 function markButtons(b) {
   for (const button of document.querySelectorAll('[data-tool], [data-group]')) {
     const { tool, group } = button.dataset;
     if (tool !== undefined) {
-      // Dentro de #cards só vale a ferramenta escolhida; fora, as que a resposta marca.
+      // Inside of #cards only is worth the tool escolhida; outside, the that the answer mark.
       const marked = tool === b.tool || (!button.closest('#cards') && b.tools.includes(tool));
       button.setAttribute('aria-pressed', marked);
     } else button.setAttribute('aria-pressed', b.groups.includes(group));
@@ -71,7 +71,7 @@ function markButtons(b) {
   markSpeed(b.speed);
 }
 
-/** `aria-pressed` dos botões de velocidade. */
+/** `aria-pressed` of the buttons of speed. */
 export function markSpeed(next) {
   for (const button of document.querySelectorAll('[data-speed]')) {
     button.setAttribute('aria-pressed', Number(button.dataset.speed) === next);
@@ -79,8 +79,8 @@ export function markSpeed(next) {
 }
 
 /**
- * Escreve um desenho inteiro: o mapa (update, mark, districts, cars, animate), os elementos, os botões e,
- * por último, a cobertura (overlay). `d` é { r, grid, flow }: a resposta lida, e a grid e o flow em bytes.
+ * Writes a drawing whole: the map (update, mark, districts, cars, animate), the elements, the buttons and,
+ * by last, the coverage (overlay). `d` is { r, grid, flow }: the answer lida, and the grid and the flow in bytes.
  */
 export function writeScreen({ r, grid, flow, gridNew = true, flowNew = true }, map) {
   const m = r.map;
@@ -89,8 +89,8 @@ export function writeScreen({ r, grid, flow, gridNew = true, flowNew = true }, m
   map.districts(m.districts);
   if (flowNew && flow) map.cars(flow);
   map.animate(m.animate.hour, m.animate.routes, r.buttons.speed ? 1000 / r.buttons.speed : 0);
-  // Os botões marcados saem depois das opções e antes do painel, como no game.js: um botão que o painel traz
-  // só fica marcado no desenho seguinte.
+  // The buttons marcados leave after of the options and before of the panel, as in the game.js: a button that the panel brings
+  // only stays marked in the drawing following.
   let marked = false;
   for (const item of r.elements) {
     if (!marked && item.id === 'button-maps') {
@@ -103,17 +103,17 @@ export function writeScreen({ r, grid, flow, gridNew = true, flowNew = true }, m
   map.overlay(m.overlay && 'area' in m.overlay ? { ...m.overlay, area: withoutDirection(m.overlay.area) } : m.overlay);
 }
 
-/** A área como o Rust a manda, sem o `direction` nulo que só o arrasto usa (o mapa não o lê). */
+/** The area as the Rust the sends, without the `direction` nulo that only the drag uses (the map not the reads). */
 const withoutDirection = (a) => (a && a.direction === null ? { l0: a.l0, c0: a.c0, l1: a.l1, c1: a.c1 } : a);
 
-/** Esconde a lista de mapas (`close_maps` e os cliques fora dela). */
+/** Hides the list of maps (`close_maps` and the clicks outside of it). */
 export function openMenu(open) {
   $('list-maps').hidden = !open;
   $('button-maps').setAttribute('aria-expanded', open);
 }
 
 /**
- * Diálogo de `dialog`: os botões são `[label, action, keep]`; quem não mantém fecha o diálogo antes da ação.
+ * Dialog of `dialog`: the buttons are `[label, action, keep]`; who not keeps closes the dialog before of the action.
  */
 export function dialog(title, text, buttons) {
   const d = $('dialog');
@@ -133,7 +133,7 @@ export function dialog(title, text, buttons) {
   if (!d.open) d.showModal();
 }
 
-/** O toque no painel segura a reescrita até o dedo sair (o fim do toque libera com um adiamento). */
+/** The tap in the panel safe the reescrita until the finger leave (the end of the tap unlocks with a adiamento). */
 export function connectPanel() {
   $('panel').addEventListener('pointerdown', (event) => (fingerInPanel = event.pointerId));
   const release = ({ pointerId }) => {
@@ -145,7 +145,7 @@ export function connectPanel() {
   $('dialog').addEventListener('cancel', (event) => event.preventDefault());
 }
 
-/** Libera o toque no painel quando o clique dele já passou (usado pelo clique do documento). */
+/** Unlocks the tap in the panel when the click of it already passed (used by the click of the document). */
 export const releasePanel = ({ pointerId }) => {
   if (pointerId === fingerInPanel) fingerInPanel = null;
 };

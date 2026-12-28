@@ -2,41 +2,48 @@
 export const PILLARS = [
   {
     "id": "roads",
-    "label": "Vias",
+    "labelKey": "catalog.pillar.roads",
     "shortcut": "1",
     "group": "roads",
     "subTabs": [
       {
         "id": "roads",
-        "label": "Ruas",
+        "labelKey": "catalog.tab.roads",
         "tools": [
           "street",
+          "Coletora",
           "Avenida",
           "MaoUnica",
+          "RuaArborizada",
+          "Ciclovia",
+          "FaixaOnibus",
+          "RuaFeira",
           "Calcadao"
         ]
       },
       {
         "id": "roads-intersections",
-        "label": "Cruzamentos",
+        "labelKey": "catalog.tab.roads-intersections",
         "tools": [
           "Rotatoria",
-          "Semaforo"
+          "Semaforo",
+          "Viaduto"
         ]
       }
     ]
   },
   {
     "id": "zones",
-    "label": "Zonas",
+    "labelKey": "catalog.pillar.zones",
     "shortcut": "2",
     "group": "zones",
     "subTabs": [
       {
         "id": "zones",
-        "label": "Zoneamento",
+        "labelKey": "catalog.tab.zones",
         "tools": [
           "Moradia",
+          "MoradiaMedia",
           "MoradiaAlta",
           "Comercio",
           "ComercioAlta",
@@ -44,20 +51,26 @@ export const PILLARS = [
         ]
       },
       {
-        "id": "zones-especializadas",
-        "label": "Especializadas",
+        "id": "zones-specialized",
+        "labelKey": "catalog.tab.zones-specialized",
         "tools": [
           "ComercioEscritorio",
           "ComercioHotel",
           "IndustriaFazenda",
           "IndustriaAlimentos",
           "IndustriaMadeireira",
-          "IndustriaMoveis"
+          "IndustriaMoveis",
+          "ComercioBairro",
+          "UsoMisto",
+          "CentroHistorico",
+          "IndustriaPesada",
+          "Logistica",
+          "Preservacao"
         ]
       },
       {
         "id": "districts",
-        "label": "Distritos",
+        "labelKey": "catalog.tab.districts",
         "tools": [
           "Bairro1",
           "Bairro2",
@@ -74,34 +87,38 @@ export const PILLARS = [
   },
   {
     "id": "infra",
-    "label": "Infra",
+    "labelKey": "catalog.pillar.infra",
     "shortcut": "3",
     "group": "infra",
     "subTabs": [
       {
         "id": "infra",
-        "label": "Energia",
+        "labelKey": "catalog.tab.infra",
         "tools": [
           "Power",
           "Coal",
           "Wind",
-          "Substation"
+          "Substation",
+          "Solar",
+          "Battery",
+          "SmartGrid"
         ]
       },
       {
         "id": "infra-water",
-        "label": "Água",
+        "labelKey": "catalog.tab.infra-water",
         "tools": [
           "Water",
           "Intake",
           "Reservoir",
           "Upkeep",
-          "Adutora"
+          "WaterMain",
+          "Drainage"
         ]
       },
       {
         "id": "infra-sewage",
-        "label": "Esgoto",
+        "labelKey": "catalog.tab.infra-sewage",
         "tools": [
           "Despejo",
           "Tratamento"
@@ -109,94 +126,120 @@ export const PILLARS = [
       },
       {
         "id": "infra-waste",
-        "label": "Lixo",
+        "labelKey": "catalog.tab.infra-waste",
         "tools": [
           "Waste",
           "Landfill",
           "Incinerator",
-          "Recycling"
+          "Recycling",
+          "EcoPoint",
+          "Composting",
+          "TransferStation"
         ]
       }
     ]
   },
   {
     "id": "services",
-    "label": "Serviços",
+    "labelKey": "catalog.pillar.services",
     "shortcut": "4",
     "group": "services",
     "subTabs": [
       {
         "id": "services-health",
-        "label": "Saúde",
+        "labelKey": "catalog.tab.services-health",
         "tools": [
           "PostHealth",
           "Health",
+          "FamilyHealth",
+          "UrgentCare",
+          "UniversityHospital",
           "Cemetery",
           "Crematorium"
         ]
       },
       {
         "id": "services-education",
-        "label": "Educação",
+        "labelKey": "catalog.tab.services-education",
         "tools": [
-          "Educacao",
-          "EnsinoMedio",
-          "Faculdade"
+          "Daycare",
+          "Education",
+          "Library",
+          "HighSchool",
+          "FullTimeSchool",
+          "College",
+          "TechPark"
         ]
       },
       {
-        "id": "services-seguranca",
-        "label": "Segurança",
+        "id": "services-security",
+        "labelKey": "catalog.tab.services-security",
         "tools": [
-          "PostPolicial",
+          "PolicePost",
           "Police",
+          "PoliceStation",
+          "TrafficGuard",
           "PostFirefighters",
-          "Firefighters"
+          "Firefighters",
+          "CivilDefense"
         ]
       },
       {
-        "id": "services-lazer",
-        "label": "Lazer",
+        "id": "services-leisure",
+        "labelKey": "catalog.tab.services-leisure",
         "tools": [
+          "Square",
           "Park",
-          "Square"
+          "SportsCourt",
+          "StreetMarket",
+          "CulturalCenter",
+          "GymPool",
+          "SocialHousing",
+          "WaterfrontPark",
+          "TheaterConvention"
         ]
       }
     ]
   },
   {
     "id": "transport",
-    "label": "Transporte",
+    "labelKey": "catalog.pillar.transport",
     "shortcut": "5",
     "group": "transport",
     "subTabs": [
       {
-        "id": "transporte-bus",
-        "label": "Ônibus",
+        "id": "transport-bus",
+        "labelKey": "catalog.tab.transport-bus",
         "tools": [
-          "Garage"
+          "Garage",
+          "RegulatedVan",
+          "NeighborhoodTerminal",
+          "BikeParking"
         ]
       },
       {
-        "id": "transporte-cargo",
-        "label": "Carga",
+        "id": "transport-cargo",
+        "labelKey": "catalog.tab.transport-cargo",
         "tools": [
           "TerminalOfCargo"
         ]
       },
       {
-        "id": "transporte-rails",
-        "label": "Trilhos",
+        "id": "transport-rails",
+        "labelKey": "catalog.tab.transport-rails",
         "tools": [
           "Trilho",
-          "Metro"
+          "Metro",
+          "BrtStation",
+          "PassengerStation",
+          "RegionalAirport"
         ]
       }
     ]
   },
   {
     "id": "demolish",
-    "label": "Demolir",
+    "labelKey": "catalog.pillar.demolish",
     "shortcut": "6",
     "tool": "Demolir",
     "subTabs": []
@@ -205,32 +248,32 @@ export const PILLARS = [
 export const LAYERS = [
   {
     "id": "normal",
-    "label": "Normal",
+    "labelKey": "catalog.layer.normal",
     "category": "general"
   },
   {
     "id": "power",
-    "label": "Energia",
+    "labelKey": "catalog.layer.power",
     "category": "infra"
   },
   {
     "id": "water",
-    "label": "Água",
+    "labelKey": "catalog.layer.water",
     "category": "infra"
   },
   {
     "id": "traffic",
-    "label": "Trânsito",
+    "labelKey": "catalog.layer.traffic",
     "category": "roads"
   },
   {
     "id": "pollution",
-    "label": "Poluição",
+    "labelKey": "catalog.layer.pollution",
     "category": "environment"
   },
   {
     "id": "value",
-    "label": "Valor",
+    "labelKey": "catalog.layer.value",
     "category": "zones"
   }
 ];

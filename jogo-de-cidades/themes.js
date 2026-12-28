@@ -1,8 +1,8 @@
-// Temas visuais (decisão of Luiz: H1, H3 e H4; H2 outside).
-// Um theme é paleta + detail, não one game duplicado: os sprites procedurais
-// continuam os mesmos desenhos, pintados através of corDoTema() in helpers
-// compartilhados (caixa25d/roof/tree/base) e of detalheDoTema() per
-// sprite. Menus seguem road body[data-theme] in style.css. Carros recebem só
+// Temas visual (decision of Luiz: H1, H3 and H4; H2 outside).
+// A theme is paleta + detail, not one game duplicado: the sprites procedurais
+// continue the mesmos drawings, pintados through of corDoTema() in helpers
+// compartilhados (box25d/roof/tree/base) and of detalheDoTema() per
+// sprite. Menus follow road body[data-theme] in style.css. Cars receive only
 // acabamento (glow/layer/band), without tap in drawing of front 2.5D.
 export const KEY_THEME = 'game-cities-theme';
 export const THEME_STANDARD = 'modernista';
@@ -43,29 +43,29 @@ function ofHsl(h, s, l, a) {
   return `rgba(${clamp(f(0) * 255)},${clamp(f(8) * 255)},${clamp(f(4) * 255)},${a})`;
 }
 
-/** Recolore one color of drawing conforme o theme. Cor desconhecida passes intacta. */
+/** Recolore one color of drawing conforme the theme. Color unknown passes intacta. */
 export function colorOfTheme(color, theme) {
   const rgb = rgbOf(color);
   if (!rgb) return color;
   let [h, s, l] = hsl(rgb);
   const a = rgb[3];
   if (theme === 'neon') {
-    // Base escura azulada; color alive vira neon, window quente vira ciano/pink.
+    // Base dark azulada; color alive becomes neon, window hot becomes ciano/pink.
     if (l > 0.75 && s > 0.3) return h > 0.08 && h < 0.2 ? 'rgba(64,224,255,0.95)' : ofHsl(h, Math.min(1, s + 0.25), 0.72, a);
     l = 0.12 + l * 0.55; s = Math.min(1, s * 1.45 + 0.08);
     if (s < 0.18) h = 0.72;
   } else if (theme === 'construtivista') {
-    // Cartaz: red domina, creme clareia, resto vira black/dourado.
+    // Cartaz: red domina, creme clareia, rest becomes black/golden.
     if (s < 0.16) return l > 0.55 ? 'rgba(243,231,205,' + a + ')' : 'rgba(26,22,20,' + a + ')';
     if (h < 0.06 || h > 0.95) { h = 0.995; s = 0.82; l = 0.32 + l * 0.28; }
     else if (h > 0.08 && h < 0.18) { h = 0.11; s = 0.85; l = 0.42 + l * 0.25; }
     else if (h > 0.2 && h < 0.48) { h = 0.3; s = 0.35; l = 0.22 + l * 0.3; }
     else { h = 0.995; s = 0.55; l = 0.25 + l * 0.3; }
   } else if (theme === 'paper') {
-    // Pastel recortado: clareia, dessatura e achata o contraste.
+    // Pastel recortado: clareia, dessatura and achata the contraste.
     l = 0.38 + l * 0.5; s = s * 0.72;
   } else {
-    // Modernista: aquece e firma a color (cerâmica/concreto), without neon.
+    // Modernista: aquece and firma the color (ceramic/concreto), without neon.
     if (h > 0.02 && h < 0.16) { s = Math.min(1, s * 1.18 + 0.04); l = Math.min(0.82, l * 1.02); }
     else s = Math.min(1, s * 1.06);
   }
@@ -73,24 +73,24 @@ export function colorOfTheme(color, theme) {
 }
 
 /**
- * Acabamento per sprite, after of drawing base. Prédios/serviços ganham a
- * assinatura of theme; cars ganham só acabamento; pedestrians ficam with a
+ * Acabamento per sprite, after of drawing base. Buildings/services earn the
+ * signature of theme; cars earn only acabamento; pedestrians stay with the
  * front of personalidade.
  */
 export function detailOfTheme(ctx, name, theme) {
   if (name.startsWith('ped_')) return;
   const vehicle = name.startsWith('veh_');
   ctx.save();
-  // Veículo top-down vertical (`_s`/`_n`) é o drawing girado: o acabamento
-  // gira beside, senão a band of theme atravessa o car deitado.
+  // Vehicle top-down vertical (`_s`/`_n`) is the drawing girado: the acabamento
+  // turns beside, otherwise the band of theme atravessa the car deitado.
   if (vehicle && (name.endsWith('_s') || name.endsWith('_n'))) {
     ctx.translate(80, 80);
     ctx.rotate(name.endsWith('_s') ? Math.PI / 2 : -Math.PI / 2);
     ctx.translate(-80, -80);
   }
-  // Predio not receives carimbo in position fixa: a identidade of theme vem
-  // of paleta (corDoTema) e of acabamento in geometria (caixa25d).
-  // So o vehicle ganha acabamento, stuck to drawing dele.
+  // Predio not receives carimbo in position fixa: the identidade of theme comes
+  // of paleta (corDoTema) and of acabamento in geometria (box25d).
+  // Only the vehicle earns acabamento, stuck to drawing of it.
   if (vehicle) {
     if (theme === 'neon') {
       ctx.fillStyle = 'rgba(255,64,200,0.35)';

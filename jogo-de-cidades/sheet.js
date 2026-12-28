@@ -1,14 +1,14 @@
-// Gestos of menu inferior, como o Luiz pediu: swipe NO MENU navega
-// (horizontal swap of subcategoria/categoria, como páginas) e o
-// vertical in alça rises/falls o sheet (mini devolve screen pro map).
-// Sobre os cartões o same swipe rola o carrossel e, to pass of
-// edge, vira página — one gesture só, without área morta in menu.
-// Lógica pura separada of gesture pra test without navegador
+// Gestures of menu lower, as the Luiz pediu: swipe NO MENU navega
+// (horizontal swap of subcategoria/category, as pages) and the
+// vertical in handle rises/falls the sheet (mini returns screen pro map).
+// About the cards the same swipe rola the carrossel and, to pass of
+// edge, becomes page — one gesture only, without area morta in menu.
+// Logic pura separate of gesture to test without browser
 // (scripts/sheet-snap.mjs).
 
-/** Destino of snap: state current ('mini'|'open'), deslocamento of
-    dedo in px (positivo = pra low) e speed in px/ms.
-    Devolve 'mini' | 'open' | 'closed' | 'tap' (alterna). */
+/** Destination of snap: state current ('mini'|'open'), deslocamento of
+    finger in px (positivo = to low) and speed in px/ms.
+    Returns 'mini' | 'open' | 'closed' | 'tap' (alterna). */
 export function destinationOfSwipe(state, dy, speed = 0) {
   if (Math.abs(dy) < 8 && Math.abs(speed) < 0.3) return 'tap';
   const falls = dy > 64 || speed > 0.45;
@@ -18,9 +18,9 @@ export function destinationOfSwipe(state, dy, speed = 0) {
   return state;
 }
 
-/** Página destination of swipe horizontal: deslizar pra left avança,
-    pra right return; without pass of pontas (quem calls decide if in
-    edge swap of categoria). Devolve o índice destination. */
+/** Page destination of swipe horizontal: deslizar to left advances,
+    to right return; without pass of pontas (who calls decides if in
+    edge swap of category). Returns the index destination. */
 export function pageOfSwipe(dx, speed, current, total) {
   if (total < 1) return current;
   const advances = dx < -48 || speed < -0.45;
@@ -30,31 +30,31 @@ export function pageOfSwipe(dx, speed, current, total) {
   return current;
 }
 
-/** Arrasto over o carrossel: rolagem initial, deslocamento of dedo
-    (negativo = pra left) e rolagem máxima. Devolve onde o
-    carrossel for e o excess além of edge (positivo in end,
-    negativo in começo) — é o excess that vira swap of página. */
+/** Drag over the carrossel: rolagem initial, deslocamento of finger
+    (negativo = to left) and rolagem máxima. Returns where the
+    carrossel for and the excess beyond of edge (positivo in end,
+    negativo in start) — is the excess that becomes swap of page. */
 export function carouselExcess(start, dx, maximum) {
   const wanted = start - dx;
   const scroll = Math.max(0, Math.min(maximum, wanted));
   return { scroll, excess: wanted - scroll };
 }
 
-/** Excesso além of edge vira página: arrasto longo, ou curto e rápido
-    in direção of edge. Devolve +1 (avança), -1 (return) ou 0. */
+/** Excess beyond of edge becomes page: drag long, or short and fast
+    in steering of edge. Returns +1 (advances), -1 (return) or 0. */
 export function pageOfExcess(excess, speed) {
   if (excess > 56 || (excess > 24 && speed < -0.45)) return 1;
   if (excess < -56 || (excess < -24 && speed > 0.45)) return -1;
   return 0;
 }
 
-/** Swipe horizontal in qualquer point of menu. Fora of cartões segue
-    o dedo with resistência e in release calls `swap(direction)`. Sobre
-    os cartões rola o carrossel (with inércia e encaixe in cartão) e só
-    o excess além of edge swap of página. Eixo trava in first
-    movement dominante: vertical é rolagem of sheet/alça, não página.
-    Clique onde o dedo pousou é suprimido após deslizar (with deadline,
-    pra não engolir o próximo tap if o click não vier). */
+/** Swipe horizontal in any point of menu. Outside of cards follows
+    the finger with resistance and in release calls `swap(direction)`. About
+    the cards rola the carrossel (with inertia and encaixe in card) and only
+    the excess beyond of edge swap of page. Axle locks in first
+    movement dominante: vertical is rolagem of sheet/handle, not page.
+    Click where the finger pousou is suprimido after deslizar (with deadline,
+    to not engolir the next tap if the click not vier). */
 export function connectSwipeMenu(sheet, swap) {
   let gesture = null;
   let suppressUntil = 0;
@@ -66,7 +66,7 @@ export function connectSwipeMenu(sheet, swap) {
     e.stopPropagation();
   }, true);
   const snap = (cards, speed) => {
-    // Inércia curta e encaixe in início of cartão more próximo.
+    // Inertia curta and encaixe in start of card more next.
     const maximum = cards.scrollWidth - cards.clientWidth;
     const step = cards.children.length > 1
       ? cards.children[1].offsetLeft - cards.children[0].offsetLeft : 0;
@@ -117,7 +117,7 @@ export function connectSwipeMenu(sheet, swap) {
       const { scroll, excess } = carouselExcess(gesture.start, dx, maximum);
       gesture.excess = excess;
       gesture.cards.scrollLeft = scroll;
-      // Só o excess move o menu integer, with resistência.
+      // Only the excess move the menu integer, with resistance.
       const follow = Math.max(-72, Math.min(72, -excess * 0.35));
       sheet.style.setProperty('--swipe-x', `${follow}px`);
     } else {
@@ -154,9 +154,9 @@ export function connectSwipeMenu(sheet, swap) {
   });
 }
 
-/** Liga o gesture num sheet. `alca` é a área of arrasto (alça+cabeçalho);
-    cartões e scroll interno não passam per aqui, então não conflita.
-    `close` é call quando o snap manda close. */
+/** Connects the gesture num sheet. `alca` is the area of drag (handle+header);
+    cards and scroll internal not pass per here, then not conflita.
+    `close` is call when the snap sends close. */
 export function connectSwipe(sheet, handle, close) {
   let gesture = null;
   const apply = (destination) => {
@@ -174,8 +174,8 @@ export function connectSwipe(sheet, handle, close) {
   });
   handle.addEventListener('pointermove', (e) => {
     if (!gesture || e.pointerId !== gesture.id) return;
-    // Horizontal dominante é navegação of página (ligarSwipeMenu), não
-    // rises/falls: releases o sheet e leaves o other gesture mandar.
+    // Horizontal dominante is navigation of page (ligarSwipeMenu), not
+    // rises/falls: releases the sheet and leaves the other gesture mandar.
     if (Math.abs(e.clientX - gesture.x) > Math.abs(e.clientY - gesture.y) * 1.4 + 12) {
       sheet.classList.remove('sheet-dragging');
       sheet.style.transform = '';
@@ -183,7 +183,7 @@ export function connectSwipe(sheet, handle, close) {
       return;
     }
     gesture.dy = e.clientY - gesture.y;
-    // Segue o dedo with resistência in pontas; o snap decide in release.
+    // Follows the finger with resistance in pontas; the snap decides in release.
     const mini = sheet.classList.contains('sheet-mini');
     const limit = mini ? [-140, 120] : [-24, 220];
     const dy = Math.max(limit[0], Math.min(limit[1], gesture.dy));

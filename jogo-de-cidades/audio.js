@@ -1,4 +1,4 @@
-// Áudio procedural light (Web Audio API, zero dependências externas) with state Mudo persistido.
+// Audio procedural light (Web Audio API, zero dependencies externas) with state Mudo persistido.
 
 const KEY_MUTED = 'game_cities_mudo';
 let ctx = null;
@@ -50,7 +50,7 @@ function tone(freq, duration = 0.08, type = 'sine', gain = 0.04) {
     o.start();
     o.stop(c.currentTime + duration);
   } catch {
-    // áudio indisponível
+    // audio unavailable
   }
 }
 

@@ -1,12 +1,12 @@
-/* HUD of Jogo of Cidades — sheet única.
-   Consolidada in 2026-12-27 a partir of layers of rodadas anteriores:
-   each seletor aparece one vez, with suas declarações finais; seletores
-   dead (pílulas of topo old, bússola inventada) were removidos.
+/* HUD of Game of Cities — sheet single.
+   Consolidada in 2026-12-27 the leave of layers of rodadas previous:
+   each seletor appears one time, with its declarações final; seletores
+   dead (pílulas of top old, bússola inventada) were removidos.
    Visual preservado; gestures in sheet.js/dock.js.
-   Temas: Modernista (padrão), Neon Retrô, Papel Brasileiro, Construtivista.
-   Sem backdrop-filter (blur over o map animado é caro in mobile). */
+   Temas: Modernista (standard), Neon Retrô, Paper Brasileiro, Construtivista.
+   Without backdrop-filter (blur over the map animado is expensive in mobile). */
 
-/* Temas e material */
+/* Temas and material */
 :root { color-scheme: light; --text: #472a18; --muted: #8a6a52; --background: #24352a; --card: rgb(255 247 234 / 97%); --card-2: #fffdf7; --row: #ecd9bd; --edge: #e3c9a4; --action: #c65a33; --action-text: #fff7ea; --gold: #b45309; --bad: #b91c1c; --focus: #0369a1; --shadow-sm: 0 3px 10px rgb(74 44 26 / 18%); --radius: 18px; --radius-panel: 26px; --radius-round: 999px; --dock-h: 82px; --hollow: inset 0 2px 5px rgb(120 80 40 / 18%), inset 0 -1px 0 rgb(255 255 255 / 70%); --rule: rgb(150 105 60 / 28%); --mat: linear-gradient(180deg, #fff8ea, #f7ead0); --mat-standard: radial-gradient(circle, rgb(160 110 60 / 5%) 0.8px, transparent 1.3px); --mat-size: 7px 7px; --mat-edge: #e8d3ac; --power: inset 0 1px 0 rgb(255 255 255 / 90%), inset 0 -2px 5px rgb(180 130 75 / 14%); --elev-1: 0 6px 16px rgb(90 52 20 / 26%), 0 2px 5px rgb(90 52 20 / 16%); --elev-2: 0 14px 34px rgb(90 52 20 / 32%), 0 4px 10px rgb(90 52 20 / 18%); --elev-3: 0 20px 48px rgb(90 52 20 / 38%), 0 6px 14px rgb(90 52 20 / 20%); }
 body[data-theme="neon"] { color-scheme: dark; --text: #f5f3ff; --muted: #b9a8e8; --background: #17142b; --card: rgb(30 20 66 / 96%); --card-2: #2a1c5c; --row: #43307a; --edge: #6d4fc2; --action: #d6248f; --action-text: #fff; --gold: #ffd166; --bad: #ff7a93; --focus: #40e0ff; --shadow-sm: 0 3px 12px rgb(10 4 40 / 50%); --mat: linear-gradient(180deg, #2e1c63, #1b1145); --mat-standard: radial-gradient(circle, rgb(64 224 255 / 10%) 1px, transparent 1.6px); --mat-size: 14px 14px; --mat-edge: rgb(255 64 200 / 45%); --power: inset 0 1px 0 rgb(140 240 255 / 35%), inset 0 -1px 0 rgb(255 64 200 / 25%); --elev-1: 0 2px 8px rgb(5 2 30 / 55%), 0 0 8px rgb(255 64 200 / 18%); --elev-2: 0 10px 30px rgb(5 2 30 / 65%), 0 0 18px rgb(255 64 200 / 28%); --elev-3: 0 16px 44px rgb(5 2 30 / 70%), 0 0 26px rgb(64 224 255 / 30%); --hollow: inset 0 2px 6px rgb(0 0 0 / 55%), inset 0 -1px 0 rgb(140 240 255 / 22%); --rule: rgb(160 130 255 / 32%); }
 body[data-theme="paper"] { --text: #33241a; --muted: #7a5f45; --background: #efe6d4; --card: rgb(255 250 238 / 98%); --card-2: #fffdf6; --row: #e8d5b5; --edge: #c9a86f; --action: #2e7d4f; --action-text: #fffaf0; --gold: #a16207; --focus: #0369a1; --shadow-sm: 3px 3px 0 rgb(140 105 64 / 28%); --radius: 14px; --radius-panel: 20px; --mat: linear-gradient(180deg, #fffdf4, #f7ecd4); --mat-edge: #fffdf6; --power: inset 0 0 0 1px rgb(190 155 100 / 35%); --elev-1: 3px 4px 0 rgb(140 105 64 / 26%); --elev-2: 6px 8px 0 rgb(140 105 64 / 30%); --elev-3: 8px 11px 0 rgb(140 105 64 / 34%); --hollow: inset 0 2px 4px rgb(140 105 64 / 22%); --rule: rgb(160 120 70 / 30%); --mat-standard: repeating-linear-gradient(0deg, rgb(160 120 70 / 6%) 0 1px, transparent 1px 4px); --mat-size: auto; }
@@ -42,7 +42,7 @@ body[data-theme="neon"] .sheet-close { background: rgb(255 255 255 / 12%); }
 body[data-theme="neon"] nav button[aria-pressed='true'] { background: rgb(255 255 255 / 10%); }
 body[data-theme="construtivista"] .top-bar { border-radius: 0; border-bottom-width: 2px; }
 
-/* Mapa */
+/* Map */
 main { position: absolute; inset: 0; background: #1d2a22; }
 #map { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #vehicles { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; pointer-events: none; }
@@ -56,7 +56,7 @@ body.without-hud #over { opacity: 0; pointer-events: none; }
 #maps { position: static; pointer-events: auto; }
 #tactical-bar #maps { order: 1; }
 
-/* Topo */
+/* Top */
 #top { position: absolute; z-index: 5; top: 0; left: 0; right: 0; width: 100%; pointer-events: none; }
 #numbers dd { letter-spacing: -0.01em; max-width: 100%; font-size: 16.5px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .satisfaction-bar { order: 3; display: block; border-radius: 999px; overflow: hidden; height: 4px; box-shadow: var(--hollow); background: rgb(0 0 0 / 10%); width: 100%; margin-top: 2px; }
@@ -91,7 +91,7 @@ body[data-theme="neon"] #balance { color: #3ddc84; }
 #button-goal .goal-missing { font-size: 12px; font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #button-goal .goal-missing:empty { display: none; }
 
-/* Sobre o map */
+/* About the map */
 #over { z-index: 4; position: absolute; inset: 0; pointer-events: none; }
 #demand { position: absolute; left: 12px; width: 92px; box-sizing: border-box; bottom: calc(var(--dock-h) + 12px + env(safe-area-inset-bottom)); background: var(--card); display: flex; gap: 7px; font-size: 10.5px; font-weight: 700; text-align: center; transition: opacity 150ms ease; background-image: var(--mat-standard), var(--mat); background-size: var(--mat-size), auto; border: 1px solid var(--mat-edge); box-shadow: var(--power), var(--elev-1); flex-wrap: wrap; justify-content: center; border-radius: 14px; padding: 5px 10px 4px; }
 #notice { background: var(--card); position: absolute; pointer-events: auto; font-size: 13px; line-height: 1.35; background-image: var(--mat-standard), var(--mat); background-size: var(--mat-size), auto; border: 1px solid var(--mat-edge); box-shadow: var(--power), var(--elev-1); overflow-wrap: break-word; top: calc(132px + env(safe-area-inset-top)); left: 10px; display: flex; align-items: center; gap: 9px; width: 48px; height: 48px; min-width: 48px; min-height: 48px; padding: 0; border-radius: 50%; justify-content: center; transition: width 180ms ease, border-radius 180ms ease; }
@@ -136,7 +136,7 @@ body:has(#options:not([hidden])) #demand, body:has(#legend:not([hidden])) #deman
 #demand::before { content: 'Demanda'; flex-basis: 100%; text-align: center; font-size: 9px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
 #list-maps button svg { width: 18px; height: 18px; vertical-align: -4px; margin-right: 7px; }
 
-/* Sheet e cartões */
+/* Sheet and cards */
 #base { z-index: 3; position: absolute; left: 0; right: 0; bottom: calc(var(--dock-h) + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: stretch; max-height: calc(100% - var(--dock-h)); pointer-events: none; }
 #base > * { pointer-events: auto; }
 #legend { align-self: flex-start; display: flex; gap: 4px 12px; margin: 0 8px 6px; padding: 5px 10px; background: var(--card); list-style: none; max-width: calc(100% - 16px); font-size: 11.5px; background-image: var(--mat-standard), var(--mat); background-size: var(--mat-size), auto; border: 1px solid var(--mat-edge); box-shadow: var(--power), var(--elev-1); flex-wrap: wrap; overflow: visible; white-space: normal; row-gap: 5px; border-radius: 16px; line-height: 1.35; }
@@ -182,8 +182,8 @@ body:has(#options:not([hidden])) #demand, body:has(#legend:not([hidden])) #deman
 #options > button { flex: 1 1 30%; min-height: 58px; padding: 8px 6px; border-radius: var(--radius); font-size: 13px; line-height: 1.25; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
 #options small { display: block; margin-top: 3px; font-size: 11px; font-weight: 600; color: var(--muted); line-height: 1.3; }
 #options button[aria-pressed='true'] small { color: inherit; opacity: 0.85; }
-/* Carrossel arrastado pelo JS (sheet.js): horizontal rola os cartões e,
-   in edge, swap of subcategoria; vertical é rolagem of sheet. */
+/* Carrossel arrastado by the JS (sheet.js): horizontal rola the cards and,
+   in edge, swap of subcategoria; vertical is rolagem of sheet. */
 #cards { flex-basis: 100%; display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; padding: 2px 2px 6px; touch-action: pan-y; }
 #cards button { position: relative; display: flex; flex-direction: column; justify-content: flex-start; letter-spacing: -0.005em; background-image: linear-gradient(180deg, #fffef9, #fdf3df); border: 1px solid var(--mat-edge); box-shadow: var(--power), var(--elev-1); text-align: center; align-items: stretch; border-radius: 20px; min-height: 0; overflow: hidden; font-weight: 800; overflow-wrap: break-word; hyphens: auto; flex: 0 0 152px; padding: 7px 10px 9px; font-size: 15px; line-height: 1.2; }
 #cards button small { font-size: 12.5px; font-weight: 650; line-height: 1.3; flex: none; }
@@ -192,8 +192,8 @@ body:has(#options:not([hidden])) #demand, body:has(#legend:not([hidden])) #deman
 #cards button:disabled .art, #cards button:disabled::before { filter: saturate(0.25); }
 #cards button::before { content: ''; width: 100%; background: #e8dcc4; flex: none; background-image: var(--mat-standard),
     linear-gradient(180deg, rgb(255 255 255 / 45%), transparent 45%, rgb(0 0 0 / 14%)); background-size: var(--mat-size), auto; box-shadow: inset 0 2px 6px rgb(90 55 20 / 25%), inset 0 -1px 0 rgb(255 255 255 / 65%); border-radius: 15px; height: 64px; margin-bottom: 8px; }
-/* Arte real of cartão (cards-arte.js): sprite of prédio over o
-   pastel of família; without arte conhecida, stays o glifo of reserva. */
+/* Arte real of card (cards-arte.js): sprite of building over the
+   pastel of family; without arte known, stays the glifo of reserva. */
 #cards .art { display: block; width: 100%; height: 76px; flex: none; margin-bottom: 6px; border-radius: 15px; background: linear-gradient(180deg, #fdf3df, #e8dcc4); box-shadow: inset 0 2px 6px rgb(90 55 20 / 22%), inset 0 -1px 0 rgb(255 255 255 / 65%); }
 #cards button.with-art::before, #cards button.with-art::after { display: none; }
 #cards button::after { content: '⌂'; position: absolute; left: 0; right: 0; line-height: 1; color: rgb(255 255 255 / 92%); text-shadow: 0 2px 6px rgb(0 0 0 / 25%); pointer-events: none; filter: drop-shadow(0 3px 3px rgb(60 35 10 / 35%)); top: 20px; font-size: 40px; }
@@ -201,9 +201,9 @@ body:has(#options:not([hidden])) #demand, body:has(#legend:not([hidden])) #deman
 #cards button[data-tool*="Saude" i] .art { background: linear-gradient(135deg, #bfe6c8, #7cc79a); }
 #cards button[data-tool*="Posto" i] .art { background: linear-gradient(135deg, #bfe6c8, #7cc79a); }
 #cards button[data-tool*="Hospital" i] .art { background: linear-gradient(135deg, #bfe6c8, #7cc79a); }
-#cards button[data-tool*="Educacao" i] .art { background: linear-gradient(135deg, #f6d9b8, #eebd8a); }
+#cards button[data-tool*="Education" i], #cards button[data-tool*="HighSchool" i] .art { background: linear-gradient(135deg, #f6d9b8, #eebd8a); }
 #cards button[data-tool*="Ensino" i] .art { background: linear-gradient(135deg, #f6d9b8, #eebd8a); }
-#cards button[data-tool*="Faculdade" i] .art { background: linear-gradient(135deg, #f6d9b8, #eebd8a); }
+#cards button[data-tool*="College" i] .art { background: linear-gradient(135deg, #f6d9b8, #eebd8a); }
 #cards button[data-tool*="Escola" i] .art { background: linear-gradient(135deg, #f6d9b8, #eebd8a); }
 #cards button[data-tool*="Policia" i] .art { background: linear-gradient(135deg, #bcd8f2, #82b3e0); }
 #cards button[data-tool*="Bombeiro" i] .art { background: linear-gradient(135deg, #f6c4ae, #ee9678); }
@@ -218,7 +218,7 @@ body:has(#options:not([hidden])) #demand, body:has(#legend:not([hidden])) #deman
 #cards button[data-tool*="Aterro" i] .art { background: linear-gradient(135deg, #cdeac0, #93cc7d); }
 #cards button[data-tool*="Reciclagem" i] .art { background: linear-gradient(135deg, #cdeac0, #93cc7d); }
 #cards button small:first-of-type { font-weight: 600; text-align: center; min-height: 28px; margin-top: 2px; padding: 0 1px; font-size: 11px; line-height: 1.28; overflow-wrap: break-word; }
-/* Sub-tab active in same style of pause: base, edge e text in color of action. */
+/* Sub-tab active in same style of pause: base, edge and text in color of action. */
 #options > .sub-tabs button[aria-pressed='true'] { color: var(--action); border-color: var(--action); box-shadow: var(--power), inset 0 0 0 1px var(--action), var(--elev-1); }
 #cards button[data-tool^="Moradia"] .art { background: linear-gradient(135deg, #b7e3ae, #6fbf73); }
 #cards button[data-tool^="Comercio"] .art { background: linear-gradient(135deg, #aed6f2, #5f9fd6); }
@@ -232,7 +232,7 @@ body:has(#options:not([hidden])) #demand, body:has(#legend:not([hidden])) #deman
 #cards button[data-tool="Trilho"] .art { background: linear-gradient(135deg, #b8e6e0, #5fb8ad); }
 #cards button[data-tool="Metro"] .art { background: linear-gradient(135deg, #b8e6e0, #5fb8ad); }
 #cards button[data-tool="TerminalDeCarga"] .art { background: linear-gradient(135deg, #b8e6e0, #5fb8ad); }
-#cards button[data-tool="Captacao"] .art, #cards button[data-tool="Reservatorio"] .art, #cards button[data-tool="Manutencao"] .art, #cards button[data-tool="Adutora"] .art { background: linear-gradient(135deg, #b5dff2, #6fb9dd); }
+#cards button[data-tool="Captacao"] .art, #cards button[data-tool="Reservatorio"] .art, #cards button[data-tool="Manutencao"] .art, #cards button[data-tool="WaterMain"] .art { background: linear-gradient(135deg, #b5dff2, #6fb9dd); }
 #cards button[data-tool="Subestacao"] .art { background: linear-gradient(135deg, #f2e3a1, #e8c95c); }
 #cards button[data-tool="rua"] .art, #cards button[data-tool="Avenida"] .art, #cards button[data-tool="MaoUnica"] .art, #cards button[data-tool="Calcadao"] .art, #cards button[data-tool="Rotatoria"] .art, #cards button[data-tool="Semaforo"] .art { background: linear-gradient(135deg, #d9e6c8, #a9c48a); }
 .sheet-handle { flex: 1; align-self: stretch; min-height: 44px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; }
@@ -262,7 +262,7 @@ body:has(#options:not([hidden])) #demand, body:has(#legend:not([hidden])) #deman
 #cards button small.detail { min-height: 17px; margin-top: 2px; padding: 0 1px; font-size: 12px; font-weight: 600; line-height: 1.35; color: var(--muted); overflow-wrap: break-word; }
 #cards button[data-action="bairros"] { flex-basis: 104px; min-height: 120px; }
 
-/* Painel */
+/* Panel */
 #panel:not([hidden]) { animation: sheet-rises 180ms ease-out; }
 #panel { margin: 0 8px 8px; padding: 12px 14px 14px; overflow-y: auto; overscroll-behavior: contain; line-height: 1.45; background-image: var(--mat-standard), var(--mat); background-size: var(--mat-size), auto; border: 1px solid var(--mat-edge); box-shadow: var(--power), var(--elev-2); border-radius: 24px 24px 18px 18px; transition: max-height 240ms ease, transform 240ms ease; max-height: 62dvh; }
 #panel::before { display: none; }
@@ -326,7 +326,7 @@ nav button[data-pillar="demolish"] svg { background: #b23a2e; }
 nav button[aria-pressed='true'] { color: var(--action); background: rgb(230 205 165 / 45%); box-shadow: var(--power); border-radius: 20px; }
 nav button[aria-pressed='true']::after { content: ''; position: absolute; top: 1px; left: 50%; transform: translateX(-50%); width: 6px; height: 6px; border-radius: 50%; background: var(--action); }
 
-/* Diálogo */
+/* Dialog */
 dialog { width: min(380px, calc(100% - 32px)); border-radius: var(--radius-panel); padding: 22px; background: var(--card); color: var(--text); background-image: var(--mat-standard), var(--mat); background-size: var(--mat-size), auto; border: 1px solid var(--mat-edge); box-shadow: var(--power), var(--elev-3); }
 dialog::backdrop { background: rgb(20 14 8 / 45%); }
 dialog p { margin: 10px 0 18px; color: var(--muted); overflow-wrap: break-word; }
@@ -402,8 +402,8 @@ body[data-theme="construtivista"] #time button[data-speed="0"] { border-radius: 
 
 @keyframes sheet-rises { from { transform: translateY(16px); opacity: 0; } }
 
-/* Onda 1 — fases da cidade (Progresso) e cartão bloqueado que ensina:
-   a fonte carrega a informação, sem corte. */
+/* Onda 1 — phases of the city (Progress) and card locked that ensina:
+   the fonte loads the informação, without corte. */
 .phase-current { font-size: 20px; line-height: 1.2; margin: 2px 0 8px; }
 .phases { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0 0 8px; padding: 0; }
 .phases li { flex: 1 1 auto; text-align: center; padding: 6px 8px; border-radius: var(--radius-round); border: 1px solid var(--mat-edge); font-size: 12.5px; font-weight: 700; line-height: 1.25; color: var(--muted); overflow-wrap: break-word; }
@@ -415,7 +415,7 @@ body[data-theme="construtivista"] #time button[data-speed="0"] { border-radius: 
 #cards button small.shortage, #options > button small.shortage { display: block; white-space: normal; overflow-wrap: break-word; font-size: 12px; font-weight: 750; line-height: 1.35; color: var(--gold); margin-top: 6px; }
 #cards button:disabled small.info, #options > button:disabled small.info { display: block; white-space: normal; overflow-wrap: break-word; font-size: 12px; font-weight: 600; line-height: 1.35; color: var(--text); margin-top: 3px; }
 
-/* Decisões HUD 2026-12-27: confirmação não empilha sobre sheet/legenda;
-   nota de estado real dentro do carrossel (Transporte). */
+/* HUD decisions 2026-12-27: confirmation does not stack over sheet/legend;
+   real-state note inside the carousel (Transport). */
 body:has(#preview:not([hidden])) #options, body:has(#preview:not([hidden])) #legend { display: none !important; }
 #cards .sheet-note { flex: 1 1 150px; align-self: stretch; display: flex; align-items: center; margin: 0; padding: 12px; border-radius: var(--radius); background: var(--row); color: var(--text); font-size: 13px; font-weight: 650; line-height: 1.45; }

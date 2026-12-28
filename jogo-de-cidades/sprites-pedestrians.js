@@ -1,14 +1,14 @@
-// Pedestres with arquétipos of street brasileira: silhueta e acessório contam
-// quem é, same of far. Separado of sprites-vehicles.js pelo limit of
-// 400 lines per módulo (scripts/modules.mjs).
+// Pedestrians with archetypes of street brasileira: silhueta and accessory count
+// who is, same of far. Separate of sprites-vehicles.js by the limit of
+// 400 lines per module (scripts/modules.mjs).
 
-const CONTORNO = '#16202e';
+const OUTLINE = '#16202e';
 
 function pedestrian(ctx, p) {
   const { camisa, calca, cabelo, pele, step = 4 } = p;
   const scale = p.scale ?? 1;
   ctx.save();
-  // Criança smaller without leave of chão: scale a partir of pés.
+  // Child smaller without leave of ground: scale the leave of feet.
   ctx.translate(80, 134);
   ctx.scale(scale, scale);
   ctx.translate(-80, -134);
@@ -19,7 +19,7 @@ function pedestrian(ctx, p) {
   ctx.fill();
 
   ctx.lineWidth = 2.5;
-  ctx.strokeStyle = CONTORNO;
+  ctx.strokeStyle = OUTLINE;
   const treasury = (x, y, w, h, r, color) => {
     ctx.fillStyle = color;
     ctx.beginPath();
@@ -28,7 +28,7 @@ function pedestrian(ctx, p) {
     ctx.stroke();
   };
 
-  // Atrás of corpo: cabelo longo, mochila, treasury térmica of entregador.
+  // Behind of body: cabelo long, mochila, treasury thermal of entregador.
   if (p.cabeloStyle === 'longo') treasury(52, 20, 56, 66, 20, cabelo);
   if (p.acessorio === 'mochila') treasury(46, 50, 68, 42, 12, p.acessorioColor);
   if (p.acessorio === 'treasury') {
@@ -37,7 +37,7 @@ function pedestrian(ctx, p) {
     ctx.fillRect(42, 62, 76, 7);
   }
 
-  // Pernas e sapatos with passada alternada; saia copper o high of pernas.
+  // Pernas and shoes with passada alternada; saia copper the high of pernas.
   const pernas = [
     { x: 63, dy: step, sapatoX: 60 },
     { x: 83, dy: -step, sapatoX: 83 },
@@ -60,7 +60,7 @@ function pedestrian(ctx, p) {
     ctx.fillRect(54, 100, 52, 5);
   }
 
-  // Braços: manga + mão, balançando contra o step.
+  // Arms: manga + hand, swinging against the step.
   for (const [bx, mx, dy] of [
     [43, 50, -step * 0.7],
     [103, 110, step * 0.7],
@@ -73,7 +73,7 @@ function pedestrian(ctx, p) {
     ctx.stroke();
   }
 
-  // Tronco with detail próprio: band, gravata, avental, bolso.
+  // Tronco with detail own: band, gravata, avental, bolso.
   treasury(56, 49, 48, 45, 12, camisa);
   if (p.detail === 'band') {
     ctx.fillStyle = '#facc15';
@@ -108,13 +108,13 @@ function pedestrian(ctx, p) {
     ctx.fill();
   }
   if (p.acessorio === 'mochila') {
-    // Alças of mochila over os ombros.
+    // Handles of mochila over the ombros.
     ctx.fillStyle = p.acessorioColor;
     ctx.fillRect(60, 50, 8, 34);
     ctx.fillRect(92, 50, 8, 34);
   }
 
-  // Cabeça e cabelo per style.
+  // Head and cabelo per style.
   ctx.fillStyle = pele;
   ctx.beginPath();
   ctx.arc(80, 33, 18, 0, Math.PI * 2);
@@ -144,7 +144,7 @@ function pedestrian(ctx, p) {
     ctx.fill();
     ctx.stroke();
   } else if (p.cabeloStyle === 'white') {
-    // Laterais brancas, topo ralo: o elderly if lê of far.
+    // Laterais brancas, top ralo: the elderly if reads of far.
     for (const cx of [65, 95]) {
       ctx.beginPath();
       ctx.arc(cx, 34, 6, 0, Math.PI * 2);
@@ -157,7 +157,7 @@ function pedestrian(ctx, p) {
     ctx.strokeStyle = cabelo;
     ctx.stroke();
     ctx.lineWidth = 2.5;
-    ctx.strokeStyle = CONTORNO;
+    ctx.strokeStyle = OUTLINE;
   } else if (p.cabeloStyle !== 'bone' && p.cabeloStyle !== 'chapeu') {
     ctx.beginPath();
     ctx.arc(80, 30, 18, Math.PI * 0.92, Math.PI * 2.08);
@@ -172,7 +172,7 @@ function pedestrian(ctx, p) {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    treasury(86, 27, 26, 7, 3, p.bone); // tab for o side of step
+    treasury(86, 27, 26, 7, 3, p.bone); // tab for the side of step
   }
   if (p.cabeloStyle === 'chapeu') {
     ctx.fillStyle = '#e7c873';
@@ -185,7 +185,7 @@ function pedestrian(ctx, p) {
     ctx.fillRect(64, 20, 32, 5);
   }
 
-  // Acessório in mão: folder, bengala, guarda-rain closed, sacola of market.
+  // Accessory in hand: folder, bengala, stores-rain closed, sacola of market.
   if (p.acessorio === 'folder') {
     treasury(104, 88, 30, 24, 4, '#7c4a21');
     ctx.strokeStyle = '#5b3413';
@@ -220,7 +220,7 @@ function pedestrian(ctx, p) {
     ctx.lineTo(122, 126);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = CONTORNO;
+    ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 2;
     ctx.stroke();
   } else if (p.acessorio === 'sacola') {
@@ -239,9 +239,9 @@ function pedestrian(ctx, p) {
   ctx.restore();
 }
 
-// Oito arquétipos of street brasileira. Tons of pele e cabelos variados.
+// Eight archetypes of street brasileira. Tones of pele and cabelos variados.
 const PEOPLE = [
-  // 0: boné e camisa green with band amarela, bermuda.
+  // 0: cap and shirt green with band amarela, bermuda.
   {
     camisa: '#16a34a', calca: '#1e3a8a', cabelo: '#18181b', pele: '#c68652',
     cabeloStyle: 'bone', bone: '#dc2626', detail: 'band', sapato: '#f8fafc',
@@ -251,33 +251,33 @@ const PEOPLE = [
     camisa: '#f59e0b', calca: '#334155', cabelo: '#241611', pele: '#8d5524',
     cabeloStyle: 'cacheado', acessorio: 'mochila', acessorioColor: '#2563eb',
   },
-  // 2: vestido e cabelo longo.
+  // 2: vestido and cabelo long.
   {
     camisa: '#db2777', calca: '#db2777', cabelo: '#3f2618', pele: '#f1c29b',
     cabeloStyle: 'longo', saia: '#db2777', sapato: '#7e22ce', acessorio: 'guardaRain',
   },
-  // 3: terno, gravata e folder.
+  // 3: terno, gravata and folder.
   {
     camisa: '#1f2937', calca: '#111827', cabelo: '#18181b', pele: '#e8b48a',
     detail: 'gravata', acessorio: 'folder',
   },
-  // 4: criança smaller, of boné virado e camiseta listrada.
+  // 4: child smaller, of cap virado and camiseta listrada.
   {
     camisa: '#38bdf8', calca: '#dc2626', cabelo: '#3f2618', pele: '#f6d2b5',
     cabeloStyle: 'bone', bone: '#facc15', detail: 'band', scale: 0.72,
     sapato: '#f8fafc',
   },
-  // 5: elderly of cabelo white, cardigã e bengala.
+  // 5: elderly of cabelo white, cardigan and bengala.
   {
     camisa: '#78716c', calca: '#57534e', cabelo: '#e7e5e4', pele: '#e8b48a',
     cabeloStyle: 'white', detail: 'cardiga', acessorio: 'bengala',
   },
-  // 6: entregador with treasury térmica in costas.
+  // 6: entregador with treasury thermal in costas.
   {
     camisa: '#111827', calca: '#1f2937', cabelo: '#18181b', pele: '#6b4423',
     cabeloStyle: 'bone', bone: '#111827', acessorio: 'treasury', acessorioColor: '#dc2626', sapato: '#f8fafc',
   },
-  // 7: chapéu of palha e sacola of market.
+  // 7: hat of palha and sacola of market.
   {
     camisa: '#0d9488', calca: '#7c4a21', cabelo: '#9a3412', pele: '#f1c29b',
     cabeloStyle: 'chapeu', acessorio: 'sacola',

@@ -1,10 +1,10 @@
-// Atalhos of teclado of HUD consumindo catalog.js e state-hud.js.
-import { SHORTCUTS } from './catalog.js?v=2dd1fc5';
-import { setHudState, getHudState } from './state-hud.js?v=2dd1fc5';
+// Atalhos of keyboard of HUD consumindo catalog.js and state-hud.js.
+import { SHORTCUTS } from './catalog.js?v=6d6990a';
+import { setHudState, getHudState } from './state-hud.js?v=6d6990a';
 
 const $ = (id) => document.getElementById(id);
 
-/** Registra os atalhos of teclado of game (Espaço, Escape, Ctrl/Cmd+Z, 1-6, B, R, H, N, M). */
+/** Registra the atalhos of keyboard of game (Space, Escape, Ctrl/Cmd+Z, 1-6, B, R, H, N, M). */
 export function connectShortcuts({ open, toolCurrent, clearTool, send, openMenu, toggleNight, toggleSound }) {
   for (const type of ['keydown', 'keyup']) {
     document.addEventListener(type, (event) => {
@@ -53,7 +53,7 @@ export function connectShortcuts({ open, toolCurrent, clearTool, send, openMenu,
     }
     if (k === SHORTCUTS.night) return void toggleNight();
     if (k === SHORTCUTS.mute) return void toggleSound();
-    if (k === SHORTCUTS.streets) return void document.querySelector('nav button[data-group="vias"]')?.click();
+    if (k === SHORTCUTS.streets) return void document.querySelector('nav button[data-group="roads"]')?.click();
     if (k === SHORTCUTS.demolish) return void document.querySelector('nav button[data-tool="Demolir"]')?.click();
     const idx = SHORTCUTS.pillars.indexOf(k);
     if (idx !== -1) {

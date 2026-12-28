@@ -1,5 +1,5 @@
-// Inspetor Contextual: Drawer direito (desktop) / Bottom Sheet arrastável (mobile) + Follow Cam.
-import { subscribeHudState, setHudState } from './state-hud.js?v=2dd1fc5';
+// Inspetor Contextual: Drawer right (desktop) / Bottom Sheet draggable (mobile) + Follow Cam.
+import { subscribeHudState, setHudState } from './state-hud.js?v=6d6990a';
 
 const $ = (id) => document.getElementById(id);
 

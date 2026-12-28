@@ -1,9 +1,14 @@
-// Folha procedural of sprites 2.5D ilustrados (zero dependências externas).
-// Cada sprite é pintado in one célula of 160 × 160 px with projeção oblíqua (fachada + roof + shadow).
-import { desenhosLots } from './sprites-lots.js?v=2dd1fc5';
-import { desenhosServices } from './sprites-services.js?v=2dd1fc5';
-import { desenhosVehicles } from './sprites-vehicles.js?v=2dd1fc5';
-import { colorOfTheme, detailOfTheme, themeValid, THEME_STANDARD } from './themes.js?v=2dd1fc5';
+// Leaf procedural of sprites 2.5D ilustrados (zero dependencies externas).
+// Each sprite is painted in one cell of 160 × 160 px with projection oblique (fachada + roof + shadow).
+import { drawingsLots } from './sprites-lots.js?v=6d6990a';
+import { drawingsServices } from './sprites-services.js?v=6d6990a';
+import { drawingsServiceOptions } from './sprites-service-options.js?v=6d6990a';
+import { drawingsEnvironment } from './sprites-environment.js?v=6d6990a';
+import { drawingsTransport } from './sprites-transport.js?v=6d6990a';
+import { drawingsHousing } from './sprites-housing.js?v=6d6990a';
+import { drawingsLegacy } from './sprites-legacy.js?v=6d6990a';
+import { drawingsVehicles } from './sprites-vehicles.js?v=6d6990a';
+import { colorOfTheme, detailOfTheme, themeValid, THEME_STANDARD } from './themes.js?v=6d6990a';
 
 let themeCurrent = THEME_STANDARD;
 const color = (c) => colorOfTheme(c, themeCurrent);
@@ -11,8 +16,8 @@ const color = (c) => colorOfTheme(c, themeCurrent);
 const CELL = 160;
 const PAD = 4;
 
-/** Caixa 2.5D: shadow projetada SE (sun NW), fachada frontal with windows e roof/topo. */
-function caixa25d(ctx, x, y, w, d, h, { wall, shadow, cap, edge = '#1e242b', windows = 0, colorWindow = '#fef08a', bands = false }) {
+/** Box 2.5D: shadow projetada SE (sun NW), fachada front with windows and roof/top. */
+function box25d(ctx, x, y, w, d, h, { wall, shadow, cap, edge = '#1e242b', windows = 0, colorWindow = '#fef08a', bands = false }) {
   ctx.fillStyle = 'rgba(10, 16, 22, 0.28)';
   ctx.beginPath();
   ctx.moveTo(x + w, y);
@@ -53,7 +58,7 @@ function caixa25d(ctx, x, y, w, d, h, { wall, shadow, cap, edge = '#1e242b', win
   ctx.fillRect(x, y - h, w, 3);
   ctx.fillRect(x, y - h, 3, d);
   if (w >= 48 && d >= 32) {
-    // Laje habitada: floor interno, parapeto e equipamento, in vez of
+    // Laje habitada: floor internal, parapeto and equipment, in time of
     // rectangle chapado. Posicoes derivadas of size, without random.
     ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
     ctx.fillRect(x + 6, y - h + 6, w - 12, d - 12);
@@ -71,7 +76,7 @@ function caixa25d(ctx, x, y, w, d, h, { wall, shadow, cap, edge = '#1e242b', win
     if (w >= 72) ac(x + w - 24, y - h + 10);
     if (w >= 96 && d >= 44) ac(x + 10, y - h + d - 20);
     if (w >= 104 && d >= 52) {
-      // Caixa d'water of verdade: cilindro with tampa, over a slab.
+      // Box d'water of verdade: cilindro with tampa, over the slab.
       const cx = x + 18, cy = y - h + 16;
       ctx.fillStyle = 'rgba(10,16,22,0.25)';
       ctx.beginPath(); ctx.ellipse(cx + 3, cy + 5, 10, 7, 0, 0, Math.PI * 2); ctx.fill();
@@ -81,7 +86,7 @@ function caixa25d(ctx, x, y, w, d, h, { wall, shadow, cap, edge = '#1e242b', win
       ctx.beginPath(); ctx.ellipse(cx, cy - 2, 8, 5.5, 0, 0, Math.PI * 2); ctx.fill();
     }
   }
-  // Acento of theme stuck a edge of slab, not carimbado in cell.
+  // Acento of theme stuck the edge of slab, not carimbado in cell.
   const acento = { neon: '#ff40c8', construtivista: '#c1271d', paper: 'rgba(255,252,244,0.95)', modernista: 'rgba(176,84,44,0.9)' }[themeCurrent];
   ctx.fillStyle = acento;
   ctx.fillRect(x, y - h + d - 3, w, 3);
@@ -96,8 +101,8 @@ function caixa25d(ctx, x, y, w, d, h, { wall, shadow, cap, edge = '#1e242b', win
   ctx.strokeRect(x, y + d - h, w, h);
 }
 
-/** Telhado sloped two águas over one treasury 2.5D. */
-function roofTwoAguas(ctx, x, y, w, d, h, colorClara, colorEscura) {
+/** Roof sloped two waters over one treasury 2.5D. */
+function roofTwoWaters(ctx, x, y, w, d, h, colorClara, colorEscura) {
   const ty = y - h;
   const pico = ty - 14;
   ctx.fillStyle = color(colorClara);
@@ -125,7 +130,7 @@ function roofTwoAguas(ctx, x, y, w, d, h, colorClara, colorEscura) {
   ctx.stroke();
 }
 
-/** Árvore frondosa 2.5D with shadow SE e layers of copa. */
+/** Tree frondosa 2.5D with shadow SE and layers of copa. */
 function tree(ctx, cx, cy, r, paleta = ['#24522a', '#357338', '#529b47']) {
   ctx.fillStyle = 'rgba(8, 16, 10, 0.30)';
   ctx.beginPath();
@@ -151,7 +156,7 @@ function tree(ctx, cx, cy, r, paleta = ['#24522a', '#357338', '#529b47']) {
   ctx.fill();
 }
 
-/** Quintal / calçada arredondada under o edifício. */
+/** Yard / sidewalk arredondada under the building. */
 function baseLand(ctx, colorBase, edge = 'rgba(0,0,0,0.16)') {
   ctx.fillStyle = color(colorBase);
   ctx.beginPath();
@@ -178,7 +183,7 @@ const DRAWINGS = {
   },
 
   tree_3(ctx) {
-    // Pinheiro of up: aneis concentricos of copa, como at outras trees.
+    // Pinheiro of up: aneis concentricos of copa, as at other trees.
     tree(ctx, 80, 92, 40, ['#173d24', '#1f5230', '#2c6b3e']);
     ctx.strokeStyle = 'rgba(23,61,36,0.65)';
     ctx.lineWidth = 3;
@@ -189,7 +194,7 @@ const DRAWINGS = {
     ctx.beginPath(); ctx.arc(80, 92, 4, 0, Math.PI * 2); ctx.fill();
   },
   tree_4(ctx) {
-    // Palmeira of up: leque radial of sheets a partir of center.
+    // Palmeira of up: leque radial of sheets the leave of center.
     ctx.fillStyle = 'rgba(8, 16, 10, 0.30)';
     ctx.beginPath(); ctx.ellipse(88, 102, 38, 30, 0, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#3e8f4a';
@@ -217,7 +222,7 @@ const DRAWINGS = {
     }
   },
   pole_0(ctx) {
-    // Poste of up: base, braco e lamp quente (acesa a night in shader).
+    // Poste of up: base, braco and lamp hot (acesa the night in shader).
     ctx.fillStyle = 'rgba(8, 16, 10, 0.25)';
     ctx.beginPath(); ctx.ellipse(86, 102, 30, 16, 0, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#475569';
@@ -233,13 +238,18 @@ const DRAWINGS = {
     ctx.strokeStyle = '#b45309'; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.arc(104, 82, 8, 0, Math.PI * 2); ctx.stroke();
   },
-  ...desenhosLots({ caixa25d, roofTwoAguas, tree, baseLand }),
-  ...desenhosServices({ caixa25d, roofTwoAguas, tree, baseLand }),
-  ...desenhosVehicles(),
+  ...drawingsLots({ box25d, roofTwoWaters, tree, baseLand }),
+  ...drawingsServices({ box25d, roofTwoWaters, tree, baseLand }),
+  ...drawingsServiceOptions({ box25d, tree, baseLand }),
+  ...drawingsEnvironment({ box25d, tree, baseLand }),
+  ...drawingsTransport({ box25d, tree, baseLand }),
+  ...drawingsHousing({ box25d, tree, baseLand }),
+  ...drawingsLegacy({ box25d, tree, baseLand }),
+  ...drawingsVehicles(),
 };
 
-/** Desenha one sprite só, in célula of 160 × 160 of origin of ctx.
-    Devolve false if o name não exists (quem calls usa o reserva). */
+/** Draws one sprite only, in cell of 160 × 160 of origin of ctx.
+    Returns false if the name not exists (who calls uses the reserva). */
 export function paintSprite(ctx, name, theme = THEME_STANDARD) {
   const fn = DRAWINGS[name];
   if (!fn) return false;
@@ -255,7 +265,7 @@ export function paintSprite(ctx, name, theme = THEME_STANDARD) {
 }
 
 /**
- * Desenha all os sprites 2.5D in half inferior of sheet (`inicioY`) e devolve o map name -> [u0, v0, u1, v1].
+ * Draws all the sprites 2.5D in half lower of sheet (`inicioY`) and returns the map name -> [u0, v0, u1, v1].
  */
 export function paintSprites(ctx, width, height, startY, theme = THEME_STANDARD) {
   themeCurrent = themeValid(theme);

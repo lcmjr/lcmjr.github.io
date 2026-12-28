@@ -1,4 +1,4 @@
-// Gerenciador of 4 slots of save local + modo Sandbox (zero dependências externas).
+// Gerenciador of 4 slots of save local + modo Sandbox (zero dependencies externas).
 
 const PREFIX = 'game-cities-slot-';
 const KEY_SANDBOX = 'game-cities-sandbox';

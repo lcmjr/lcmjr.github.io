@@ -1,6 +1,6 @@
-// Aviso of topo como notificação: ícone with point quando arrives text
-// new, click opens a mensagem, click in ícone fecha of return.
-// Clicar in text open mantém a ação of notice (Rust), como before.
+// Notice of top as notification: icon with point when arrives text
+// new, click opens the message, click in icon closes of return.
+// Clicar in text open keeps the action of notice (Rust), as before.
 const BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
 
 export function connectNotice(toClickText) {
@@ -16,7 +16,7 @@ export function connectNotice(toClickText) {
     notice.innerHTML = `<span class="notice-icon">${BELL}</span><span class="notice-text"></span>`;
     notice.querySelector('.notice-text').textContent = text;
     if (isNew) {
-      // Decisão de Luiz: aviso novo abre sozinho ao chegar.
+      // Luiz's decision: a new notice opens on arrival.
       notice.classList.add('open');
       notice.classList.remove('new');
     }

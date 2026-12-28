@@ -1,4 +1,4 @@
-// Estado único of HUD with pub/sub light.
+// State single of HUD with pub/sub light.
 const state = {
   pillar: null,
   subTab: null,

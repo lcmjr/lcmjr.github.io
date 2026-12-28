@@ -1,17 +1,17 @@
-// Medidor of desempenho mínimo. Só connects with `?medidor` in URL; disconnected, `measure` apenas calls a função.
+// Medidor of desempenho minimum. Only connects with `?medidor` in URL; disconnected, `measure` apenas calls the function.
 export const connected = new URLSearchParams(location.search).has('medidor');
 
-// `rust` é o time in worker, `day` vai of request até a screen ready (não trava) e `screen` é o that trava a página.
+// `rust` is the time in worker, `day` goes of request until the screen ready (not locks) and `screen` is the that locks the page.
 const NAMES = ['map', 'rust', 'cena', 'screen', 'day'];
 const samples = {};
 const frames = [];
 
-/** Guarda one time medido outside daqui. */
+/** Stores one time medido outside daqui. */
 export function record(name, ms) {
   if (connected) (samples[name] ??= []).push(ms);
 }
 
-/** Mede o time of `fn` under `name` e devolve o that `fn` devolver. */
+/** Mede the time of `fn` under `name` and returns the that `fn` return. */
 export function measure(name, fn) {
   if (!connected) return fn();
   const start = performance.now();
@@ -29,7 +29,7 @@ if (connected) {
     'background:rgba(0,0,0,.7);color:#fff;font:12px monospace;';
   document.body.append(pre);
 
-  // Intervalo between frames of animação.
+  // Intervalo between frames of animation.
   let last = 0;
   const frame = () => {
     const now = performance.now();
@@ -44,7 +44,7 @@ if (connected) {
     return `${name}: ${average.toFixed(2)} / ${Math.max(0, ...values).toFixed(2)} ms (${values.length} times)`;
   };
 
-  // A each second shows o último second e zera at amostras.
+  // The each second shows the last second and zera at samples.
   setInterval(() => {
     const lines = NAMES.map((name) => {
       const values = samples[name] ?? [];

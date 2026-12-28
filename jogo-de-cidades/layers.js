@@ -1,5 +1,5 @@
-// Barra Tática Esquerda: popover of layers in grid 2x2 e ações 1-tap.
-import { subscribeHudState, setHudState } from './state-hud.js?v=2dd1fc5';
+// Barra Tactics Left: popover of layers in grid 2x2 and actions 1-tap.
+import { subscribeHudState, setHudState } from './state-hud.js?v=6d6990a';
 
 const $ = (id) => document.getElementById(id);
 

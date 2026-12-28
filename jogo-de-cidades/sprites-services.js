@@ -1,6 +1,6 @@
 // Sprites 2.5D of buildings of service (2 × 2) style Cities: Skylines.
-import { chimneyListrada, sign, desenhosIndustry } from './sprites-industry.js?v=2dd1fc5';
-import { desenhosInfra } from './sprites-infra.js?v=2dd1fc5';
+import { stripedChimney, sign, drawingsIndustry } from './sprites-industry.js?v=6d6990a';
+import { drawingsInfra } from './sprites-infra.js?v=6d6990a';
 
 function cruz(ctx, cx, cy, r, color = '#dc2626') {
   ctx.fillStyle = color;
@@ -8,13 +8,13 @@ function cruz(ctx, cx, cy, r, color = '#dc2626') {
   ctx.fillRect(cx - r, cy - r / 3, 2 * r, (2 * r) / 3);
 }
 
-export function desenhosServices({ caixa25d, roofTwoAguas, tree, baseLand }) {
+export function drawingsServices({ box25d, roofTwoWaters, tree, baseLand }) {
   return {
-    ...desenhosIndustry({ caixa25d, roofTwoAguas, tree, baseLand }),
-    ...desenhosInfra({ caixa25d, tree, baseLand }),
+    ...drawingsIndustry({ box25d, roofTwoWaters, tree, baseLand }),
+    ...drawingsInfra({ box25d, tree, baseLand }),
     srv_city_hall(ctx) {
       baseLand(ctx, '#cbd5e1');
-      caixa25d(ctx, 22, 72, 116, 58, 42, { wall: '#f1f5f9', shadow: '#cbd5e1', cap: '#7c3aed', windows: 6, colorWindow: '#fde047' });
+      box25d(ctx, 22, 72, 116, 58, 42, { wall: '#f1f5f9', shadow: '#cbd5e1', cap: '#7c3aed', windows: 6, colorWindow: '#fde047' });
       ctx.fillStyle = '#6d28d9';
       ctx.beginPath();
       ctx.arc(80, 56, 22, 0, Math.PI * 2);
@@ -31,7 +31,7 @@ export function desenhosServices({ caixa25d, roofTwoAguas, tree, baseLand }) {
     },
     srv_health(ctx) {
       baseLand(ctx, '#cbd5e1');
-      caixa25d(ctx, 22, 72, 116, 58, 44, { wall: '#ffffff', shadow: '#cbd5e1', cap: '#e2e8f0', windows: 6, bands: true, colorWindow: '#7dd3fc' });
+      box25d(ctx, 22, 72, 116, 58, 44, { wall: '#ffffff', shadow: '#cbd5e1', cap: '#e2e8f0', windows: 6, bands: true, colorWindow: '#7dd3fc' });
       ctx.fillStyle = '#334155';
       ctx.beginPath();
       ctx.arc(80, 56, 20, 0, Math.PI * 2);
@@ -47,13 +47,13 @@ export function desenhosServices({ caixa25d, roofTwoAguas, tree, baseLand }) {
       ctx.strokeRect(98, 64, 36, 70);
       ctx.beginPath(); ctx.moveTo(98, 99); ctx.lineTo(134, 99); ctx.stroke();
       ctx.beginPath(); ctx.arc(116, 99, 9, 0, Math.PI * 2); ctx.stroke();
-      caixa25d(ctx, 18, 72, 68, 62, 34, { wall: '#fef3c7', shadow: '#d6c38d', cap: '#c2410c', windows: 3 });
-      // Bandeira e sign of school.
+      box25d(ctx, 18, 72, 68, 62, 34, { wall: '#fef3c7', shadow: '#d6c38d', cap: '#c2410c', windows: 3 });
+      // Bandeira and sign of school.
       ctx.fillStyle = '#475569'; ctx.fillRect(26, 52, 3, 34);
       ctx.fillStyle = '#16a34a'; ctx.fillRect(29, 52, 18, 11);
       ctx.fillStyle = '#facc15';
       ctx.beginPath(); ctx.arc(38, 57.5, 3.5, 0, Math.PI * 2); ctx.fill();
-      // Placa with book open (text not rasteriza in sheet).
+      // Sign with book open (text not rasteriza in sheet).
       ctx.fillStyle = '#fff7e0'; ctx.fillRect(40, 106, 36, 16);
       ctx.strokeStyle = '#92400e'; ctx.lineWidth = 1.6; ctx.strokeRect(40, 106, 36, 16);
       ctx.fillStyle = '#2563eb';
@@ -64,7 +64,7 @@ export function desenhosServices({ caixa25d, roofTwoAguas, tree, baseLand }) {
     },
     srv_police(ctx) {
       baseLand(ctx, '#94a3b8');
-      caixa25d(ctx, 24, 72, 112, 58, 40, { wall: '#1e3a8a', shadow: '#172554', cap: '#2563eb', windows: 5, colorWindow: '#93c5fd' });
+      box25d(ctx, 24, 72, 112, 58, 40, { wall: '#1e3a8a', shadow: '#172554', cap: '#2563eb', windows: 5, colorWindow: '#93c5fd' });
       ctx.fillStyle = '#1d4ed8';
       ctx.beginPath(); ctx.arc(80, 54, 14, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.5;
@@ -85,7 +85,7 @@ export function desenhosServices({ caixa25d, roofTwoAguas, tree, baseLand }) {
     },
     srv_firefighters(ctx) {
       baseLand(ctx, '#94a3b8');
-      caixa25d(ctx, 22, 72, 116, 58, 36, { wall: '#b91c1c', shadow: '#7f1d1d', cap: '#dc2626', windows: 4, colorWindow: '#fef08a' });
+      box25d(ctx, 22, 72, 116, 58, 36, { wall: '#b91c1c', shadow: '#7f1d1d', cap: '#dc2626', windows: 4, colorWindow: '#fef08a' });
       ctx.fillStyle = '#1e293b';
       for (let i = 0; i < 3; i++) ctx.fillRect(32 + i * 34, 108, 24, 22);
       ctx.fillStyle = '#991b1b'; ctx.fillRect(124, 34, 12, 72);
@@ -93,7 +93,7 @@ export function desenhosServices({ caixa25d, roofTwoAguas, tree, baseLand }) {
     },
     srv_park(ctx) {
       baseLand(ctx, '#4ea349');
-      // Caminhos curvos, lake with bridge, parquinho, bancos e trees variadas.
+      // Paths curvos, lake with bridge, parquinho, seats and trees variadas.
       ctx.strokeStyle = '#e6dec8'; ctx.lineWidth = 10; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(80, 46); ctx.quadraticCurveTo(56, 94, 80, 148); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(16, 98); ctx.quadraticCurveTo(80, 76, 144, 98); ctx.stroke();
@@ -103,7 +103,7 @@ export function desenhosServices({ caixa25d, roofTwoAguas, tree, baseLand }) {
       ctx.beginPath(); ctx.ellipse(103, 120, 9, 5, 0, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#92400e'; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.moveTo(92, 116); ctx.quadraticCurveTo(112, 108, 132, 116); ctx.stroke();
-      // Parquinho: escorregador, balance e sand.
+      // Parquinho: escorregador, balance and sand.
       ctx.fillStyle = '#fde68a'; ctx.fillRect(24, 108, 38, 30);
       ctx.fillStyle = '#dc2626'; ctx.fillRect(28, 112, 10, 10);
       ctx.strokeStyle = '#b91c1c'; ctx.lineWidth = 5; ctx.lineCap = 'round';
@@ -125,7 +125,7 @@ export function desenhosServices({ caixa25d, roofTwoAguas, tree, baseLand }) {
     },
     srv_square(ctx) {
       baseLand(ctx, '#65a30d');
-      // Calcadao light with drawing radial, coreto, source in degraus e sites.
+      // Calcadao light with drawing radial, coreto, source in degraus and sites.
       ctx.fillStyle = '#efe9dc'; ctx.fillRect(22, 54, 116, 88);
       ctx.strokeStyle = 'rgba(146,64,14,0.4)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(80, 98, 34, 0, Math.PI * 2); ctx.stroke();
@@ -150,7 +150,7 @@ export function desenhosServices({ caixa25d, roofTwoAguas, tree, baseLand }) {
         ctx.beginPath(); ctx.moveTo(80, 98);
         ctx.lineTo(80 + Math.cos(a) * 11, 98 + Math.sin(a) * 11); ctx.stroke();
       }
-      // Coreto: floor, pilares brancos e roof conico red.
+      // Coreto: floor, pilares brancos and roof conico red.
       ctx.fillStyle = '#d6cdb4';
       ctx.beginPath(); ctx.arc(116, 74, 23, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#f8fafc';
@@ -168,7 +168,7 @@ export function desenhosServices({ caixa25d, roofTwoAguas, tree, baseLand }) {
       }
       ctx.fillStyle = '#facc15';
       ctx.beginPath(); ctx.arc(116, 74, 3.6, 0, Math.PI * 2); ctx.fill();
-      // Canteiros floridos e bancos.
+      // Sites floridos and seats.
       for (const [x, y] of [[34, 66], [34, 124], [116, 126]]) {
         ctx.fillStyle = '#4d7c0f';
         ctx.beginPath(); ctx.roundRect(x - 13, y - 8, 26, 16, 7); ctx.fill();
@@ -183,17 +183,17 @@ export function desenhosServices({ caixa25d, roofTwoAguas, tree, baseLand }) {
     },
     srv_garage(ctx) {
       baseLand(ctx, '#475569');
-      caixa25d(ctx, 22, 66, 114, 52, 28, { wall: '#334155', shadow: '#1e293b', cap: '#0ea5e9', windows: 4, colorWindow: '#bae6fd' });
+      box25d(ctx, 22, 66, 114, 52, 28, { wall: '#334155', shadow: '#1e293b', cap: '#0ea5e9', windows: 4, colorWindow: '#bae6fd' });
       ctx.fillStyle = '#f59e0b'; ctx.fillRect(38, 112, 84, 22);
       ctx.fillStyle = '#164e63'; for (let i = 0; i < 5; i++) ctx.fillRect(44 + i * 16, 116, 12, 9);
       ctx.fillStyle = '#111827'; ctx.beginPath(); ctx.arc(56, 136, 7, 0, Math.PI * 2); ctx.arc(104, 136, 7, 0, Math.PI * 2); ctx.fill();
     },
     srv_station(ctx) {
-      // Do zero: building with sign e clock, platform, rail in rails.
+      // Of the zero: building with sign and clock, platform, rail in rails.
       // Tres bands horizontais without sobreposicao.
       baseLand(ctx, '#64748b');
-      caixa25d(ctx, 20, 62, 120, 38, 26, { wall: '#fef3c7', shadow: '#d6c38d', cap: '#92400e', windows: 5, colorWindow: '#fef3c7' });
-      // Placa with pictograma of rail (text not rasteriza in sheet).
+      box25d(ctx, 20, 62, 120, 38, 26, { wall: '#fef3c7', shadow: '#d6c38d', cap: '#92400e', windows: 5, colorWindow: '#fef3c7' });
+      // Sign with pictograma of rail (text not rasteriza in sheet).
       ctx.fillStyle = '#fff7e0'; ctx.fillRect(52, 38, 56, 18);
       ctx.strokeStyle = '#92400e'; ctx.lineWidth = 2; ctx.strokeRect(52, 38, 56, 18);
       ctx.fillStyle = '#0f766e'; ctx.fillRect(60, 43, 30, 8);
@@ -206,17 +206,17 @@ export function desenhosServices({ caixa25d, roofTwoAguas, tree, baseLand }) {
       ctx.beginPath(); ctx.arc(30, 48, 9, 0, Math.PI * 2); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(30, 48); ctx.lineTo(30, 42);
       ctx.moveTo(30, 48); ctx.lineTo(34, 51); ctx.stroke();
-      // Marquise over a platform.
+      // Marquise over the platform.
       ctx.fillStyle = '#b45309'; ctx.fillRect(18, 94, 124, 9);
       ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fillRect(18, 94, 124, 3);
       ctx.fillStyle = '#cbd5e1'; ctx.fillRect(18, 103, 124, 10);
       ctx.fillStyle = '#facc15'; ctx.fillRect(18, 110, 124, 3);
-      // Trilhos.
+      // Rails.
       ctx.fillStyle = '#44403c'; ctx.fillRect(16, 116, 128, 28);
       ctx.fillStyle = '#78716c';
       for (let x = 20; x <= 138; x += 9) ctx.fillRect(x, 118, 4, 24);
       ctx.fillStyle = '#d6d3d1'; ctx.fillRect(16, 122, 128, 3); ctx.fillRect(16, 136, 128, 3);
-      // Trem of up: vagoes with windows e locomotive.
+      // Train of up: vagoes with windows and locomotive.
       ctx.fillStyle = '#0f766e';
       ctx.beginPath(); ctx.roundRect(22, 120, 92, 21, 6); ctx.fill();
       ctx.fillStyle = '#134e4a'; ctx.fillRect(22, 120, 92, 5);
@@ -234,8 +234,8 @@ export function desenhosServices({ caixa25d, roofTwoAguas, tree, baseLand }) {
     },
     srv_Metro(ctx) {
       baseLand(ctx, '#334155');
-      caixa25d(ctx, 26, 78, 108, 48, 22, { wall: '#1d4ed8', shadow: '#1e3a8a', cap: '#3b82f6', windows: 4, colorWindow: '#dbeafe' });
-      // Boca of metro: stairs descendo e totem with M.
+      box25d(ctx, 26, 78, 108, 48, 22, { wall: '#1d4ed8', shadow: '#1e3a8a', cap: '#3b82f6', windows: 4, colorWindow: '#dbeafe' });
+      // Boca of metro: stairs descendo and totem with M.
       ctx.fillStyle = '#111827'; ctx.fillRect(48, 112, 64, 30);
       ctx.fillStyle = '#475569';
       for (let i = 0; i < 4; i++) ctx.fillRect(52, 116 + i * 7, 56, 3.5);
@@ -245,7 +245,7 @@ export function desenhosServices({ caixa25d, roofTwoAguas, tree, baseLand }) {
     },
     srv_cemetery(ctx) {
       baseLand(ctx, '#4b7a48');
-      // Alameda central, lapides variadas, capela e gate.
+      // Alameda central, lapides variadas, capela and gate.
       ctx.fillStyle = '#d6cdb4'; ctx.fillRect(72, 48, 16, 100);
       ctx.fillRect(18, 92, 124, 12);
       for (let r = 0; r < 3; r++) {
@@ -257,22 +257,22 @@ export function desenhosServices({ caixa25d, roofTwoAguas, tree, baseLand }) {
           ctx.fillStyle = 'rgba(71,85,105,0.7)'; ctx.fillRect(x + 3, y + 4, 5, 2);
         }
       }
-      caixa25d(ctx, 62, 66, 36, 26, 16, { wall: '#f8fafc', shadow: '#cbd5e1', cap: '#7c2d12', windows: 1 });
+      box25d(ctx, 62, 66, 36, 26, 16, { wall: '#f8fafc', shadow: '#cbd5e1', cap: '#7c2d12', windows: 1 });
       ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(80, 40); ctx.lineTo(80, 52); ctx.moveTo(75, 45); ctx.lineTo(85, 45); ctx.stroke();
       tree(ctx, 26, 132, 13);
       tree(ctx, 134, 60, 13);
       ctx.fillStyle = '#334155'; ctx.fillRect(70, 142, 4, 8); ctx.fillRect(86, 142, 4, 8);
     },
-    srv_EnsinoMedio(ctx) {
-      baseLand(ctx, '#699c58'); caixa25d(ctx, 18, 70, 84, 60, 38, { wall: '#dbeafe', shadow: '#93c5fd', cap: '#1d4ed8', windows: 4 });
+    srv_high_school(ctx) {
+      baseLand(ctx, '#699c58'); box25d(ctx, 18, 70, 84, 60, 38, { wall: '#dbeafe', shadow: '#93c5fd', cap: '#1d4ed8', windows: 4 });
       ctx.fillStyle = '#d97706'; ctx.fillRect(106, 78, 38, 58);
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.strokeRect(110, 82, 30, 50);
       ctx.beginPath(); ctx.arc(125, 107, 8, 0, Math.PI * 2); ctx.stroke();
       tree(ctx, 128, 62, 11);
     },
     srv_college(ctx) {
-      baseLand(ctx, '#5e8f52'); caixa25d(ctx, 18, 72, 124, 58, 44, { wall: '#ede9fe', shadow: '#c4b5fd', cap: '#4c1d95', windows: 6, colorWindow: '#fde047' }); ctx.fillStyle = '#f8fafc';
+      baseLand(ctx, '#5e8f52'); box25d(ctx, 18, 72, 124, 58, 44, { wall: '#ede9fe', shadow: '#c4b5fd', cap: '#4c1d95', windows: 6, colorWindow: '#fde047' }); ctx.fillStyle = '#f8fafc';
       for (let i = 0; i < 5; i++) ctx.fillRect(34 + i * 22, 104, 8, 26);
       ctx.fillStyle = '#ede9fe';
       ctx.beginPath();
@@ -281,18 +281,18 @@ export function desenhosServices({ caixa25d, roofTwoAguas, tree, baseLand }) {
       sign(ctx, 80, 52, '#ede9fe', 'F');
     },
     srv_EscolaCompleta(ctx) {
-      baseLand(ctx, '#699c58'); caixa25d(ctx, 16, 72, 62, 58, 34, { wall: '#fef3c7', shadow: '#d6c38d', cap: '#c2410c', windows: 3 }); caixa25d(ctx, 84, 72, 62, 58, 42, { wall: '#dbeafe', shadow: '#93c5fd', cap: '#1d4ed8', windows: 3 });
+      baseLand(ctx, '#699c58'); box25d(ctx, 16, 72, 62, 58, 34, { wall: '#fef3c7', shadow: '#d6c38d', cap: '#c2410c', windows: 3 }); box25d(ctx, 84, 72, 62, 58, 42, { wall: '#dbeafe', shadow: '#93c5fd', cap: '#1d4ed8', windows: 3 });
       tree(ctx, 80, 132, 11);
     },
     srv_crematorium(ctx) {
       baseLand(ctx, '#5e7263');
-      // Capela with roof of two aguas, chimney, jardim e wall of urnas.
-      caixa25d(ctx, 20, 70, 78, 52, 30, { wall: '#f5efe4', shadow: '#d8cbb2', cap: '#8d6e63', windows: 3, colorWindow: '#fdba74' });
-      roofTwoAguas(ctx, 20, 70, 78, 52, 30, '#a1887f', '#6d4c41');
+      // Capela with roof of two aguas, chimney, garden and wall of urnas.
+      box25d(ctx, 20, 70, 78, 52, 30, { wall: '#f5efe4', shadow: '#d8cbb2', cap: '#8d6e63', windows: 3, colorWindow: '#fdba74' });
+      roofTwoWaters(ctx, 20, 70, 78, 52, 30, '#a1887f', '#6d4c41');
       ctx.strokeStyle = '#f5efe4'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(59, 30); ctx.lineTo(59, 44); ctx.moveTo(53, 36); ctx.lineTo(65, 36); ctx.stroke();
-      chimneyListrada(ctx, 116, 90, 56);
-      // Chama memorial in jardim.
+      stripedChimney(ctx, 116, 90, 56);
+      // Calls memorial in garden.
       ctx.fillStyle = '#d6cdb4'; ctx.fillRect(50, 108, 16, 38);
       ctx.fillStyle = '#a89a86';
       ctx.beginPath(); ctx.arc(58, 122, 11, 0, Math.PI * 2); ctx.fill();
@@ -300,7 +300,7 @@ export function desenhosServices({ caixa25d, roofTwoAguas, tree, baseLand }) {
       ctx.beginPath(); ctx.ellipse(58, 120, 5, 8, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#facc15';
       ctx.beginPath(); ctx.ellipse(58, 122, 2.6, 4.5, 0, 0, Math.PI * 2); ctx.fill();
-      // Parede of urnas larger, with nichos.
+      // Wall of urnas larger, with nichos.
       ctx.fillStyle = '#a89a86'; ctx.fillRect(100, 106, 42, 34);
       ctx.strokeStyle = 'rgba(70,58,44,0.6)'; ctx.lineWidth = 1.6;
       ctx.strokeRect(100, 106, 42, 34);
@@ -314,17 +314,17 @@ export function desenhosServices({ caixa25d, roofTwoAguas, tree, baseLand }) {
       }
     },
     srv_TerminalDeCarga(ctx) {
-      baseLand(ctx, '#6e6257'); caixa25d(ctx, 16, 70, 128, 58, 32, { wall: '#d7ccc8', shadow: '#a1887f', cap: '#4e342e', windows: 4 });
+      baseLand(ctx, '#6e6257'); box25d(ctx, 16, 70, 128, 58, 32, { wall: '#d7ccc8', shadow: '#a1887f', cap: '#4e342e', windows: 4 });
       for (const [x, c] of [[28, '#2563eb'], [62, '#dc2626'], [96, '#16a34a']]) {
       ctx.fillStyle = c; ctx.fillRect(x, 112, 30, 18); ctx.fillStyle = 'rgba(255,255,255,0.35)';
         for (let i = 4; i < 30; i += 7) ctx.fillRect(x + i, 114, 3, 14);
       }
     },
     srv_PostoSaude(ctx) {
-      baseLand(ctx, '#cbd5e1'); caixa25d(ctx, 36, 78, 88, 50, 32, { wall: '#ffffff', shadow: '#cbd5e1', cap: '#fca5a5', windows: 4, bands: true, colorWindow: '#7dd3fc' }); cruz(ctx, 80, 71, 14);
+      baseLand(ctx, '#cbd5e1'); box25d(ctx, 36, 78, 88, 50, 32, { wall: '#ffffff', shadow: '#cbd5e1', cap: '#fca5a5', windows: 4, bands: true, colorWindow: '#7dd3fc' }); cruz(ctx, 80, 71, 14);
     },
-    srv_PostoPolicial(ctx) {
-      baseLand(ctx, '#94a3b8'); caixa25d(ctx, 36, 78, 88, 50, 32, { wall: '#1e3a8a', shadow: '#172554', cap: '#2563eb', windows: 4, colorWindow: '#93c5fd' });
+    srv_police_post(ctx) {
+      baseLand(ctx, '#94a3b8'); box25d(ctx, 36, 78, 88, 50, 32, { wall: '#1e3a8a', shadow: '#172554', cap: '#2563eb', windows: 4, colorWindow: '#93c5fd' });
       ctx.fillStyle = '#1d4ed8';
       ctx.beginPath(); ctx.arc(80, 71, 14, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.5;
@@ -339,7 +339,7 @@ export function desenhosServices({ caixa25d, roofTwoAguas, tree, baseLand }) {
       ctx.closePath(); ctx.fill();
     },
     srv_PostoBombeiros(ctx) {
-      baseLand(ctx, '#94a3b8'); caixa25d(ctx, 36, 78, 88, 50, 30, { wall: '#b91c1c', shadow: '#7f1d1d', cap: '#dc2626', windows: 3, colorWindow: '#fef08a' }); ctx.fillStyle = '#1e293b';
+      baseLand(ctx, '#94a3b8'); box25d(ctx, 36, 78, 88, 50, 30, { wall: '#b91c1c', shadow: '#7f1d1d', cap: '#dc2626', windows: 3, colorWindow: '#fef08a' }); ctx.fillStyle = '#1e293b';
       ctx.fillRect(52, 106, 24, 22); ctx.fillRect(86, 106, 24, 22);
     },
       };

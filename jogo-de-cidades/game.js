@@ -1,19 +1,21 @@
-// Orquestração enxuta: conecta a bridge WASM to módulos of HUD.
-import { loadBridge } from './bridge.js?v=2dd1fc5';
-import { PROTOCOL_VERSION } from './protocol.js?v=2dd1fc5';
-import { createMap } from './map.js?v=2dd1fc5';
-import { record, measure } from './meter.js?v=2dd1fc5';
-import { toggleMuted, muted, soundBuild, soundDemolish } from './audio.js?v=2dd1fc5';
-import { openMenu, dialog, writeScreen, connectPanel, markSpeed, releasePanel } from './writing.js?v=2dd1fc5';
-import { connectShortcuts } from './shortcuts.js?v=2dd1fc5';
-import { openCitiesDialog } from './saves-ui.js?v=2dd1fc5';
-import { sandboxMode, saveSlot } from './saves.js?v=2dd1fc5';
-import { subscribeHudState, setHudState, getHudState } from './state-hud.js?v=2dd1fc5';
-import { connectDock, connectSheet } from './dock.js?v=2dd1fc5';
-import { connectNotice } from './notice.js?v=2dd1fc5';
-import { connectLayers } from './layers.js?v=2dd1fc5';
-import { connectInspector } from './inspector.js?v=2dd1fc5';
-import { storeTheme, readTheme, themeValid } from './themes.js?v=2dd1fc5';
+// Orchestration enxuta: connects the bridge WASM to modules of HUD.
+import { loadBridge } from './bridge.js?v=6d6990a';
+import { PROTOCOL_VERSION } from './protocol.js?v=6d6990a';
+import { createMap } from './map.js?v=6d6990a';
+import { record, measure } from './meter.js?v=6d6990a';
+import { toggleMuted, muted, soundBuild, soundDemolish } from './audio.js?v=6d6990a';
+import { openMenu, dialog, writeScreen, connectPanel, markSpeed, releasePanel } from './writing.js?v=6d6990a';
+import { connectShortcuts } from './shortcuts.js?v=6d6990a';
+import { openCitiesDialog } from './saves-ui.js?v=6d6990a';
+import { sandboxMode, saveSlot } from './saves.js?v=6d6990a';
+import { subscribeHudState, setHudState, getHudState } from './state-hud.js?v=6d6990a';
+import { connectDock, connectSheet } from './dock.js?v=6d6990a';
+import { connectNotice } from './notice.js?v=6d6990a';
+import { connectLayers } from './layers.js?v=6d6990a';
+import { connectInspector } from './inspector.js?v=6d6990a';
+import { storeTheme, readTheme, themeValid } from './themes.js?v=6d6990a';
+import { cityPhoto, cityPhotoCompare } from './city-memory.js?v=6d6990a';
+import { readSpriteMode } from './sprite-atlas.js?v=6d6990a';
 
 const KEY = 'game-of-cities';
 const KEY_NIGHT = 'game-cities-night';
@@ -40,8 +42,10 @@ const map = createMap($('map'), $('vehicles'), {
       ]),
     ),
   shape: () => (open && tool && !getHudState().eyedropper ? bridge.shape(tool) : null),
-  side: () => (['Rotatoria', 'Semaforo', 'Trilho', 'Calcadao'].includes(tool) ? 1 : (last?.r.map?.side ?? 2)),
-  hold: (row, column) => (tool === 'Adutora' && last ? bridge.streetWhole(last.grid, row, column) : null),
+  side: () => (['Rotatoria', 'Semaforo', 'Trilho', 'Calcadao', 'Viaduto'].includes(tool) ? 1 : (last?.r.map?.side ?? 2)),
+  // Upgrade by stretch (Onda 4): hold about the street aplica the layer
+  // (or the water main) in the street whole, without demolish.
+  hold: (row, column) => (['WaterMain', 'Coletora', 'RuaArborizada', 'Ciclovia', 'FaixaOnibus', 'RuaFeira'].includes(tool) && last ? bridge.streetWhole(last.grid, row, column) : null),
   tap: (row, column, alt) => {
     if (!open) return;
     const useEyedropper = alt || getHudState().eyedropper;
@@ -172,9 +176,12 @@ document.addEventListener('click', (event) => {
   const data = { ...button.dataset };
   delete data.html;
   delete data.label;
+  if (data.action === 'photo') return cityPhoto();
+  if (data.action === 'photo-compare') return cityPhotoCompare();
   if (data.action === 'maps') return openMenu($('list-maps').hidden);
   if (data.action === 'undo') return send({ kind: 'undo' });
   if (data.theme) return applyTheme(data.theme);
+  if (data.sprites) { map.setSpriteMode(data.sprites); return applyControls(); }
   if (data.control === 'night') return toggleNight();
   if (data.control === 'mute') return toggleSound();
   if (data.control === 'eyedropper') return setHudState({ eyedropper: !getHudState().eyedropper });
@@ -208,13 +215,14 @@ const applyTheme = (next) => {
   theme = themeValid(next);
   storeTheme(theme);
   document.body.dataset.theme = theme;
-  // Neon é night controlada; leave dele devolve a preferência of night.
+  // Neon is night controlada; leave of it returns the preference of night.
   document.body.classList.toggle('night', theme === 'neon' || read(KEY_NIGHT) === '1');
   map.swapTheme(theme);
   applyControls();
 };
 const applyControls = () => {
   for (const b of document.querySelectorAll('[data-theme]')) b.setAttribute('aria-pressed', String(b.dataset.theme === theme));
+  for (const b of document.querySelectorAll('[data-sprites]')) b.setAttribute('aria-pressed', String(b.dataset.sprites === readSpriteMode()));
   const night = String(document.body.classList.contains('night'));
   const sound = String(muted());
   for (const b of document.querySelectorAll('[data-control="night"]')) b.setAttribute('aria-pressed', night);

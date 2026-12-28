@@ -1,7 +1,7 @@
 // Dock in 6 pilares connected to state-hud.js; at sub-tabs vivem inside of #options.
-import { setHudState, getHudState } from './state-hud.js?v=2dd1fc5';
-import { connectSwipe, connectSwipeMenu, pageOfSwipe } from './sheet.js?v=2dd1fc5';
-import { paintArt } from './card-art.js?v=2dd1fc5';
+import { setHudState, getHudState } from './state-hud.js?v=6d6990a';
+import { connectSwipe, connectSwipeMenu, pageOfSwipe } from './sheet.js?v=6d6990a';
+import { paintArt } from './card-art.js?v=6d6990a';
 
 const $ = (id) => document.getElementById(id);
 
@@ -9,9 +9,9 @@ export function connectDock() {
   const nav = document.querySelector('nav[aria-label="Ferramentas"]');
   if (!nav) return;
 
-  // Pílula of speed of referência: tap in active cicla 1→2→4→1
-  // (pausado, ela shows 1× e tap retoma). Os botões continuam os
-  // mesmos pro resto of game; só a apresentação é one pílula só.
+  // Pill of speed of reference: tap in active cicla 1→2→4→1
+  // (pausado, it shows 1× and tap retoma). The buttons continue the
+  // mesmos pro rest of game; only the presentation is one pill only.
   $('time')?.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-speed]');
     if (!btn || btn.dataset.speed === '0' || btn.getAttribute('aria-pressed') !== 'true') return;
@@ -19,8 +19,8 @@ export function connectDock() {
     e.stopPropagation();
     document.querySelector(`[data-speed="${next}"]`)?.click();
   }, true);
-  // Supressão with deadline: if o click of gesture não vier (dedo saiu of
-  // botão), o próximo tap of verdade não é engolido.
+  // Suppression with deadline: if the click of gesture not vier (finger left of
+  // button), the next tap of verdade not is engolido.
   let suppressUntil = 0;
   nav.addEventListener('click', (e) => {
     if (performance.now() < suppressUntil) {
@@ -31,16 +31,16 @@ export function connectDock() {
     const pillar = btn.dataset.pillar;
     setHudState({ pillar: getHudState().pillar === pillar ? null : pillar, eyedropper: false });
   }, true);
-  // Sobe/falls lives in botões of categoria (Luiz): swipe pra up num
-  // botão of dock rises o menu daquela categoria; pra low falls/fecha.
-  // Toque continua alternando, como always.
+  // Rises/falls lives in buttons of category (Luiz): swipe to up num
+  // button of dock rises the menu daquela category; to low falls/closes.
+  // Tap continues alternando, as always.
   let gesture = null;
   nav.addEventListener('pointerdown', (e) => {
     const btn = e.target.closest('button[data-pillar]');
     if (!btn) return;
     gesture = { id: e.pointerId, btn, x: e.clientX, y: e.clientY, t: performance.now() };
   });
-  // O botão segue o dedo one little: o gesture if anuncia before of valer.
+  // The button follows the finger one little: the gesture if anuncia before of valer.
   nav.addEventListener('pointermove', (e) => {
     if (!gesture || e.pointerId !== gesture.id) return;
     const dy = e.clientY - gesture.y;
@@ -58,20 +58,20 @@ export function connectDock() {
     gesture = null;
     btn.style.transform = '';
     if (e.type === 'pointercancel') return;
-    if (Math.abs(dy) < 28 && Math.abs(v) < 0.4) return; // tap: click decide
+    if (Math.abs(dy) < 28 && Math.abs(v) < 0.4) return; // tap: click decides
     if (Math.abs(dx) > Math.abs(dy)) return;
-    // Clique sintético opens/fecha pelo path normal (state + command
-    // pro núcleo); o click real of gesture é engolido soon after.
+    // Click synthetic opens/closes by the path normal (state + command
+    // pro core); the click real of gesture is engolido soon after.
     const click = (b) => { suppressUntil = 0; b.click(); suppressUntil = performance.now() + 250; };
     suppressUntil = performance.now() + 250;
     navigator.vibrate?.(8);
     const options = $('options');
     const current = getHudState().pillar;
-    if (dy < 0 || v < -0.4) { // rises: opens a categoria e expande
+    if (dy < 0 || v < -0.4) { // rises: opens the category and expande
       if (current !== pillar) click(btn);
       options?.classList.remove('sheet-mini');
       if (options) options.dataset.sheet = 'open';
-    } else if (current) { // falls: fecha o menu open
+    } else if (current) { // falls: closes the menu open
       const open = nav.querySelector(`button[data-pillar="${current}"]`);
       if (open) click(open); else setHudState({ pillar: null });
     }
@@ -80,14 +80,14 @@ export function connectDock() {
   nav.addEventListener('pointercancel', release);
 }
 
-/** Cabeçalho of sheet (só close, without título) e barra of satisfação.
-    O HTML of sheet vem of Rust e é reescrito; o cabeçalho é of casca e
-    return a each reescrita. Fechar = clear o pilar (same that tap nele). */
+/** Header of sheet (only close, without title) and barra of satisfaction.
+    The HTML of sheet comes of Rust and is reescrito; the header is of casca and
+    return the each reescrita. Close = clear the pilar (same that tap in it). */
 export function connectSheet() {
   const options = $('options');
   let lastPending = false;
   const tabs = () => [...options.querySelectorAll('.sub-tabs button[data-tab]')];
-  // Indicador of página: one point per subcategoria, active lit.
+  // Indicador of page: one point per subcategoria, active lit.
   const paintPages = () => {
     const list = tabs();
     let points = options.querySelector('.sheet-pages');
@@ -112,8 +112,8 @@ export function connectSheet() {
       tabs().at(-1).click();
     }
     if (options.querySelector('.sheet-head')) { paintPages(); paintArt(options); return; }
-    // Sem título: a categoria já está in dock e in sub-tab active; o espaço
-    // return pros cartões. Só o close, in corner.
+    // Without title: the category already is in dock and in sub-tab active; the space
+    // return pros cards. Only the close, in corner.
     const div = document.createElement('div');
     div.className = 'sheet-head';
     const handle = document.createElement('button');
@@ -122,8 +122,8 @@ export function connectSheet() {
     handle.setAttribute('aria-label', 'Arraste para subir ou descer o menu');
     handle.setAttribute('aria-expanded', String(!options.classList.contains('sheet-mini')));
     div.append(handle);
-    // Fechar é o same tap no pilar open: o state alone não fecha, quem
-    // fecha o sheet é o Rust ao receber o data-group de novo.
+    // Closing is the same tap on the open pillar: state alone does not
+    // close the sheet; Rust closes it when the group button is tapped again.
     const closeSheet = () => {
       const current = getHudState().pillar;
       const open = current && document.querySelector(`nav button[data-pillar="${current}"]`);
@@ -142,9 +142,9 @@ export function connectSheet() {
     paintArt(options);
   };
   new MutationObserver(head).observe(options, { childList: true, attributes: true, attributeFilter: ['hidden'] });
-  // Swipe in corpo of menu navega como páginas: subcategoria next/
-  // previous; in edge, continua pra categoria neighbor of dock (voltando,
-  // cai in última subcategoria dela). Sem return circular: ponta é ponta.
+  // Swipe in body of menu navega as pages: subcategoria next/
+  // previous; in edge, continues to category neighbor of dock (voltando,
+  // falls in last subcategoria of it). Without return circular: ponta is ponta.
   connectSwipeMenu(options, (direction) => {
     const list = tabs();
     const active = Math.max(0, list.findIndex((b) => b.getAttribute('aria-pressed') === 'true'));
@@ -157,8 +157,8 @@ export function connectSheet() {
     lastPending = direction < 0;
     neighbor.click();
   });
-  // Painel (Finanças etc.) também falls/rises pelo cabeçalho; close
-  // arrastando é o same Fechar of always.
+  // Panel (Finances etc.) also falls/rises by the header; close
+  // arrastando is the same Close of always.
   const panel = $('panel');
   const panelHead = panel?.querySelector('header');
   if (panel && panelHead) {

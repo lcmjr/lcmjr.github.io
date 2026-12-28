@@ -1,14 +1,14 @@
-// Guarda a city outside of página e responde in order in that os requests chegam: each ação vira one response of Rust.
-import { bridgeOf } from './bridge.js?v=2dd1fc5';
+// Stores the city outside of page and answers in order in that the requests arrive: each action becomes one response of Rust.
+import { bridgeOf } from './bridge.js?v=6d6990a';
 
 let bridge;
 let sentMap = false;
 
-function serve({ protocol_version, action, environment }) {
+function serves({ protocol_version, action, environment }) {
   const start = performance.now();
   const r = bridge.act({ protocol_version, action, environment });
   const response = { r };
-  // Só há drawing with city open: a grid e o flow vêm in bytes in abertura ou quando a city changes.
+  // Only there is drawing with city open: the grid and the flow come in bytes in abertura or when the city changes.
   if (r.buttons == null) sentMap = false;
   else if (r.saved != null || !sentMap) {
     Object.assign(response, { grid: bridge.grid(), flow: bridge.flow() });
@@ -19,10 +19,10 @@ function serve({ protocol_version, action, environment }) {
 }
 
 onmessage = ({ data }) => {
-  // Instanciar aqui can be síncrono, e assim none request arrives before of city exist.
+  // Instanciar here can be synchronous, and thus none request arrives before of city exist.
   if (data.module) return void (bridge = bridgeOf(new WebAssembly.Instance(data.module)));
   try {
-    const response = serve(data);
+    const response = serves(data);
     const transfer = [];
     if (response.grid) transfer.push(response.grid.buffer);
     if (response.flow) transfer.push(response.flow.buffer);

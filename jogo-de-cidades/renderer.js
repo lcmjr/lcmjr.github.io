@@ -1,22 +1,23 @@
-// Desenho of map pela sign (WebGL2). Recebe a list of peças of Rust e desenha each one como retângulo.
-// Não sabe of street, zone nem prédio: só of peças, of câmera e of sheet of letters e ícones.
-import { ICONS } from './icons.js?v=2dd1fc5';
-import { paintSprites } from './sprites.js?v=2dd1fc5';
-import { THEMES, themeValid, THEME_STANDARD } from './themes.js?v=2dd1fc5';
+// Drawing of map by the sign (WebGL2). Receives the list of pieces of Rust and draws each one as rectangle.
+// Not sabe of street, zone nem building: only of pieces, of camera and of sheet of letters and icons.
+import { ICONS } from './icons.js?v=6d6990a';
+import { paintSprites } from './sprites.js?v=6d6990a';
+import { THEMES, themeValid, THEME_STANDARD } from './themes.js?v=6d6990a';
+import { readSpriteMode, storeSpriteMode, loadSpriteAtlas, SPRITES_Y } from './sprite-atlas.js?v=6d6990a';
 
-// `?semdesenho` não manda nada à sign: só os tests of panel usam, without cost of drawing.
+// `?semdesenho` not sends nothing to the sign: only the tests of panel use, without cost of drawing.
 const withoutDrawing = new URLSearchParams(location.search).has('semdesenho');
-/** Bytes per peça, como in `web/src/renderer/list.rs`. */
-const TAMANHO = 56;
-/** Letras of sheet, in order of grid of 21 columns. Só os caracteres that o map e at siglas usam. */
+/** Bytes per piece, as in `web/src/renderer/list.rs`. */
+const SIZE = 56;
+/** Letters of sheet, in order of grid of 21 columns. Only the characters that the map and at siglas use. */
 const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ!.,+-%/$ '];
-const FOLHA = 2048;
+const LEAF = 2048;
 const SHEET_HEIGHT = 4096;
 const CELL_LETTER = 96;
 const CELL_ICON = 160;
 
-// Um squared per peça: os four cantos saem of gl_VertexID (0, 1, 2, 3 in removes).
-// A treasury vai of corner `a` to corner `b`; o traço (shape 5) cresce meia espessura for each side.
+// A squared per piece: the four corners leave of gl_VertexID (0, 1, 2, 3 in removes).
+// The treasury goes of corner `a` to corner `b`; the stroke (shape 5) cresce meia espessura for each side.
 const VERTEX = `#version 300 es
 in vec4 cel;
 in vec4 px;
@@ -51,13 +52,13 @@ void main() {
   vA = a;
   vB = b;
   vShape = shape;
-  // Espessuras e tracejados vêm in pixels CSS; o resto (side, repetições, posição in sheet) vem como está.
+  // Espessuras and tracejados come in pixels CSS; the rest (side, repetitions, position in sheet) comes as is.
   vP = shape == 2u || shape == 5u || shape == 7u ? p * dpr : p;
   vUv = mix(p.xy, p.zw, corner);
   vColor = color;
 }`;
 
-// Cobertura of 1 px in edge: 1 per inside, 0 per outside. Só at shapes 2, 5, 6 e 8 são suavizadas.
+// Coverage of 1 px in edge: 1 per inside, 0 per outside. Only at shapes 2, 5, 6 and 8 are suavizadas.
 const FRAGMENT = `#version 300 es
 precision highp float;
 flat in uint vShape;
@@ -92,7 +93,7 @@ void main() {
     return;
   }
   if (vShape == 3u || vShape == 4u) {
-    // Letra ou ícone of sheet, já premultiplicada: o red é o drawing; o green, o contorno (só in shape 4).
+    // Letter or icon of sheet, already premultiplicada: the red is the drawing; the green, the contorno (only in shape 4).
     vec4 t = texture(sheet, vUv);
     float a = (vShape == 3u ? t.r : t.r + t.g) * vColor.a;
     if (a <= 0.0) discard;
@@ -102,7 +103,7 @@ void main() {
   }
   float cov = 1.0;
   if (vShape == 5u) {
-    // Traço of A a B with pontas retas, como o stroke of canvas.
+    // Stroke of The the B with pontas retas, as the stroke of canvas.
     vec2 ab = vB - vA;
     float len = max(length(ab), 1e-6);
     vec2 u = ab / len;
@@ -110,12 +111,12 @@ void main() {
     float to = dot(d, u);
     cov = suave(vP.x * 0.5 - abs(d.x * u.y - d.y * u.x)) * suave(min(to, len - to));
   } else if (vShape == 7u) {
-    // Contorno per inside: a band of espessura beside às bordas, with tracejado pelo perímetro (without suavizar).
+    // Contorno per inside: the band of espessura beside to the edges, with tracejado by the perimeter (without suavizar).
     float e = vP.x;
     float edge = min(min(q.x, s.x - q.x), min(q.y, s.y - q.y));
     cov = edge < e ? 1.0 : 0.0;
     if (vP.y > 0.0 && vP.z > 0.0) {
-      // Perímetro a partir of corner superior esquerdo, in direction of relógio (como o strokeRect).
+      // Perimeter the leave of corner upper left, in direction of clock (as the strokeRect).
       float dT = q.y, dR = s.x - q.x, dB = s.y - q.y, dL = q.x;
       float arco;
       if (dT <= dR && dT <= dB && dT <= dL) arco = q.x;
@@ -126,20 +127,20 @@ void main() {
     }
   }
   if (vShape == 2u) {
-    // Disco ou aro: a distância to center; with aro, só a band of espessura beside à edge.
+    // Disk or aro: the distance to center; with aro, only the band of espessura beside to the edge.
     vec2 c = vLo + s * 0.5;
     float r = min(s.x, s.y) * 0.5;
     float d = length(vPos - c);
     cov = suave(r - d);
     if (vP.x > 0.0) cov *= suave(d - (r - vP.x));
-    // Tracejado pelo environment of aro, a partir of right, in direction of relógio (como o arc of canvas).
+    // Tracejado by the environment of aro, the leave of right, in direction of clock (as the arc of canvas).
     if (vP.y > 0.0 && vP.z > 0.0) {
       float arco = mod(atan(vPos.y - c.y, vPos.x - c.x), 6.28318531) * (r - vP.x * 0.5);
       if (mod(arco, vP.y + vP.z) >= vP.y) cov = 0.0;
     }
   } else if (vShape == 6u) {
-    // Água of roof: one of four triângulos, of corner to center. Os sides são espelhados e girados
-    // até caírem in triângulo of up (0 up, 1 left, 2 right, 3 low).
+    // Water of roof: one of four triangles, of corner to center. The sides are espelhados and girados
+    // until fall in triangle of up (0 up, 1 left, 2 right, 3 low).
     vec2 m = s;
     if (vP.x == 2.0) q.x = m.x - q.x;
     if (vP.x == 3.0) q.y = m.y - q.y;
@@ -152,7 +153,7 @@ void main() {
     float d2 = (m.x * m.y - q.y * m.x - q.x * m.y) / len;
     cov = suave(min(d1, d2));
   } else if (vShape == 8u) {
-    // Listras of construction: retas of 45° in u + v, a each side / repetições, with traço of side / 12.
+    // Listras of construction: retas of 45° in u + v, the each side / repetitions, with stroke of side / 12.
     float step = s.x / vP.x;
     float r = mod(q.x + q.y, step);
     cov = suave(s.x / 24.0 - min(r, step - r) / sqrt(2.0));
@@ -162,13 +163,13 @@ void main() {
 }`;
 
 /**
- * A sheet of letters e ícones, desenhada one vez with a source of sistema e os traços of `icons.js`.
- * Letras: célula of 96 px, source of 64 px, contorno green e drawing red. Ícones: célula of 160 px,
- * with 16 px of folga. Devolve a sheet e at posições (u0, v0, u1, v1) for o Rust, e o avanço of each letter.
+ * The sheet of letters and icons, desenhada one time with the source of sistema and the strokes of `icons.js`.
+ * Letters: cell of 96 px, source of 64 px, contorno green and drawing red. Icons: cell of 160 px,
+ * with 16 px of slack. Returns the sheet and at positions (u0, v0, u1, v1) for the Rust, and the advance of each letter.
  */
 function assembleSheet(theme = THEME_STANDARD) {
   const sheet = document.createElement('canvas');
-  sheet.width = FOLHA;
+  sheet.width = LEAF;
   sheet.height = SHEET_HEIGHT;
   const ctx = sheet.getContext('2d');
   const glyphs = {};
@@ -182,9 +183,9 @@ function assembleSheet(theme = THEME_STANDARD) {
     ctx.strokeText(letter, x + CELL_LETTER / 2, y + CELL_LETTER / 2);
     ctx.fillStyle = '#ff0000';
     ctx.fillText(letter, x + CELL_LETTER / 2, y + CELL_LETTER / 2);
-    glyphs[letter] = [x / FOLHA, y / SHEET_HEIGHT, (x + CELL_LETTER) / FOLHA, (y + CELL_LETTER) / SHEET_HEIGHT, ctx.measureText(letter).width / 64];
+    glyphs[letter] = [x / LEAF, y / SHEET_HEIGHT, (x + CELL_LETTER) / LEAF, (y + CELL_LETTER) / SHEET_HEIGHT, ctx.measureText(letter).width / 64];
   });
-  // Os ícones começam in row next às letters, alinhada à célula of ícone.
+  // The icons start in row next to the letters, alinhada to the cell of icon.
   const start = Math.ceil((Math.ceil(LETTERS.length / 21) * CELL_LETTER) / CELL_ICON) * CELL_ICON;
   const icons = {};
   Object.keys(ICONS).forEach((name, n) => {
@@ -194,20 +195,20 @@ function assembleSheet(theme = THEME_STANDARD) {
     ctx.scale(128 / 24, 128 / 24);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    const traco = new Path2D(ICONS[name]);
+    const stroke = new Path2D(ICONS[name]);
     for (const [color, width] of [['#00ff00', 4.5], ['#ff0000', 2]]) {
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
-      ctx.stroke(traco);
+      ctx.stroke(stroke);
     }
     ctx.restore();
-    icons[name] = [x / FOLHA, y / SHEET_HEIGHT, (x + CELL_ICON) / FOLHA, (y + CELL_ICON) / SHEET_HEIGHT];
+    icons[name] = [x / LEAF, y / SHEET_HEIGHT, (x + CELL_ICON) / LEAF, (y + CELL_ICON) / SHEET_HEIGHT];
   });
-  const sprites = paintSprites(ctx, FOLHA, SHEET_HEIGHT, 1024, theme);
+  const sprites = paintSprites(ctx, LEAF, SHEET_HEIGHT, 1024, theme);
   return { sheet, glyphs, icons, sprites };
 }
 
-/** Tudo o that vive in sign e some with o contexto: programa, buffers of two listas e textura of sheet. */
+/** Tudo the that vive in sign and disappears with the contexto: programa, buffers of two lists and textura of sheet. */
 function assembleSign(gl, sheet, theme = THEME_STANDARD) {
   const programa = gl.createProgram();
   for (const [type, source] of [
@@ -224,7 +225,7 @@ function assembleSign(gl, sheet, theme = THEME_STANDARD) {
   if (!gl.getProgramParameter(programa, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(programa));
   gl.useProgram(programa);
 
-  // Uma peça per instância: o buffer tem at peças inteiras, como o Rust at grava. São two listas: fixa e alive.
+  // A piece per instance: the buffer has at pieces inteiras, as the Rust at grava. Are two lists: fixa and alive.
   const newList = () => {
     const list = { vao: gl.createVertexArray(), buffer: gl.createBuffer(), count: 0 };
     gl.bindVertexArray(list.vao);
@@ -232,23 +233,23 @@ function assembleSign(gl, sheet, theme = THEME_STANDARD) {
     const atributo = (name, count, type, normalizado, deslocamento) => {
       const onde = gl.getAttribLocation(programa, name);
       gl.enableVertexAttribArray(onde);
-      gl.vertexAttribPointer(onde, count, type, normalizado, TAMANHO, deslocamento);
+      gl.vertexAttribPointer(onde, count, type, normalizado, SIZE, deslocamento);
       gl.vertexAttribDivisor(onde, 1);
     };
     atributo('cel', 4, gl.FLOAT, false, 0);
     atributo('px', 4, gl.FLOAT, false, 16);
     atributo('p', 4, gl.FLOAT, false, 32);
     atributo('color', 4, gl.UNSIGNED_BYTE, true, 48);
-    // A shape é one integer without signal: vai como integer, não como point flutuante.
+    // The shape is one integer without signal: goes as integer, not as point flutuante.
     const shape = gl.getAttribLocation(programa, 'shape');
     gl.enableVertexAttribArray(shape);
-    gl.vertexAttribIPointer(shape, 1, gl.UNSIGNED_INT, TAMANHO, 52);
+    gl.vertexAttribIPointer(shape, 1, gl.UNSIGNED_INT, SIZE, 52);
     gl.vertexAttribDivisor(shape, 1);
     return list;
   };
   const [fixa, alive] = [newList(), newList()];
   const send = (list, bytes, use) => {
-    list.count = bytes.length / TAMANHO;
+    list.count = bytes.length / SIZE;
     if (withoutDrawing) return;
     gl.bindBuffer(gl.ARRAY_BUFFER, list.buffer);
     gl.bufferData(gl.ARRAY_BUFFER, bytes, use);
@@ -261,7 +262,7 @@ function assembleSign(gl, sheet, theme = THEME_STANDARD) {
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-  // A sheet vai à sign one vez, premultiplicada, with mipmaps; a unit 0 é a padrão.
+  // The sheet goes to the sign one time, premultiplicada, with mipmaps; the unit 0 is the standard.
   const texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
@@ -274,58 +275,103 @@ function assembleSign(gl, sheet, theme = THEME_STANDARD) {
 }
 
 /**
- * Cria o drawing over o contexto WebGL2 of canvas. `bridge` é a of própria página (bridge.js).
- * `cena(mensagem)` manda one mensagem to Rust; `draw(view, medidas)` desenha o frame.
- * `aoRestaurar` pede one frame new after that a sign devolve o contexto perdido.
+ * Creates the drawing over the contexto WebGL2 of canvas. `bridge` is the of own page (bridge.js).
+ * `cena(mensagem)` sends one message to Rust; `draw(view, medidas)` draws the frame.
+ * `aoRestaurar` pede one frame new after that the sign returns the contexto perdido.
  */
 export function createRenderer(gl, canvas, bridge, toRestaurar, themeInitial = THEME_STANDARD) {
   let theme = themeValid(themeInitial);
+  let spriteMode = readSpriteMode();
+  let atlasGeneration = 0;
   let { sheet, glyphs, icons, sprites } = assembleSheet(theme);
-  // Nulo enquanto o contexto está perdido.
+  // Nulo while the contexto is perdido.
   let sign = assembleSign(gl, sheet, theme);
   canvas.addEventListener('webglcontextlost', (event) => {
-    // Sem isto o navegador não devolve o contexto.
+    // Without this the browser not returns the contexto.
     event.preventDefault();
     sign = null;
   });
   canvas.addEventListener('webglcontextrestored', () => {
     sign = assembleSign(gl, sheet, theme);
-    // A list fixa of Rust continua valendo: é só mandar of new.
+    // The list fixa of Rust continues valendo: is only mandar of new.
     sign.send(sign.fixa, bridge.list(0), gl.STATIC_DRAW);
     toRestaurar();
   });
 
-  /** Manda a mensagem to Rust; error vira exceção, porque a cena não can stay pela half. */
+  /** Sends the message to Rust; error becomes exception, because the cena not can stay by the half. */
   const scene = (message) => {
     const error = bridge.scene(message);
     if (error) throw new Error(error);
   };
   scene({ op: 'atlas', glyphs, icons, sprites });
 
+  const uploadSheet = () => {
+    if (!sign) return;
+    gl.bindTexture(gl.TEXTURE_2D, sign.texture);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  };
+  // Modo image (#200): swaps only the region of sprites of the leaf by the atlas of the
+  // tema; failure of download/formato keeps the procedural (fallback).
+  const applyImageAtlas = () => {
+    const generation = ++atlasGeneration;
+    if (spriteMode !== 'image') {
+      document.body.dataset.sprites = 'procedural';
+      return;
+    }
+    loadSpriteAtlas(theme).then((bitmap) => {
+      if (generation !== atlasGeneration || spriteMode !== 'image') return;
+      if (!bitmap) {
+        console.warn('atlas em imagem indisponível; seguindo procedural');
+        document.body.dataset.sprites = 'procedural';
+        return;
+      }
+      const ctx = sheet.getContext('2d');
+      ctx.clearRect(0, SPRITES_Y, LEAF, SHEET_HEIGHT - SPRITES_Y);
+      ctx.drawImage(bitmap, 0, SPRITES_Y, LEAF, SHEET_HEIGHT - SPRITES_Y, 0, SPRITES_Y, LEAF, SHEET_HEIGHT - SPRITES_Y);
+      bitmap.close?.();
+      uploadSheet();
+      document.body.dataset.sprites = 'imagem';
+      toRestaurar();
+    });
+  };
+  applyImageAtlas();
+
   return {
     scene,
-    /** Repinta a sheet in theme new e swap a textura: a city não reinicia. */
+    /** Repinta the sheet in theme new and swap the textura: the city not reinicia. */
     swapTheme(next) {
       theme = themeValid(next);
       ({ sheet, glyphs, icons, sprites } = assembleSheet(theme));
       scene({ op: 'atlas', glyphs, icons, sprites });
-      if (!sign) return;
       const background = THEMES[theme].background;
       gl.clearColor(parseInt(background.slice(1, 3), 16) / 255, parseInt(background.slice(3, 5), 16) / 255, parseInt(background.slice(5, 7), 16) / 255, 1);
-      gl.bindTexture(gl.TEXTURE_2D, sign.texture);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
-      gl.generateMipmap(gl.TEXTURE_2D);
+      uploadSheet();
+      applyImageAtlas();
     },
-    /** Manda a grid of city to Rust, that a guarda for a mensagem `map`. */
+    /** Swaps procedural × image without reiniciar the city; procedural is the standard. */
+    setSpriteMode(next) {
+      spriteMode = next === 'image' ? 'image' : 'procedural';
+      storeSpriteMode(spriteMode);
+      if (spriteMode === 'image') return applyImageAtlas();
+      atlasGeneration++;
+      ({ sheet, glyphs, icons, sprites } = assembleSheet(theme));
+      scene({ op: 'atlas', glyphs, icons, sprites });
+      uploadSheet();
+      document.body.dataset.sprites = 'procedural';
+      toRestaurar();
+    },
+    spriteMode: () => spriteMode,
+    /** Sends the grid of city to Rust, that the stores for the message `map`. */
     grid: (g) => bridge.gridOfRenderer(g),
-    /** Atualiza os cars with o flow of today. */
+    /** Atualiza the cars with the flow of today. */
     cars(flow) {
       const error = bridge.cars(flow);
       if (error) throw new Error(error);
     },
     drawn: () => bridge.drawn(),
-    /** `view` tem x, y e z (center in células e zoom in pixels CSS per célula). */
+    /** `view` has x, y and z (center in cells and zoom in pixels CSS per cell). */
     draw(view, { width, height, dpr: scale, now, withoutMovement }) {
       if (!sign) return 0;
       const { fixa, alive, send, origin, zoom, dpr, screen, night } = sign;
@@ -334,7 +380,7 @@ export function createRenderer(gl, canvas, bridge, toRestaurar, themeInitial = T
       send(alive, bridge.list(1), gl.DYNAMIC_DRAW);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      // Origem e zoom in pixels of aparelho, a origin arredondada for não tremer o map.
+      // Origin and zoom in pixels of device, the origin arredondada for not tremer the map.
       gl.uniform2f(origin, Math.round((width / 2 - view.x * view.z) * scale), Math.round((height / 2 - view.y * view.z) * scale));
       gl.uniform1f(zoom, view.z * scale);
       gl.uniform1f(dpr, scale);

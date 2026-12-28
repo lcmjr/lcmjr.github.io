@@ -1,5 +1,5 @@
-// Diálogo global of Slots (1–4), Modo Sandbox e Seletor of Bioma.
-import { deleteSlot, loadSlot, setSandbox, listSlots, sandboxMode, saveSlot } from './saves.js?v=2dd1fc5';
+// Dialog global of Slots (1–4), Modo Sandbox and Seletor of Bioma.
+import { deleteSlot, loadSlot, setSandbox, listSlots, sandboxMode, saveSlot } from './saves.js?v=6d6990a';
 
 const $ = (id) => document.getElementById(id);
 
@@ -9,7 +9,7 @@ export const BIOMES = [
   { id: 'coast', label: 'Costa' },
 ];
 
-/** Diálogo of gerenciamento of 4 slots locais, Modo Sandbox e Seletor of Bioma. */
+/** Dialog of gerenciamento of 4 slots local, Modo Sandbox and Seletor of Bioma. */
 export function openCitiesDialog({ savedCurrent, goalCurrent, send, onSandboxChange }) {
   const d = $('dialog');
   const title = $('dialog-title');
