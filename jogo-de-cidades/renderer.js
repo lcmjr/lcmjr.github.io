@@ -1,8 +1,8 @@
 // Desenho of map pela sign (WebGL2). Recebe a list of peças of Rust e desenha each one como retângulo.
 // Não sabe of street, zone nem prédio: só of peças, of câmera e of sheet of letters e ícones.
-import { ICONS } from './icons.js?v=0ad7622';
-import { paintSprites } from './sprites.js?v=0ad7622';
-import { THEMES, themeValid, THEME_STANDARD } from './themes.js?v=0ad7622';
+import { ICONS } from './icons.js?v=8cc445f';
+import { paintSprites } from './sprites.js?v=8cc445f';
+import { THEMES, themeValid, THEME_STANDARD } from './themes.js?v=8cc445f';
 
 // `?semdesenho` não manda nada à sign: só os tests of panel usam, without cost of drawing.
 const withoutDrawing = new URLSearchParams(location.search).has('semdesenho');

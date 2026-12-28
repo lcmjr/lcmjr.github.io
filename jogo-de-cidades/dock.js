@@ -1,7 +1,7 @@
 // Dock in 6 pilares connected to state-hud.js; at sub-tabs vivem inside of #options.
-import { setHudState, getHudState } from './state-hud.js?v=0ad7622';
-import { connectSwipe, connectSwipeMenu, pageOfSwipe } from './sheet.js?v=0ad7622';
-import { paintArt } from './card-art.js?v=0ad7622';
+import { setHudState, getHudState } from './state-hud.js?v=8cc445f';
+import { connectSwipe, connectSwipeMenu, pageOfSwipe } from './sheet.js?v=8cc445f';
+import { paintArt } from './card-art.js?v=8cc445f';
 
 const $ = (id) => document.getElementById(id);
 
