@@ -1,21 +1,21 @@
 // Orchestration enxuta: connects the bridge WASM to modules of HUD.
-import { loadBridge } from './bridge.js?v=d321759';
-import { PROTOCOL_VERSION } from './protocol.js?v=d321759';
-import { createMap } from './map.js?v=d321759';
-import { record, measure } from './meter.js?v=d321759';
-import { toggleMuted, muted, soundBuild, soundDemolish } from './audio.js?v=d321759';
-import { openMenu, dialog, writeScreen, connectPanel, markSpeed, releasePanel } from './writing.js?v=d321759';
-import { connectShortcuts } from './shortcuts.js?v=d321759';
-import { openCitiesDialog } from './saves-ui.js?v=d321759';
-import { sandboxMode, saveSlot } from './saves.js?v=d321759';
-import { subscribeHudState, setHudState, getHudState } from './state-hud.js?v=d321759';
-import { connectDock, connectSheet } from './dock.js?v=d321759';
-import { connectNotice } from './notice.js?v=d321759';
-import { connectLayers } from './layers.js?v=d321759';
-import { connectInspector } from './inspector.js?v=d321759';
-import { storeTheme, readTheme, themeValid } from './themes.js?v=d321759';
-import { cityPhoto, cityPhotoCompare } from './city-memory.js?v=d321759';
-import { readSpriteMode } from './sprite-atlas.js?v=d321759';
+import { loadBridge } from './bridge.js?v=34de80c';
+import { PROTOCOL_VERSION } from './protocol.js?v=34de80c';
+import { createMap } from './map.js?v=34de80c';
+import { record, measure } from './meter.js?v=34de80c';
+import { toggleMuted, muted, soundBuild, soundDemolish } from './audio.js?v=34de80c';
+import { openMenu, dialog, writeScreen, connectPanel, markSpeed, releasePanel } from './writing.js?v=34de80c';
+import { connectShortcuts } from './shortcuts.js?v=34de80c';
+import { openCitiesDialog } from './saves-ui.js?v=34de80c';
+import { sandboxMode, saveSlot } from './saves.js?v=34de80c';
+import { subscribeHudState, setHudState, getHudState } from './state-hud.js?v=34de80c';
+import { connectDock, connectSheet } from './dock.js?v=34de80c';
+import { connectNotice } from './notice.js?v=34de80c';
+import { connectLayers } from './layers.js?v=34de80c';
+import { connectInspector } from './inspector.js?v=34de80c';
+import { storeTheme, readTheme, themeValid } from './themes.js?v=34de80c';
+import { cityPhoto, cityPhotoCompare } from './city-memory.js?v=34de80c';
+import { readSpriteMode } from './sprite-atlas.js?v=34de80c';
 
 const KEY = 'game-of-cities';
 const KEY_NIGHT = 'game-cities-night';
@@ -182,9 +182,9 @@ document.addEventListener('click', (event) => {
   if (data.action === 'undo') return send({ kind: 'undo' });
   if (data.theme) return applyTheme(data.theme);
   if (data.sprites) { map.setSpriteMode(data.sprites); return applyControls(); }
-  if (data.control === 'night') return toggleNight();
-  if (data.control === 'mute') return toggleSound();
-  if (data.control === 'eyedropper') return setHudState({ eyedropper: !getHudState().eyedropper });
+  if (data.control === 'night') { if (button.closest('#list-maps')) openMenu(false); return toggleNight(); }
+  if (data.control === 'mute') { if (button.closest('#list-maps')) openMenu(false); return toggleSound(); }
+  if (data.control === 'eyedropper') { if (button.closest('#list-maps')) openMenu(false); return setHudState({ eyedropper: !getHudState().eyedropper }); }
   if (data.control === 'cities') {
     openMenu(false);
     return openCitiesDialog({

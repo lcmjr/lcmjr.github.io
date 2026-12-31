@@ -1,5 +1,5 @@
 // Stores the city outside of page and answers in order in that the requests arrive: each action becomes one response of Rust.
-import { bridgeOf } from './bridge.js?v=d321759';
+import { bridgeOf } from './bridge.js?v=34de80c';
 
 let bridge;
 let sentMap = false;

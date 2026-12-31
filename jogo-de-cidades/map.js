@@ -1,6 +1,6 @@
 // Map and gestures. Not sabe nothing of rules: returns cells and areas tocadas. Who draws is the renderer (WebGL2).
-import { measure } from './meter.js?v=d321759';
-import { createRenderer } from './renderer.js?v=d321759';
+import { measure } from './meter.js?v=34de80c';
+import { createRenderer } from './renderer.js?v=34de80c';
 
 export const SIDE = 128;
 /** Bytes per cell of grid: type, occupation, connected, standard, level, how much fits and district. */
@@ -44,9 +44,20 @@ export function createMap(canvas, animados, opcoes) {
   let gesture = null;
   // The frame request, or 0.
   let request = 0;
+  let cameraMoving = false;
+  let cameraIdleTimer = 0;
 
   const redesenhar = () => {
     request ||= requestAnimationFrame(draw);
+  };
+
+  const markCameraMoving = () => {
+    cameraMoving = true;
+    clearTimeout(cameraIdleTimer);
+    cameraIdleTimer = setTimeout(() => {
+      cameraMoving = false;
+      redesenhar();
+    }, 120);
   };
 
   function enquadrar() {
@@ -71,6 +82,7 @@ export function createMap(canvas, animados, opcoes) {
   });
 
   function approach(factor, foco) {
+    markCameraMoving();
     const before = inMap(foco);
     view.z *= factor;
     enquadrar();
@@ -81,6 +93,7 @@ export function createMap(canvas, animados, opcoes) {
   }
 
   function mover(dx, dy) {
+    markCameraMoving();
     view.x -= dx / view.z;
     view.y -= dy / view.z;
     enquadrar();
@@ -220,7 +233,7 @@ export function createMap(canvas, animados, opcoes) {
       height: canvas.clientHeight,
       dpr: window.devicePixelRatio || 1,
       now,
-      withoutMovement: withoutMovement.matches,
+      withoutMovement: withoutMovement.matches || cameraMoving,
     });
     // The `data-*` for the test: the each frame stopped or with list new; in animation, in maximum the each 100 ms.
     if (bits !== undefined && (bits & 1 || !(bits & 2) || now - written >= 100)) {

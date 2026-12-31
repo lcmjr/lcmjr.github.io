@@ -4,7 +4,7 @@
 // substitui the region of sprites of the leaf; glifos and mask of icons follow
 // procedurais (fonte of the sistema and tinta by color). Any failure returns to the
 // procedural without break the city.
-import { themeValid } from './themes.js?v=d321759';
+import { themeValid } from './themes.js?v=34de80c';
 
 export const KEY_SPRITES = 'game-cities-sprites';
 export const SPRITES_Y = 1024;
@@ -12,15 +12,15 @@ const SHEET_WIDTH = 2048;
 const SHEET_HEIGHT = 4096;
 const TIMEOUT_MS = 8000;
 
-/** Modo chosen: `?sprites=imagem|procedural` > preference saves > procedural. */
+/** Mode chosen: `?sprites=imagem|procedural` > saved preference > image (falls back to procedural on load error). */
 export function readSpriteMode() {
   try {
     const fromUrl = new URLSearchParams(location.search).get('sprites');
     if (fromUrl === 'imagem' || fromUrl === 'image') return 'image';
     if (fromUrl === 'procedural') return 'procedural';
-    return localStorage.getItem(KEY_SPRITES) === 'image' ? 'image' : 'procedural';
+    return localStorage.getItem(KEY_SPRITES) === 'procedural' ? 'procedural' : 'image';
   } catch {
-    return 'procedural';
+    return 'image';
   }
 }
 
@@ -34,7 +34,7 @@ export function storeSpriteMode(mode) {
  */
 export async function loadSpriteAtlas(theme) {
   try {
-    const response = await fetch(`assets/${themeValid(theme)}/atlas.png?v=d321759`, {
+    const response = await fetch(`assets/${themeValid(theme)}/atlas.png?v=34de80c`, {
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!response.ok) return null;
