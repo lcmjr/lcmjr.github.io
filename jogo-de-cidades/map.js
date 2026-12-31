@@ -1,6 +1,6 @@
 // Map and gestures. Not sabe nothing of rules: returns cells and areas tocadas. Who draws is the renderer (WebGL2).
-import { measure } from './meter.js?v=337e79e';
-import { createRenderer } from './renderer.js?v=337e79e';
+import { measure } from './meter.js?v=d321759';
+import { createRenderer } from './renderer.js?v=d321759';
 
 export const SIDE = 128;
 /** Bytes per cell of grid: type, occupation, connected, standard, level, how much fits and district. */

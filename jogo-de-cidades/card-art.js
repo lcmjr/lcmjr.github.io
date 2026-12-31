@@ -3,8 +3,8 @@
 // without building (roads, districts, water_main) earns drawing own simple.
 // The HTML of card comes of Rust and is reescrito; the arte enters per up,
 // one time per card (class `with-arte`), the leave of dock.js.
-import { paintSprite } from './sprites.js?v=337e79e';
-import { readTheme } from './themes.js?v=337e79e';
+import { paintSprite } from './sprites.js?v=d321759';
+import { readTheme } from './themes.js?v=d321759';
 
 // Tool -> sprite, when not is the `srv_<Ferramenta>` of services.
 const SPRITE_OF_CARD = {
