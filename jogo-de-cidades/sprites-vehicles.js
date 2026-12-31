@@ -6,7 +6,7 @@
 // street brasileira: taxi with luminoso, car of aplicativo, fusca rare,
 // picape with cargo, fleet caracterizada. Tudo procedural, cell of 160 px.
 
-import { assemblePedestrians } from './sprites-pedestrians.js?v=34de80c';
+import { assemblePedestrians } from './sprites-pedestrians.js?v=bc70ec9';
 
 const GLASS = '#22344a';
 const BRIGHTNESS = 'rgba(186,230,253,0.55)';

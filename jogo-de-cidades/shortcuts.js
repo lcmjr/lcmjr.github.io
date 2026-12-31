@@ -1,6 +1,6 @@
 // Atalhos of keyboard of HUD consumindo catalog.js and state-hud.js.
-import { SHORTCUTS } from './catalog.js?v=34de80c';
-import { setHudState, getHudState } from './state-hud.js?v=34de80c';
+import { SHORTCUTS } from './catalog.js?v=bc70ec9';
+import { setHudState, getHudState } from './state-hud.js?v=bc70ec9';
 
 const $ = (id) => document.getElementById(id);
 

@@ -1,5 +1,5 @@
 // Barra Tactics Left: popover of layers in grid 2x2 and actions 1-tap.
-import { subscribeHudState, setHudState } from './state-hud.js?v=34de80c';
+import { subscribeHudState, setHudState } from './state-hud.js?v=bc70ec9';
 
 const $ = (id) => document.getElementById(id);
 

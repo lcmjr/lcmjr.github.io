@@ -4,7 +4,7 @@
 // substitui the region of sprites of the leaf; glifos and mask of icons follow
 // procedurais (fonte of the sistema and tinta by color). Any failure returns to the
 // procedural without break the city.
-import { themeValid } from './themes.js?v=34de80c';
+import { themeValid } from './themes.js?v=bc70ec9';
 
 export const KEY_SPRITES = 'game-cities-sprites';
 export const SPRITES_Y = 1024;
@@ -34,7 +34,7 @@ export function storeSpriteMode(mode) {
  */
 export async function loadSpriteAtlas(theme) {
   try {
-    const response = await fetch(`assets/${themeValid(theme)}/atlas.png?v=34de80c`, {
+    const response = await fetch(`assets/${themeValid(theme)}/atlas.png?v=bc70ec9`, {
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!response.ok) return null;
