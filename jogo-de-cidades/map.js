@@ -1,7 +1,7 @@
 // Map and gestures. Not sabe nothing of rules: returns cells and areas tocadas. Who draws is the renderer (WebGL2).
-import { measure } from './meter.js?v=0f4338e';
-import { createRenderer } from './renderer.js?v=0f4338e';
-import { SIDE, FIELDS, TYPES } from './constants.js?v=0f4338e';
+import { measure } from './meter.js?v=4b71de8';
+import { createRenderer } from './renderer.js?v=4b71de8';
+import { SIDE, FIELDS, TYPES } from './constants.js?v=4b71de8';
 const ZOOM_MAXIMUM = 72;
 const TAP_SLACK = 8;
 const HOLD_MS = 500;

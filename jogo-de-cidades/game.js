@@ -1,21 +1,21 @@
 // Orchestration enxuta: connects the bridge WASM to modules of HUD.
-import { loadBridge } from './bridge.js?v=0f4338e';
-import { PROTOCOL_VERSION } from './protocol.js?v=0f4338e';
-import { createMap } from './map.js?v=0f4338e';
-import { record, measure } from './meter.js?v=0f4338e';
-import { toggleMuted, muted, soundBuild, soundDemolish } from './audio.js?v=0f4338e';
-import { openMenu, dialog, writeScreen, connectPanel, markSpeed, releasePanel } from './writing.js?v=0f4338e';
-import { connectShortcuts } from './shortcuts.js?v=0f4338e';
-import { openCitiesDialog } from './saves-ui.js?v=0f4338e';
-import { sandboxMode, openCurrentSave, autosaveCurrent } from './saves.js?v=0f4338e';
-import { subscribeHudState, setHudState, getHudState } from './state-hud.js?v=0f4338e';
-import { connectDock, connectSheet } from './dock.js?v=0f4338e';
-import { connectNotice } from './notice.js?v=0f4338e';
-import { storeTheme, readTheme, themeValid } from './themes.js?v=0f4338e';
-import { cityPhoto, cityPhotoCompare } from './city-memory.js?v=0f4338e';
-import { readSpriteMode } from './sprite-atlas.js?v=0f4338e';
-import { text, applyShellLocale } from './locale.js?v=0f4338e';
-import { STREET_WHOLE_TOOLS } from './constants.js?v=0f4338e';
+import { loadBridge } from './bridge.js?v=4b71de8';
+import { PROTOCOL_VERSION } from './protocol.js?v=4b71de8';
+import { createMap } from './map.js?v=4b71de8';
+import { record, measure } from './meter.js?v=4b71de8';
+import { toggleMuted, muted, soundBuild, soundDemolish } from './audio.js?v=4b71de8';
+import { openMenu, dialog, writeScreen, connectPanel, markSpeed, releasePanel } from './writing.js?v=4b71de8';
+import { connectShortcuts } from './shortcuts.js?v=4b71de8';
+import { openCitiesDialog } from './saves-ui.js?v=4b71de8';
+import { sandboxMode, openCurrentSave, autosaveCurrent } from './saves.js?v=4b71de8';
+import { subscribeHudState, setHudState, getHudState } from './state-hud.js?v=4b71de8';
+import { connectDock, connectSheet } from './dock.js?v=4b71de8';
+import { connectNotice } from './notice.js?v=4b71de8';
+import { storeTheme, readTheme, themeValid } from './themes.js?v=4b71de8';
+import { cityPhoto, cityPhotoCompare } from './city-memory.js?v=4b71de8';
+import { readSpriteMode } from './sprite-atlas.js?v=4b71de8';
+import { text, applyShellLocale } from './locale.js?v=4b71de8';
+import { STREET_WHOLE_TOOLS } from './constants.js?v=4b71de8';
 
 const KEY_NIGHT = 'game-cities-night';
 const FILE_MAXIMUM = 1_000_000;
@@ -86,7 +86,7 @@ async function send(action) {
   pending--;
   if (r.saved != null) saved = r.saved;
   if (r.buttons != null) {
-    last = { r, grid: response.grid ?? last?.grid, flow_rate: response.flow ?? last?.flow };
+    last = { r, grid: response.grid ?? last?.grid, flow: response.flow ?? last?.flow };
     open = true;
     if (!redo) {
       drawingPending = {

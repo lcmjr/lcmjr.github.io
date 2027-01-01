@@ -1,9 +1,9 @@
 // Drawing of map by the sign (WebGL2). Receives the list of pieces of Rust and draws each one as rectangle.
 // Not sabe of street, zone nem building: only of pieces, of camera and of sheet of letters and icons.
-import { ICONS } from './icons.js?v=0f4338e';
-import { paintSprites } from './sprites.js?v=0f4338e';
-import { THEMES, themeValid, THEME_STANDARD } from './themes.js?v=0f4338e';
-import { readSpriteMode, storeSpriteMode, loadSpriteAtlas, SPRITES_Y } from './sprite-atlas.js?v=0f4338e';
+import { ICONS } from './icons.js?v=4b71de8';
+import { paintSprites } from './sprites.js?v=4b71de8';
+import { THEMES, themeValid, THEME_STANDARD } from './themes.js?v=4b71de8';
+import { readSpriteMode, storeSpriteMode, loadSpriteAtlas, SPRITES_Y } from './sprite-atlas.js?v=4b71de8';
 
 // `?semdesenho` not sends nothing to the sign: only the tests of panel use, without cost of drawing.
 const withoutDrawing = new URLSearchParams(location.search).has('semdesenho');
