@@ -3,7 +3,7 @@
 // scripts/shell-locale.mjs (build.sh runs it; contracts.mjs keeps it honest),
 // so the page reads the locale synchronously, with no fetch and no flash of
 // empty labels beyond the module load itself.
-import { TEXTS } from './shell-texts.js?v=4f41149';
+import { TEXTS } from './shell-texts.js?v=e738c89';
 
 /** @param {string} key @returns {string} */
 export function text(key) {

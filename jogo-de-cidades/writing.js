@@ -1,7 +1,7 @@
 // The that writes in the DOM the leave of the answer of the Rust: elements, buttons marcados, maps, speed and dialogs.
 // Only mexe in the that changes (text, html and attributes), stops not lose foco nem tap.
 
-import { text } from './locale.js?v=4f41149';
+import { text } from './locale.js?v=e738c89';
 
 /**
  * @typedef {import('../protocol.d.ts').Buttons} Buttons

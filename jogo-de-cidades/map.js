@@ -1,7 +1,7 @@
 // Map and gestures. Not sabe nothing of rules: returns cells and areas tocadas. Who draws is the renderer (WebGL2).
-import { measure } from './meter.js?v=4f41149';
-import { createRenderer } from './renderer.js?v=4f41149';
-import { SIDE, FIELDS, TYPES } from './constants.js?v=4f41149';
+import { measure } from './meter.js?v=e738c89';
+import { createRenderer } from './renderer.js?v=e738c89';
+import { SIDE, FIELDS, TYPES } from './constants.js?v=e738c89';
 
 /**
  * @typedef {import('../protocol.d.ts').Area} Area
@@ -87,20 +87,9 @@ export function createMap(canvas, animados, opcoes) {
   let gesture = null;
   // The frame request, or 0.
   let request = 0;
-  let cameraMoving = false;
-  let cameraIdleTimer = 0;
 
   const redesenhar = () => {
     request ||= requestAnimationFrame(draw);
-  };
-
-  const markCameraMoving = () => {
-    cameraMoving = true;
-    clearTimeout(cameraIdleTimer);
-    cameraIdleTimer = setTimeout(() => {
-      cameraMoving = false;
-      redesenhar();
-    }, 120);
   };
 
   function enquadrar() {
@@ -125,7 +114,6 @@ export function createMap(canvas, animados, opcoes) {
   });
 
   function approach(factor, foco) {
-    markCameraMoving();
     const before = inMap(foco);
     view.z *= factor;
     enquadrar();
@@ -136,7 +124,6 @@ export function createMap(canvas, animados, opcoes) {
   }
 
   function mover(dx, dy) {
-    markCameraMoving();
     view.x -= dx / view.z;
     view.y -= dy / view.z;
     enquadrar();
@@ -277,7 +264,9 @@ export function createMap(canvas, animados, opcoes) {
       height: canvas.clientHeight,
       dpr: window.devicePixelRatio || 1,
       now,
-      withoutMovement: withoutMovement.matches || cameraMoving,
+      // Only the player's own reduced-motion preference stops the agents:
+      // a camera gesture must never freeze them while the game runs.
+      withoutMovement: withoutMovement.matches,
     });
     // The `data-*` for the test: the each frame stopped or with list new; in animation, in maximum the each 100 ms.
     if (bits !== undefined && (bits & 1 || !(bits & 2) || now - written >= 100)) {

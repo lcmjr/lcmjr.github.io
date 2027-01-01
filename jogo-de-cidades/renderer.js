@@ -1,9 +1,9 @@
 // Drawing of map by the sign (WebGL2). Receives the list of pieces of Rust and draws each one as rectangle.
 // Not sabe of street, zone nem building: only of pieces, of camera and of sheet of letters and icons.
-import { ICONS } from './icons.js?v=4f41149';
-import { paintSprites } from './sprites.js?v=4f41149';
-import { THEMES, themeValid, THEME_STANDARD } from './themes.js?v=4f41149';
-import { readSpriteMode, storeSpriteMode, loadSpriteAtlas, SPRITES_Y } from './sprite-atlas.js?v=4f41149';
+import { ICONS } from './icons.js?v=e738c89';
+import { paintSprites } from './sprites.js?v=e738c89';
+import { THEMES, themeValid, THEME_STANDARD } from './themes.js?v=e738c89';
+import { readSpriteMode, storeSpriteMode, loadSpriteAtlas, SPRITES_Y } from './sprite-atlas.js?v=e738c89';
 
 /** @typedef {import('../protocol.d.ts').Atlas} Atlas @typedef {import('../protocol.d.ts').SceneMessage} SceneMessage @typedef {import('./bridge.js').Bridge} Bridge */
 /** @typedef {{ scene: (message: SceneMessage) => void, swapTheme: (next: string) => void, setSpriteMode: (next: string) => void, spriteMode: () => string, grid: (g: Uint8Array) => void, cars: (flow: Uint8Array) => void, drawn: Bridge['drawn'], draw: (view: { x: number, y: number, z: number }, options: { width: number, height: number, dpr: number, now: number, withoutMovement: boolean }) => number }} Renderer */

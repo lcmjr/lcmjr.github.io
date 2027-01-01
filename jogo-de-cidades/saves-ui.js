@@ -1,6 +1,6 @@
 // Dialog global of Slots (1–4) and Modo Sandbox.
-import { deleteSlot, loadSlot, setSandbox, listSlots, sandboxMode, saveSlot, setCurrentSlot, forgetLegacySave } from './saves.js?v=4f41149';
-import { text, template } from './locale.js?v=4f41149';
+import { deleteSlot, loadSlot, setSandbox, listSlots, sandboxMode, saveSlot, setCurrentSlot, forgetLegacySave } from './saves.js?v=e738c89';
+import { text, template } from './locale.js?v=e738c89';
 
 const $ = (id) => document.getElementById(id);
 

@@ -1,4 +1,4 @@
-import { text } from './locale.js?v=4f41149';
+import { text } from './locale.js?v=e738c89';
 
 /**
  * The wire types of protocol/ (generated, dev-only; see
@@ -33,7 +33,7 @@ import { text } from './locale.js?v=4f41149';
 // Loads the wasm and swap JSON with it by the buffer. Are two instances: the of page only has the renderer of
 // drawing; the city stays in of worker (worker.js), for the day not lock the screen.
 export async function loadBridge() {
-  const url = new URL('game.wasm?v=4f41149', import.meta.url);
+  const url = new URL('game.wasm?v=e738c89', import.meta.url);
   const response = await fetch(url);
   if (!response.ok) throw new Error(`game.wasm: ${response.status}`);
   const { module, instance } = await instantiate(response, url);
@@ -63,7 +63,7 @@ async function instantiate(response, url) {
  * @returns {(message: ActRequest) => Promise<WorkerResponse>}
  */
 function createClient(module) {
-  const worker = new Worker(new URL('worker.js?v=4f41149', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('worker.js?v=e738c89', import.meta.url), { type: 'module' });
   const open = new Map();
   let last = 0;
   let failure;
