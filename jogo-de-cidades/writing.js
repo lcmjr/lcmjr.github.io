@@ -1,6 +1,8 @@
 // The that writes in the DOM the leave of the answer of the Rust: elements, buttons marcados, maps, speed and dialogs.
 // Only mexe in the that changes (text, html and attributes), stops not lose foco nem tap.
 
+import { text } from './locale.js?v=6e12300';
+
 const $ = (id) => document.getElementById(id);
 
 /** When the finger is in the panel, the body not is reescrito: the tap trocaria the button and perderia the click. */
@@ -65,7 +67,7 @@ function markButtons(b) {
     button.dataset.label ??= button.textContent;
     button.hidden = m.hidden;
     button.disabled = m.missing != null;
-    write(button, button.disabled ? `${button.dataset.label}<small>${m.missing}</small>` : m.problem ? `${button.dataset.label}<i class="point-problem" aria-label="com problema"></i>` : button.dataset.label);
+    write(button, button.disabled ? `${button.dataset.label}<small>${m.missing}</small>` : m.problem ? `${button.dataset.label}<i class="point-problem" aria-label="${text('shell.map.problem')}"></i>` : button.dataset.label);
     button.setAttribute('aria-pressed', String((button.dataset.map || null) === (b.map ?? null)));
   }
   markSpeed(b.speed);

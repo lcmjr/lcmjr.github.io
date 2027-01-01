@@ -1,9 +1,9 @@
 // Drawing of map by the sign (WebGL2). Receives the list of pieces of Rust and draws each one as rectangle.
 // Not sabe of street, zone nem building: only of pieces, of camera and of sheet of letters and icons.
-import { ICONS } from './icons.js?v=19e847e';
-import { paintSprites } from './sprites.js?v=19e847e';
-import { THEMES, themeValid, THEME_STANDARD } from './themes.js?v=19e847e';
-import { readSpriteMode, storeSpriteMode, loadSpriteAtlas, SPRITES_Y } from './sprite-atlas.js?v=19e847e';
+import { ICONS } from './icons.js?v=6e12300';
+import { paintSprites } from './sprites.js?v=6e12300';
+import { THEMES, themeValid, THEME_STANDARD } from './themes.js?v=6e12300';
+import { readSpriteMode, storeSpriteMode, loadSpriteAtlas, SPRITES_Y } from './sprite-atlas.js?v=6e12300';
 
 // `?semdesenho` not sends nothing to the sign: only the tests of panel use, without cost of drawing.
 const withoutDrawing = new URLSearchParams(location.search).has('semdesenho');
@@ -323,7 +323,7 @@ export function createRenderer(gl, canvas, bridge, toRestaurar, themeInitial = T
     loadSpriteAtlas(theme).then((bitmap) => {
       if (generation !== atlasGeneration || spriteMode !== 'image') return;
       if (!bitmap) {
-        console.warn('atlas em imagem indisponível; seguindo procedural');
+        console.warn('image atlas unavailable; continuing procedural');
         document.body.dataset.sprites = 'procedural';
         return;
       }
@@ -350,7 +350,7 @@ export function createRenderer(gl, canvas, bridge, toRestaurar, themeInitial = T
       uploadSheet();
       applyImageAtlas();
     },
-    /** Swaps procedural × image without reiniciar the city; procedural is the standard. */
+    /** Swaps procedural × image without restarting the city; image is the default. */
     setSpriteMode(next) {
       spriteMode = next === 'image' ? 'image' : 'procedural';
       storeSpriteMode(spriteMode);

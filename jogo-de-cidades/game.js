@@ -1,21 +1,21 @@
 // Orchestration enxuta: connects the bridge WASM to modules of HUD.
-import { loadBridge } from './bridge.js?v=19e847e';
-import { PROTOCOL_VERSION } from './protocol.js?v=19e847e';
-import { createMap } from './map.js?v=19e847e';
-import { record, measure } from './meter.js?v=19e847e';
-import { toggleMuted, muted, soundBuild, soundDemolish } from './audio.js?v=19e847e';
-import { openMenu, dialog, writeScreen, connectPanel, markSpeed, releasePanel } from './writing.js?v=19e847e';
-import { connectShortcuts } from './shortcuts.js?v=19e847e';
-import { openCitiesDialog } from './saves-ui.js?v=19e847e';
-import { sandboxMode, saveSlot } from './saves.js?v=19e847e';
-import { subscribeHudState, setHudState, getHudState } from './state-hud.js?v=19e847e';
-import { connectDock, connectSheet } from './dock.js?v=19e847e';
-import { connectNotice } from './notice.js?v=19e847e';
-import { storeTheme, readTheme, themeValid } from './themes.js?v=19e847e';
-import { cityPhoto, cityPhotoCompare } from './city-memory.js?v=19e847e';
-import { readSpriteMode } from './sprite-atlas.js?v=19e847e';
+import { loadBridge } from './bridge.js?v=6e12300';
+import { PROTOCOL_VERSION } from './protocol.js?v=6e12300';
+import { createMap } from './map.js?v=6e12300';
+import { record, measure } from './meter.js?v=6e12300';
+import { toggleMuted, muted, soundBuild, soundDemolish } from './audio.js?v=6e12300';
+import { openMenu, dialog, writeScreen, connectPanel, markSpeed, releasePanel } from './writing.js?v=6e12300';
+import { connectShortcuts } from './shortcuts.js?v=6e12300';
+import { openCitiesDialog } from './saves-ui.js?v=6e12300';
+import { sandboxMode, openCurrentSave, autosaveCurrent } from './saves.js?v=6e12300';
+import { subscribeHudState, setHudState, getHudState } from './state-hud.js?v=6e12300';
+import { connectDock, connectSheet } from './dock.js?v=6e12300';
+import { connectNotice } from './notice.js?v=6e12300';
+import { storeTheme, readTheme, themeValid } from './themes.js?v=6e12300';
+import { cityPhoto, cityPhotoCompare } from './city-memory.js?v=6e12300';
+import { readSpriteMode } from './sprite-atlas.js?v=6e12300';
+import { text, applyShellLocale } from './locale.js?v=6e12300';
 
-const KEY = 'game-of-cities';
 const KEY_NIGHT = 'game-cities-night';
 const FILE_MAXIMUM = 1_000_000;
 const END_OF_NOTICE = {
@@ -35,8 +35,8 @@ const map = createMap($('map'), $('vehicles'), {
   theme: () => theme,
   withoutSign: () =>
     queueMicrotask(() =>
-      dialog('O mapa não pode ser desenhado', 'Este navegador não tem WebGL2. Atualize o navegador ou abra o jogo em outro.', [
-        ['Recarregar', () => location.reload()],
+      dialog(text('shell.error.map_title'), text('shell.error.map_text'), [
+        [text('shell.error.reload'), () => location.reload()],
       ]),
     ),
   shape: () => (open && tool && !getHudState().eyedropper ? bridge.shape(tool) : null),
@@ -131,7 +131,7 @@ function fail(error) {
   open = false;
   setClock(0);
   markSpeed(0);
-  dialog('O jogo parou', 'Recarregue a página. O último jogo salvo continua guardado.', [['Recarregar', () => location.reload()]]);
+  dialog(text('shell.error.stopped_title'), text('shell.error.stopped_text'), [[text('shell.error.reload'), () => location.reload()]]);
 }
 
 function setClock(next) {
@@ -149,10 +149,17 @@ async function passDay() {
 }
 const passingDone = (start) => { passing = false; record('day', performance.now() - start); };
 
+function goalCurrent() {
+  return {
+    population: Number($('residents')?.textContent?.replace(/\D/g, '')) || 0,
+    month: Number($('month')?.textContent?.replace(/\D/g, '')) || 1,
+  };
+}
+
 function save() {
-  if (!open || broken) return;
-  const failed = !store(KEY, saved);
-  if (!failed && saved != null) saveSlot(1, saved);
+  if (!open || broken || saved == null) return;
+  // Slots absorvem o autosave: grava no slot atual, não no slot 1.
+  const failed = !autosaveCurrent(saved, goalCurrent());
   if (failed !== failureToSave) { failureToSave = failed; send({ kind: 'saved', failed }); }
 }
 
@@ -187,16 +194,14 @@ document.addEventListener('click', (event) => {
     openMenu(false);
     return openCitiesDialog({
       savedCurrent: () => saved,
-      goalCurrent: () => ({
-        population: Number($('residents')?.textContent?.replace(/\D/g, '')) || 0,
-        month: Number($('month')?.textContent?.replace(/\D/g, '')) || 1,
-      }),
+      goalCurrent,
       send,
       onSandboxChange: (sandbox) => { setHudState({ sandbox }); send({ kind: 'nothing' }); },
     });
   }
   if (data.action === 'yes-import') return $('file').click();
-  if (data.action === 'yes-new') return send({ kind: 'new', start: data.start });
+  // 'sim-new' is the new-city panel button; same as confirming a new city.
+  if (data.action === 'yes-new' || data.action === 'sim-new') return send({ kind: 'new', start: data.start });
   if (Object.keys(data).length === 0) return;
   if (button.closest('#list-maps') && data.action) openMenu(false);
   const location = button.closest('#panel') ? 'panel' : button.closest('#cards') ? 'cards' : null;
@@ -241,9 +246,9 @@ $('file').onchange = async () => {
   const [file] = $('file').files;
   if (file) {
     const large = file.size > FILE_MAXIMUM;
-    let text = null;
-    if (!large) try { text = await file.text(); } catch { text = null; }
-    send({ kind: 'import', text, large });
+    let content = null;
+    if (!large) try { content = await file.text(); } catch { content = null; }
+    send({ kind: 'import', text: content, large });
   }
   $('file').value = '';
 };
@@ -263,14 +268,16 @@ async function start() {
   applyControls();
   try { ({ bridge, call } = await loadBridge()); } catch (error) {
     console.error(error);
-    return dialog('O jogo não carregou', 'Confira a conexão e tente de novo.', [['Tentar de novo', () => location.reload()]]);
+    return dialog(text('shell.error.load_title'), text('shell.error.load_text'), [[text('shell.error.retry'), () => location.reload()]]);
   }
-  const stored = read(KEY);
+  // Abertura lê o slot atual; a chave antiga de autosave migra aqui.
+  const stored = openCurrentSave();
   storedToOpen = stored;
   if (failureToSave) send({ kind: 'saved', failed: true });
   await send({ kind: 'open', text: stored });
 }
 
+applyShellLocale();
 connectPanel();
 connectDock();
 connectSheet();

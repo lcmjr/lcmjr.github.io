@@ -1,10 +1,14 @@
-// Arte of cards of construction: the sprite real of building (the same of
-// map, in theme current) in lugar of emoji over gradiente. Tool
-// without building (roads, districts, water_main) earns drawing own simple.
-// The HTML of card comes of Rust and is reescrito; the arte enters per up,
-// one time per card (class `with-arte`), the leave of dock.js.
-import { paintSprite } from './sprites.js?v=19e847e';
-import { readTheme } from './themes.js?v=19e847e';
+// Construction card art: the building's real sprite (the same one the map
+// shows, in the current theme and sprite mode) instead of an emoji over a
+// gradient. In image mode (the default) the card draws from the theme atlas
+// the map already downloads, so card and map show the same art; in
+// procedural mode it paints the procedural sprite. Tools without a building
+// (roads, districts, water main) get their own simple drawing. Card HTML
+// comes from Rust and is rewritten; art is prepended once per card (class
+// `with-art`) from dock.js.
+import { paintSprite } from './sprites.js?v=6e12300';
+import { readTheme, themeValid } from './themes.js?v=6e12300';
+import { readSpriteMode } from './sprite-atlas.js?v=6e12300';
 
 // Tool -> sprite, when not is the `srv_<Ferramenta>` of services.
 const SPRITE_OF_CARD = {
@@ -67,6 +71,61 @@ function croppedSprite(name, theme) {
   }
   cache.set(key, crop);
   return crop;
+}
+
+// Theme atlas (bitmap + sprite UVs) for image-mode cards, loaded once per
+// theme; cards painted before it arrives are repainted when it lands.
+const atlasByTheme = new Map();
+const pendingCards = [];
+
+function loadThemeAtlas(theme) {
+  if (atlasByTheme.has(theme)) return atlasByTheme.get(theme);
+  const entry = { ready: null };
+  entry.ready = (async () => {
+    try {
+      const base = `assets/${themeValid(theme)}/atlas`;
+      const [manifest, bitmap] = await Promise.all([
+        fetch(`${base}.json?v=6e12300`).then((r) => (r.ok ? r.json() : null)),
+        fetch(`${base}.png?v=6e12300`)
+          .then((r) => (r.ok ? r.blob() : null))
+          .then((blob) => (blob ? createImageBitmap(blob) : null)),
+      ]);
+      if (!manifest || !bitmap) return null;
+      return { bitmap, sprites: manifest.sprites, width: manifest.width, height: manifest.height };
+    } catch {
+      return null; // atlas unavailable: cards keep the procedural art
+    }
+  })();
+  entry.ready.then((atlas) => {
+    entry.atlas = atlas;
+    if (!atlas) return;
+    for (const card of pendingCards.splice(0)) {
+      if (card.theme === theme && card.canvas.isConnected) {
+        drawAtlasSprite(card.canvas.getContext('2d'), card.name, atlas, true);
+      }
+    }
+  });
+  atlasByTheme.set(theme, entry);
+  return entry;
+}
+
+/** Draws the sprite cell from the theme atlas (152px art inside the 160 cell). */
+function drawAtlasSprite(ctx, name, atlas, repaint = false) {
+  const uv = atlas.sprites[name];
+  if (!uv) return false;
+  const sx = Math.round(uv[0] * atlas.width) + 4;
+  const sy = Math.round(uv[1] * atlas.height) + 4;
+  if (repaint) ctx.clearRect(0, 0, 264, 176);
+  // The card canvas (264x176) is displayed at 130x76 CSS px, so a square
+  // tile needs a wider destination rect to appear square on screen.
+  const h = 164;
+  const w = h * ((264 / 130) / (176 / 76));
+  ctx.fillStyle = 'rgb(60 35 10 / 18%)';
+  ctx.beginPath();
+  ctx.ellipse(132, 170, w * 0.42, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.drawImage(atlas.bitmap, sx, sy, 152, 152, (264 - w) / 2, 172 - h, w, h);
+  return true;
 }
 
 function drawSprite(ctx, name, theme) {
@@ -217,7 +276,19 @@ export function paintArt(options) {
     canvas.height = 176;
     canvas.setAttribute('aria-hidden', 'true');
     const ctx = canvas.getContext('2d');
-    let painted = drawSprite(ctx, SPRITE_OF_CARD[tool] || `srv_${tool}`, theme);
+    const spriteName = SPRITE_OF_CARD[tool] || `srv_${tool}`;
+    let painted = false;
+    if (readSpriteMode() === 'image') {
+      const entry = loadThemeAtlas(theme);
+      if (entry.atlas) painted = drawAtlasSprite(ctx, spriteName, entry.atlas);
+      if (!painted) {
+        // Procedural now, image art repainted over it when the atlas lands.
+        painted = drawSprite(ctx, spriteName, theme);
+        if (painted && !entry.atlas) pendingCards.push({ canvas, name: spriteName, theme });
+      }
+    } else {
+      painted = drawSprite(ctx, spriteName, theme);
+    }
     if (!painted && tool.startsWith('District')) {
       ctx.scale(2, 2); district(ctx, tool); painted = true;
     } else if (!painted && OWN_DRAWING[tool]) {

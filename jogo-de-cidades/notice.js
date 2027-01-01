@@ -1,6 +1,8 @@
 // Notice of top as notification: icon with point when arrives text
 // new, click opens the message, click in icon closes of return.
 // Clicar in text open keeps the action of notice (Rust), as before.
+import { template } from './locale.js?v=6e12300';
+
 const BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
 
 export function connectNotice(toClickText) {
@@ -21,7 +23,7 @@ export function connectNotice(toClickText) {
       notice.classList.remove('new');
     }
     notice.setAttribute('aria-expanded', String(notice.classList.contains('open')));
-    notice.setAttribute('aria-label', `Aviso: ${text}`);
+    notice.setAttribute('aria-label', template('shell.notice.aria', { text }));
   };
 
   new MutationObserver(dress).observe(notice, { childList: true, characterData: true, subtree: true });

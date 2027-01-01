@@ -98,22 +98,22 @@ export const PILLARS = [
           "Power",
           "Coal",
           "Wind",
-          "Substation",
           "Solar",
           "Battery",
-          "SmartGrid"
+          "SmartGrid",
+          "Substation"
         ]
       },
       {
         "id": "infra-water",
         "labelKey": "catalog.tab.infra-water",
         "tools": [
+          "Drainage",
           "Water",
           "Intake",
           "Reservoir",
           "Upkeep",
-          "WaterMain",
-          "Drainage"
+          "WaterMain"
         ]
       },
       {
@@ -228,11 +228,11 @@ export const PILLARS = [
         "id": "transport-rails",
         "labelKey": "catalog.tab.transport-rails",
         "tools": [
-          "RailTrack",
           "Metro",
           "BrtStation",
           "PassengerStation",
-          "RegionalAirport"
+          "RegionalAirport",
+          "RailTrack"
         ]
       }
     ]

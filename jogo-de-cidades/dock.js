@@ -1,12 +1,13 @@
 // Dock in 6 pilares connected to state-hud.js; at sub-tabs vivem inside of #options.
-import { setHudState, getHudState } from './state-hud.js?v=19e847e';
-import { connectSwipe, connectSwipeMenu, pageOfSwipe } from './sheet.js?v=19e847e';
-import { paintArt } from './card-art.js?v=19e847e';
+import { setHudState, getHudState } from './state-hud.js?v=6e12300';
+import { connectSwipe, connectSwipeMenu, pageOfSwipe } from './sheet.js?v=6e12300';
+import { paintArt } from './card-art.js?v=6e12300';
+import { text } from './locale.js?v=6e12300';
 
 const $ = (id) => document.getElementById(id);
 
 export function connectDock() {
-  const nav = document.querySelector('nav[aria-label="Ferramentas"]');
+  const nav = document.querySelector('#dock');
   if (!nav) return;
 
   // Pill of speed of reference: tap in active cicla 1→2→4→1
@@ -119,7 +120,7 @@ export function connectSheet() {
     const handle = document.createElement('button');
     handle.type = 'button';
     handle.className = 'sheet-handle';
-    handle.setAttribute('aria-label', 'Arraste para subir ou descer o menu');
+    handle.setAttribute('aria-label', text('shell.dock.drag_menu'));
     handle.setAttribute('aria-expanded', String(!options.classList.contains('sheet-mini')));
     div.append(handle);
     // Closing is the same tap on the open pillar: state alone does not
@@ -133,7 +134,7 @@ export function connectSheet() {
     const x = document.createElement('button');
     x.type = 'button';
     x.className = 'sheet-close';
-    x.setAttribute('aria-label', 'Fechar');
+    x.setAttribute('aria-label', text('shell.close'));
     x.textContent = '✕';
     x.onclick = closeSheet;
     div.append(x);
@@ -164,7 +165,7 @@ export function connectSheet() {
   if (panel && panelHead) {
     panelHead.classList.add('sheet-head-panel');
     panelHead.tabIndex = 0;
-    panelHead.setAttribute('aria-label', 'Arraste para subir ou descer o painel');
+    panelHead.setAttribute('aria-label', text('shell.dock.drag_panel'));
     panelHead.setAttribute('aria-expanded', 'true');
     connectSwipe(panel, panelHead, () => $('close')?.click());
   }

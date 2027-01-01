@@ -6,11 +6,12 @@
 // acabamento (glow/layer/band), without tap in drawing of front 2.5D.
 export const KEY_THEME = 'game-cities-theme';
 export const THEME_STANDARD = 'modernista';
+// Theme names/descriptions are player text: shell.theme.* in the locale.
 export const THEMES = {
-  modernista: { name: 'Modernista', description: 'Brasileiro clean: cerâmica, cobogó e treasury d’água', background: '#24352a' },
-  neon: { name: 'Neon Retrô', description: 'Letreiro luminoso, pastel e night controlada', background: '#17142b' },
-  paper: { name: 'Paper Brasileiro', description: 'Layers recortadas e shadow suave', background: '#efe6d4' },
-  construtivista: { name: 'Construtivista', description: 'Cartaz soviético: red, black, creme e dourado', background: '#2b2118' },
+  modernista: { background: '#24352a' },
+  neon: { background: '#17142b' },
+  paper: { background: '#efe6d4' },
+  construtivista: { background: '#2b2118' },
 };
 export const themeValid = (theme) => (Object.hasOwn(THEMES, theme) ? theme : THEME_STANDARD);
 export function readTheme() {

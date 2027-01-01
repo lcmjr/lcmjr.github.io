@@ -4,125 +4,125 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#141920">
-  <title>Jogo de Cidades</title>
+  <title data-locale="shell.title"></title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=19e847e">
-  <script type="module" src="game.js?v=19e847e"></script>
+  <link rel="stylesheet" href="style.css?v=6e12300">
+  <script type="module" src="game.js?v=6e12300"></script>
 </head>
 <body>
   <header id="top">
     <div class="top-bar">
       <dl id="numbers">
-        <div class="kpi kpi-treasury"><dt>Caixa</dt><dd><button type="button" class="kpi-button" data-action="finances" aria-label="Abrir Finanças (Caixa)"><span id="treasury">–</span></button></dd></div>
-        <div class="kpi kpi-balance"><dt>Saldo do mês</dt><dd><button type="button" class="kpi-button" data-action="finances" aria-label="Abrir Finanças (Saldo do mês)"><span id="balance">–</span></button></dd></div>
-        <div class="kpi kpi-residents"><dt>Moradores</dt><dd><button type="button" class="kpi-button" data-action="demographics" aria-label="Abrir Demografia"><span id="residents">–</span></button></dd></div>
-        <div class="kpi kpi-satisfaction"><dt>Satisfação</dt><dd><button type="button" id="satisfaction" class="kpi-button" data-action="satisfaction">–</button><span class="satisfaction-bar" aria-hidden="true"><i id="satisfaction-bar"></i></span></dd></div>
+        <div class="kpi kpi-treasury"><dt data-locale="shell.kpi.treasury"></dt><dd><button type="button" class="kpi-button" data-action="finances" data-locale-aria="shell.kpi.treasury.aria"><span id="treasury">–</span></button></dd></div>
+        <div class="kpi kpi-balance"><dt data-locale="shell.kpi.balance"></dt><dd><button type="button" class="kpi-button" data-action="finances" data-locale-aria="shell.kpi.balance.aria"><span id="balance">–</span></button></dd></div>
+        <div class="kpi kpi-residents"><dt data-locale="shell.kpi.residents"></dt><dd><button type="button" class="kpi-button" data-action="demographics" data-locale-aria="shell.kpi.residents.aria"><span id="residents">–</span></button></dd></div>
+        <div class="kpi kpi-satisfaction"><dt data-locale="shell.kpi.satisfaction"></dt><dd><button type="button" id="satisfaction" class="kpi-button" data-action="satisfaction">–</button><span class="satisfaction-bar" aria-hidden="true"><i id="satisfaction-bar"></i></span></dd></div>
       </dl>
       <div class="row-goal">
-        <div id="time" role="group" aria-label="Velocidade">
-          <button data-speed="0" aria-pressed="true" aria-label="Pausa" title="Pausa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
-          <button data-speed="1" aria-pressed="false" aria-label="Velocidade 1 vez, tocar para acelerar">1×</button>
-          <button data-speed="2" aria-pressed="false" aria-label="Velocidade 2 vezes, tocar para acelerar">2×</button>
-          <button data-speed="4" aria-pressed="false" aria-label="Velocidade 4 vezes, tocar para voltar">4×</button>
+        <div id="time" role="group" data-locale-aria="shell.speed.aria">
+          <button data-speed="0" aria-pressed="true" data-locale-aria="shell.speed.pause" data-locale-title="shell.speed.pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
+          <button data-speed="1" aria-pressed="false" data-locale-aria="shell.speed.1.aria">1×</button>
+          <button data-speed="2" aria-pressed="false" data-locale-aria="shell.speed.2.aria">2×</button>
+          <button data-speed="4" aria-pressed="false" data-locale-aria="shell.speed.4.aria">4×</button>
         </div>
-        <button id="button-goal" data-action="goals" aria-label="Abrir Progresso">
+        <button id="button-goal" data-action="goals" data-locale-aria="shell.goal.aria">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 1h11l-2.5 3.5L16 12H5"/></svg>
-          <span class="goal-text"><span class="goal-line">Meta: <small id="goal-progress"></small></span><small id="goal-missing" class="goal-missing"></small></span>
+          <span class="goal-text"><span class="goal-line"><span data-locale="shell.goal"></span> <small id="goal-progress"></small></span><small id="goal-missing" class="goal-missing"></small></span>
         </button>
-        <span class="month-discreet" title="Mês da cidade"><span id="month-label" hidden>Mês</span>Mês <span id="month">–</span></span>
+        <span class="month-discreet" data-locale-title="shell.month.title"><span id="month-label" hidden data-locale="shell.month"></span><span data-locale="shell.month"></span> <span id="month">–</span></span>
       </div>
     </div>
   </header>
 
   <main>
-    <canvas id="map" role="img" aria-label="Mapa da cidade"></canvas>
+    <canvas id="map" role="img" data-locale-aria="shell.map.aria"></canvas>
     <canvas id="vehicles" aria-hidden="true"></canvas>
     <div id="over">
-      <div id="demand" role="img" aria-label="Demanda">
-        <span><i><b id="demand-0"></b><b id="demand-high" hidden></b></i><em>M</em></span>
-        <span><i><b id="demand-1"></b></i><em>C</em></span>
-        <span><i><b id="demand-2"></b></i><em>I</em></span>
+      <div id="demand" role="img" data-locale-aria="shell.demand.aria">
+        <span><i><b id="demand-0"></b><b id="demand-high" hidden></b></i><em data-locale="shell.demand.housing"></em></span>
+        <span><i><b id="demand-1"></b></i><em data-locale="shell.demand.commerce"></em></span>
+        <span><i><b id="demand-2"></b></i><em data-locale="shell.demand.industry"></em></span>
       </div>
-      <div id="tactical-bar" role="toolbar" aria-label="Controles do mapa">
+      <div id="tactical-bar" role="toolbar" data-locale-aria="shell.map_controls.aria">
         <div id="maps">
-          <button id="button-maps" data-action="maps" aria-expanded="false" aria-controls="list-maps" aria-label="Mapas" title="Mapas e menu">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"/></svg><span>Mapas</span></button>
-          <div id="list-maps" role="group" aria-label="Mapas" hidden>
-            <button data-map="">Normal</button>
-            <span class="cat-map">Infra</span>
-            <button data-map="Water">Água</button>
-            <button data-map="Sewage">Esgoto</button>
-            <button data-map="Power">Energia</button>
-            <button data-map="Waste">Lixo</button>
-            <span class="cat-map">Serviços</span>
-            <button data-map="Health">Saúde</button>
-            <button data-map="Cemetery">Cemitério</button>
-            <button data-map="Education">Escola</button>
-            <button data-map="Police">Polícia</button>
-            <button data-map="Firefighters">Bombeiros</button>
-            <span class="cat-map">Ambiente</span>
-            <button data-map="Pollution">Poluição</button>
-            <button data-map="Noise">Ruído</button>
-            <button data-map="Soil">Solo</button>
-            <button data-map="Land">Valor do terreno</button>
-            <button data-map="Ages">Idades</button>
-            <span class="cat-map">Fluxos</span>
-            <button data-map="Bus" hidden>Ônibus</button>
-            <button data-map="Traffic">Trânsito</button>
-            <span class="cat-map">Tema visual</span>
-            <button type="button" data-theme="modernista" aria-pressed="true"><i class="sample sample-modernista"></i>Modernista<small>cerâmica e cobogó</small></button>
-            <button type="button" data-theme="neon" aria-pressed="false"><i class="sample sample-neon"></i>Neon Retrô<small>letreiro e noite</small></button>
-            <button type="button" data-theme="paper" aria-pressed="false"><i class="sample sample-paper"></i>Papel Brasileiro<small>camadas recortadas</small></button>
-            <button type="button" data-theme="construtivista" aria-pressed="false"><i class="sample sample-construtivista"></i>Construtivista<small>cartaz vermelho e creme</small></button>
-            <span class="cat-map">Sprites</span>
-            <button type="button" data-sprites="procedural" aria-pressed="true">Procedural<small>padrão atual</small></button>
-            <button type="button" data-sprites="image" aria-pressed="false">Imagem<small>atlas por tema (teste)</small></button>
-            <span class="cat-map">Menu</span>
-            <button type="button" data-action="finances">Finanças</button>
-            <button type="button" data-control="cities">Cidades / Slots</button>
-            <button id="button-undo" data-action="undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Desfazer</button>
-            <button type="button" data-control="night" aria-pressed="false" title="Modo dia/noite (N)" aria-label="Modo dia e noite">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>Dia / noite</button>
-            <button type="button" data-control="mute" aria-pressed="false" title="Silenciar som (M)" aria-label="Silenciar som">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg>Som</button>
-            <button type="button" id="button-eyedropper" data-control="eyedropper" aria-pressed="false" title="Conta-gotas (Alt+Clique)" aria-label="Conta-gotas">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.7 6.3 3 3M7 20l-3 1 1-3L15.6 7.4a2.1 2.1 0 1 1 3 3L8 21z"/></svg>Conta-gotas</button>
+          <button id="button-maps" data-action="maps" aria-expanded="false" aria-controls="list-maps" data-locale-aria="shell.maps" data-locale-title="shell.maps.title">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"/></svg><span data-locale="shell.maps"></span></button>
+          <div id="list-maps" role="group" data-locale-aria="shell.maps" hidden>
+            <button data-map="" data-locale="catalog.layer.normal"></button>
+            <span class="cat-map" data-locale="shell.map.category.infra"></span>
+            <button data-map="Water" data-locale="catalog.layer.water"></button>
+            <button data-map="Sewage" data-locale="shell.map.sewage"></button>
+            <button data-map="Power" data-locale="catalog.layer.power"></button>
+            <button data-map="Waste" data-locale="shell.map.waste"></button>
+            <span class="cat-map" data-locale="shell.map.category.services"></span>
+            <button data-map="Health" data-locale="map.label.Health"></button>
+            <button data-map="Cemetery" data-locale="map.label.Cemetery"></button>
+            <button data-map="Education" data-locale="catalog.short.Education"></button>
+            <button data-map="Police" data-locale="map.label.Police"></button>
+            <button data-map="Firefighters" data-locale="catalog.short.Firefighters"></button>
+            <span class="cat-map" data-locale="shell.map.category.environment"></span>
+            <button data-map="Pollution" data-locale="catalog.layer.pollution"></button>
+            <button data-map="Noise" data-locale="shell.map.noise"></button>
+            <button data-map="Soil" data-locale="shell.map.soil"></button>
+            <button data-map="Land" data-locale="shell.map.land_value"></button>
+            <button data-map="Ages" data-locale="shell.map.ages"></button>
+            <span class="cat-map" data-locale="shell.map.category.flows"></span>
+            <button data-map="Bus" hidden data-locale="catalog.tab.transport-bus"></button>
+            <button data-map="Traffic" data-locale="catalog.layer.traffic"></button>
+            <span class="cat-map" data-locale="shell.map.category.theme"></span>
+            <button type="button" data-theme="modernista" aria-pressed="true"><i class="sample sample-modernista"></i><span data-locale="shell.theme.modernista.name"></span><small data-locale="shell.theme.modernista.description"></small></button>
+            <button type="button" data-theme="neon" aria-pressed="false"><i class="sample sample-neon"></i><span data-locale="shell.theme.neon.name"></span><small data-locale="shell.theme.neon.description"></small></button>
+            <button type="button" data-theme="paper" aria-pressed="false"><i class="sample sample-paper"></i><span data-locale="shell.theme.paper.name"></span><small data-locale="shell.theme.paper.description"></small></button>
+            <button type="button" data-theme="construtivista" aria-pressed="false"><i class="sample sample-construtivista"></i><span data-locale="shell.theme.construtivista.name"></span><small data-locale="shell.theme.construtivista.description"></small></button>
+            <span class="cat-map" data-locale="shell.map.category.sprites"></span>
+            <button type="button" data-sprites="procedural" aria-pressed="true"><span data-locale="shell.sprites.procedural"></span><small data-locale="shell.sprites.procedural.description"></small></button>
+            <button type="button" data-sprites="image" aria-pressed="false"><span data-locale="shell.sprites.image"></span><small data-locale="shell.sprites.image.description"></small></button>
+            <span class="cat-map" data-locale="shell.map.category.menu"></span>
+            <button type="button" data-action="finances" data-locale="shell.menu.finances"></button>
+            <button type="button" data-control="cities" data-locale="shell.menu.cities"></button>
+            <button id="button-undo" data-action="undo" data-locale-title="shell.menu.undo.title" data-locale-aria="shell.menu.undo" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span data-locale="shell.menu.undo"></span></button>
+            <button type="button" data-control="night" aria-pressed="false" data-locale-title="shell.menu.night.title" data-locale-aria="shell.menu.night.aria">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg><span data-locale="shell.menu.night"></span></button>
+            <button type="button" data-control="mute" aria-pressed="false" data-locale-title="shell.menu.sound.title" data-locale-aria="shell.menu.sound.aria">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg><span data-locale="shell.menu.sound"></span></button>
+            <button type="button" id="button-eyedropper" data-control="eyedropper" aria-pressed="false" data-locale-title="shell.menu.eyedropper.title" data-locale-aria="shell.menu.eyedropper">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.7 6.3 3 3M7 20l-3 1 1-3L15.6 7.4a2.1 2.1 0 1 1 3 3L8 21z"/></svg><span data-locale="shell.menu.eyedropper"></span></button>
           </div>
         </div>
       </div>
       <button id="notice" aria-live="polite" hidden></button>
     </div>
     <div id="base">
-      <ul id="legend" aria-label="Legenda do mapa" hidden></ul>
+      <ul id="legend" data-locale-aria="shell.legend.aria" hidden></ul>
       <div id="preview" hidden>
         <p id="preview-text" role="status"></p>
         <div class="buttons">
-          <button id="cancel">Cancelar</button>
-          <button id="confirm" class="main">Confirmar</button>
+          <button id="cancel" data-locale="shell.cancel"></button>
+          <button id="confirm" class="main" data-locale="shell.confirm"></button>
         </div>
       </div>
-      <div id="options" class="buttons" role="group" aria-label="Opções" hidden></div>
+      <div id="options" class="buttons" role="group" data-locale-aria="shell.options.aria" hidden></div>
       <section id="panel" aria-labelledby="panel-title" hidden>
-        <header><h2 id="panel-title"></h2><button id="close">Fechar</button></header>
+        <header><h2 id="panel-title"></h2><button id="close" data-locale="shell.close"></button></header>
         <div id="panel-body"></div>
       </section>
     </div>
   </main>
 
-  <nav aria-label="Ferramentas">
+  <nav id="dock" data-locale-aria="shell.tools.aria">
     <button type="button" data-pillar="roads" data-group="roads" aria-pressed="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3 4 21M17 3l3 18M12 4v3M12 11v3M12 18v2"/></svg>Vias</button>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3 4 21M17 3l3 18M12 4v3M12 11v3M12 18v2"/></svg><span data-locale="catalog.pillar.roads"></span></button>
     <button type="button" data-pillar="zones" data-group="zones" aria-pressed="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Zonas</button>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span data-locale="catalog.pillar.zones"></span></button>
     <button type="button" data-pillar="infra" data-group="infra" aria-pressed="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 4 14h7l-1 7 9-11h-7z"/></svg>Infra</button>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 4 14h7l-1 7 9-11h-7z"/></svg><span data-locale="catalog.pillar.infra"></span></button>
     <button type="button" data-pillar="services" data-group="services" aria-pressed="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V8l7-4 7 4v13M10 14h4M12 12v4"/></svg>Serviços</button>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V8l7-4 7 4v13M10 14h4M12 12v4"/></svg><span data-locale="catalog.pillar.services"></span></button>
     <button type="button" data-pillar="transport" data-group="transport" aria-pressed="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM5 12h14M8 18v2M16 18v2"/></svg>Transporte</button>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM5 12h14M8 18v2M16 18v2"/></svg><span data-locale="catalog.pillar.transport"></span></button>
     <button type="button" data-pillar="demolish" data-tool="Demolish" aria-pressed="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>Demolir</button>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg><span data-locale="catalog.pillar.demolish"></span></button>
   </nav>
 
   <input id="file" type="file" accept=".json,application/json" hidden>

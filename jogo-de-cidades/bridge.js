@@ -1,7 +1,9 @@
+import { text } from './locale.js?v=6e12300';
+
 // Loads the wasm and swap JSON with it by the buffer. Are two instances: the of page only has the renderer of
 // drawing; the city stays in of worker (worker.js), for the day not lock the screen.
 export async function loadBridge() {
-  const response = await fetch(new URL('game.wasm?v=19e847e', import.meta.url));
+  const response = await fetch(new URL('game.wasm?v=6e12300', import.meta.url));
   if (!response.ok) throw new Error(`game.wasm: ${response.status}`);
   const { module, instance } = await WebAssembly.instantiate(await response.arrayBuffer());
   return { bridge: bridgeOf(instance), call: createClient(module) };
@@ -9,7 +11,7 @@ export async function loadBridge() {
 
 /** `call(mensagem)` returns the Promise of response of worker; `body[data-occupied]` while there is request open. */
 function createClient(module) {
-  const worker = new Worker(new URL('worker.js?v=19e847e', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('worker.js?v=6e12300', import.meta.url), { type: 'module' });
   const open = new Map();
   let last = 0;
   let failure;
@@ -23,7 +25,7 @@ function createClient(module) {
     else request.resolve(response);
   };
   worker.onerror = (event) => {
-    failure = new Error(event.message || 'o worker não carregou');
+    failure = new Error(event.message || text('shell.error.worker'));
     for (const request of open.values()) request.reject(failure);
     open.clear();
     mark();
@@ -67,17 +69,17 @@ export function bridgeOf(instance) {
     cars(message) {
       const size = message.length;
       const at = x.input(size) >>> 0;
-      if (!at) return 'mensagem grande demais';
+      if (!at) return text('shell.error.message_too_large');
       bytes(at, size).set(message);
       const error = x.cena() >>> 0;
       return error ? DECODER.decode(bytes(x.output() >>> 0, error)) : null;
     },
     /** A action of page (`{action, environment}`): the response of Rust, already lida (the worker calls). */
     act(message) {
-      const text = ENCODER.encode(JSON.stringify(message));
-      const at = x.input(text.length) >>> 0;
-      if (!at) return { error: 'arquivo grande demais' };
-      bytes(at, text.length).set(text);
+      const encoded = ENCODER.encode(JSON.stringify(message));
+      const at = x.input(encoded.length) >>> 0;
+      if (!at) return { error: text('shell.error.file_too_large') };
+      bytes(at, encoded.length).set(encoded);
       const size = x.act() >>> 0;
       return JSON.parse(DECODER.decode(bytes(x.output() >>> 0, size)));
     },
@@ -91,19 +93,19 @@ export function bridgeOf(instance) {
     },
     /** The shape of gesture of tool ('row', 'rectangle', 'building'), or nulo if the tap not mark area. */
     shape(tool) {
-      const text = ENCODER.encode(tool ?? '');
-      const at = x.input(text.length) >>> 0;
+      const encoded = ENCODER.encode(tool ?? '');
+      const at = x.input(encoded.length) >>> 0;
       if (!at) return null;
-      bytes(at, text.length).set(text);
+      bytes(at, encoded.length).set(encoded);
       const size = x.shape() >>> 0;
       return size ? DECODER.decode(bytes(x.output() >>> 0, size)) : null;
     },
     /** Message of renderer; returns the text of error, or nulo. */
     scene(message) {
-      const text = ENCODER.encode(JSON.stringify(message));
-      const at = x.input(text.length) >>> 0;
-      if (!at) return 'mensagem grande demais';
-      bytes(at, text.length).set(text);
+      const encoded = ENCODER.encode(JSON.stringify(message));
+      const at = x.input(encoded.length) >>> 0;
+      if (!at) return text('shell.error.message_too_large');
+      bytes(at, encoded.length).set(encoded);
       const size = x.cena() >>> 0;
       return size ? DECODER.decode(bytes(x.output() >>> 0, size)) : null;
     },

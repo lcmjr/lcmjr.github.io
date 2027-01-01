@@ -1,5 +1,6 @@
 // Dialog global of Slots (1–4) and Modo Sandbox.
-import { deleteSlot, loadSlot, setSandbox, listSlots, sandboxMode, saveSlot } from './saves.js?v=19e847e';
+import { deleteSlot, loadSlot, setSandbox, listSlots, sandboxMode, saveSlot, setCurrentSlot, forgetLegacySave } from './saves.js?v=6e12300';
+import { text, template } from './locale.js?v=6e12300';
 
 const $ = (id) => document.getElementById(id);
 
@@ -7,40 +8,48 @@ const $ = (id) => document.getElementById(id);
 export function openCitiesDialog({ savedCurrent, goalCurrent, send, onSandboxChange }) {
   const d = $('dialog');
   const title = $('dialog-title');
-  const text = $('dialog-text');
+  const textEl = $('dialog-text');
   const buttons = $('dialog-buttons');
 
   const draw = () => {
-    title.textContent = 'Cidades salvas e Sandbox';
-    text.textContent = '';
+    title.textContent = text('shell.cities.title');
+    textEl.textContent = '';
     const list = document.createElement('div');
     list.className = 'slots-list';
     for (const s of listSlots()) {
       const item = document.createElement('div');
       item.className = 'slot-item';
       const info = document.createElement('div');
-      const detail = s.name ? `${s.population} mor. · Mês ${s.month}` : 'Vazio';
-      info.innerHTML = `<strong>Slot ${s.slot}${s.name ? `: ${s.name}` : ''}</strong><small>${detail}</small>`;
+      const detail = s.name ? template('shell.cities.detail', { population: s.population, month: s.month }) : text('shell.cities.empty');
+      const slotName = s.name ? template('shell.cities.slot_named', { slot: s.slot, name: s.name }) : template('shell.cities.slot', { slot: s.slot });
+      info.innerHTML = `<strong>${slotName}${s.current ? ` ${text('shell.cities.current')}` : ''}</strong><small>${detail}</small>`;
       const actions = document.createElement('div');
       actions.className = 'slot-actions';
       const btnSave = document.createElement('button');
-      btnSave.textContent = 'Salvar';
+      btnSave.textContent = text('shell.cities.save');
       btnSave.onclick = () => {
         const current = savedCurrent();
-        if (current != null) saveSlot(s.slot, current, goalCurrent());
+        if (current != null && saveSlot(s.slot, current, goalCurrent())) {
+          setCurrentSlot(s.slot);
+          forgetLegacySave();
+        }
         draw();
       };
       actions.appendChild(btnSave);
       if (s.name) {
         const btnLoad = document.createElement('button');
-        btnLoad.textContent = 'Abrir';
+        btnLoad.textContent = text('shell.cities.open');
         btnLoad.onclick = () => {
           const t = loadSlot(s.slot);
           d.close();
-          if (t != null) send({ kind: 'open', text: t });
+          if (t != null) {
+            setCurrentSlot(s.slot);
+            forgetLegacySave();
+            send({ kind: 'open', text: t });
+          }
         };
         const btnDelete = document.createElement('button');
-        btnDelete.textContent = 'Apagar';
+        btnDelete.textContent = text('shell.cities.delete');
         btnDelete.onclick = () => {
           deleteSlot(s.slot);
           draw();
@@ -50,19 +59,23 @@ export function openCitiesDialog({ savedCurrent, goalCurrent, send, onSandboxCha
       item.append(info, actions);
       list.appendChild(item);
     }
-    text.appendChild(list);
+    textEl.appendChild(list);
 
     const sandboxBtn = document.createElement('button');
     const active = sandboxMode();
-    sandboxBtn.textContent = `Modo Sandbox: ${active ? 'Ligado' : 'Desligado'}`;
+    sandboxBtn.textContent = active ? text('shell.cities.sandbox_on') : text('shell.cities.sandbox_off');
     sandboxBtn.setAttribute('aria-pressed', String(active));
     sandboxBtn.onclick = () => {
       const next = setSandbox(!sandboxMode());
       onSandboxChange(next);
       draw();
     };
+    // Sandbox notice text comes from the locale (shell reads locale).
+    const sandboxNotice = document.createElement('small');
+    sandboxNotice.textContent = text('ui.text.saves.sandbox_next_city');
+    text.appendChild(sandboxNotice);
     const closeBtn = document.createElement('button');
-    closeBtn.textContent = 'Fechar';
+    closeBtn.textContent = text('shell.close');
     closeBtn.className = 'main';
     closeBtn.onclick = () => d.close();
     buttons.replaceChildren(sandboxBtn, closeBtn);

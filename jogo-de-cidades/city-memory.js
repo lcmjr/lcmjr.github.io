@@ -1,5 +1,7 @@
 // Memory of the city in the shell: photo without HUD (low PNG of the map) and
 // before/after (photo previous guardada, comparada side the side).
+import { text } from './locale.js?v=6e12300';
+
 const KEY_BEFORE = 'game-of-cities-photo-before';
 
 function capture() {
@@ -27,7 +29,7 @@ export function cityPhoto() {
     } catch { /* foto ainda baixa */ }
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'cidade-foto.png';
+    link.download = text('shell.photo.file_name');
     link.click();
     if (!wasWithout) document.body.classList.remove('without-hud');
   });
@@ -45,9 +47,9 @@ export function cityPhotoCompare() {
   box.id = 'photo-compare';
   box.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.85);display:flex;gap:8px;align-items:center;justify-content:center;padding:12px';
   box.innerHTML = before && after
-    ? `<figure style="flex:1;margin:0;color:#fff;text-align:center"><img src="${before}" style="width:100%"><figcaption>Antes</figcaption></figure>
-       <figure style="flex:1;margin:0;color:#fff;text-align:center"><img src="${after}" style="width:100%"><figcaption>Depois</figcaption></figure>`
-    : '<p style="color:#fff">Tire uma foto sem HUD agora e outra depois para comparar o antes/depois. Toque para fechar.</p>';
+    ? `<figure style="flex:1;margin:0;color:#fff;text-align:center"><img src="${before}" style="width:100%"><figcaption>${text('shell.photo.before')}</figcaption></figure>
+       <figure style="flex:1;margin:0;color:#fff;text-align:center"><img src="${after}" style="width:100%"><figcaption>${text('shell.photo.after')}</figcaption></figure>`
+    : `<p style="color:#fff">${text('shell.photo.hint')}</p>`;
   box.addEventListener('click', () => box.remove());
   document.body.appendChild(box);
 }
