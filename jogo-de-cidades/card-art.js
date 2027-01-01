@@ -6,10 +6,10 @@
 // (roads, districts, water main) get their own simple drawing. Card HTML
 // comes from Rust and is rewritten; art is prepended once per card (class
 // `with-art`) from dock.js.
-import { paintSprite } from './sprites.js?v=4b71de8';
-import { readTheme, themeValid } from './themes.js?v=4b71de8';
-import { readSpriteMode } from './sprite-atlas.js?v=4b71de8';
-import { DISTRICT_TINTS } from './constants.js?v=4b71de8';
+import { paintSprite } from './sprites.js?v=4f41149';
+import { readTheme, themeValid } from './themes.js?v=4f41149';
+import { readSpriteMode } from './sprite-atlas.js?v=4f41149';
+import { DISTRICT_TINTS } from './constants.js?v=4f41149';
 
 // Tool -> sprite, when not is the `srv_<Ferramenta>` of services.
 const SPRITE_OF_CARD = {
@@ -84,8 +84,8 @@ function loadThemeAtlas(theme) {
     try {
       const base = `assets/${themeValid(theme)}/atlas`;
       const [manifest, bitmap] = await Promise.all([
-        fetch(`${base}.json?v=4b71de8`).then((r) => (r.ok ? r.json() : null)),
-        fetch(`${base}.png?v=4b71de8`)
+        fetch(`${base}.json?v=4f41149`).then((r) => (r.ok ? r.json() : null)),
+        fetch(`${base}.png?v=4f41149`)
           .then((r) => (r.ok ? r.blob() : null))
           .then((blob) => (blob ? createImageBitmap(blob) : null)),
       ]);

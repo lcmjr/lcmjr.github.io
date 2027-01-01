@@ -1,12 +1,13 @@
 // Dialog global of Slots (1–4) and Modo Sandbox.
-import { deleteSlot, loadSlot, setSandbox, listSlots, sandboxMode, saveSlot, setCurrentSlot, forgetLegacySave } from './saves.js?v=4b71de8';
-import { text, template } from './locale.js?v=4b71de8';
+import { deleteSlot, loadSlot, setSandbox, listSlots, sandboxMode, saveSlot, setCurrentSlot, forgetLegacySave } from './saves.js?v=4f41149';
+import { text, template } from './locale.js?v=4f41149';
 
 const $ = (id) => document.getElementById(id);
 
 /** Dialog of gerenciamento of 4 slots local and Modo Sandbox. */
+/** @param {{ savedCurrent: () => string | null, goalCurrent: () => { population: number, month: number }, send: (action: import('../protocol.d.ts').Action) => unknown, onSandboxChange: (sandbox: boolean) => void }} options */
 export function openCitiesDialog({ savedCurrent, goalCurrent, send, onSandboxChange }) {
-  const d = $('dialog');
+  const d = /** @type {HTMLDialogElement} */ ($('dialog'));
   const title = $('dialog-title');
   const textEl = $('dialog-text');
   const buttons = $('dialog-buttons');
@@ -73,7 +74,7 @@ export function openCitiesDialog({ savedCurrent, goalCurrent, send, onSandboxCha
     // Sandbox notice text comes from the locale (shell reads locale).
     const sandboxNotice = document.createElement('small');
     sandboxNotice.textContent = text('ui.text.saves.sandbox_next_city');
-    text.appendChild(sandboxNotice);
+    textEl.appendChild(sandboxNotice);
     const closeBtn = document.createElement('button');
     closeBtn.textContent = text('shell.close');
     closeBtn.className = 'main';

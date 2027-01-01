@@ -24,7 +24,7 @@ export function drawingsServiceOptions({ box25d, tree, baseLand }) {
       baseLand(ctx, '#a7d7a0');
       box25d(ctx, 24, 74, 112, 56, 30, { wall: '#fff7e0', shadow: '#e7d8ae', cap: '#f59e0b', windows: 4, colorWindow: '#bae6fd' });
       // Colored blocks and the small slide in the yard.
-      for (const [x, c] of [[36, '#ef4444'], [52, '#3b82f6'], [68, '#22c55e']]) {
+      for (const [x, c] of /** @type {[number, string][]} */ ([[36, '#ef4444'], [52, '#3b82f6'], [68, '#22c55e']])) {
         ctx.fillStyle = c; ctx.fillRect(x, 122, 13, 13);
       }
       ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 6; ctx.lineCap = 'round';
@@ -88,7 +88,7 @@ export function drawingsServiceOptions({ box25d, tree, baseLand }) {
     srv_StreetMarket(ctx) {
       baseLand(ctx, '#e8dcc0');
       // Striped stalls in two rows.
-      for (const [x, y, c] of [[28, 66, '#dc2626'], [66, 66, '#16a34a'], [104, 66, '#f59e0b'], [47, 106, '#2563eb'], [85, 106, '#9333ea']]) {
+      for (const [x, y, c] of /** @type {[number, number, string][]} */ ([[28, 66, '#dc2626'], [66, 66, '#16a34a'], [104, 66, '#f59e0b'], [47, 106, '#2563eb'], [85, 106, '#9333ea']])) {
         ctx.fillStyle = '#92400e'; ctx.fillRect(x, y + 16, 32, 16);
         for (let i = 0; i < 4; i++) {
           ctx.fillStyle = i % 2 ? '#ffffff' : c;

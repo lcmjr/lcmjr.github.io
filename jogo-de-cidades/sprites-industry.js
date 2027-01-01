@@ -39,11 +39,6 @@ function shedCap(ctx, x, y, w, d, h) {
   }
 }
 
-function cruz(ctx, cx, cy, r, color = '#dc2626') {
-  ctx.fillStyle = color;
-  ctx.fillRect(cx - r / 3, cy - r, (2 * r) / 3, 2 * r);
-  ctx.fillRect(cx - r, cy - r / 3, 2 * r, (2 * r) / 3);
-}
 export function tank(ctx, cx, cy, r, color) {
   silo(ctx, cx, cy, r, '#e2e8f0');
   ctx.fillStyle = color;

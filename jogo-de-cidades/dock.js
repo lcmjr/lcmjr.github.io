@@ -1,24 +1,24 @@
 // Dock in 6 pilares connected to state-hud.js; at sub-tabs vivem inside of #options.
-import { setHudState, getHudState } from './state-hud.js?v=4b71de8';
-import { connectSwipe, connectSwipeMenu, pageOfSwipe } from './sheet.js?v=4b71de8';
-import { paintArt } from './card-art.js?v=4b71de8';
-import { text } from './locale.js?v=4b71de8';
+import { setHudState, getHudState } from './state-hud.js?v=4f41149';
+import { connectSwipe, connectSwipeMenu, pageOfSwipe } from './sheet.js?v=4f41149';
+import { paintArt } from './card-art.js?v=4f41149';
+import { text } from './locale.js?v=4f41149';
 
-const $ = (id) => document.getElementById(id);
+const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
 export function connectDock() {
-  const nav = document.querySelector('#dock');
+  const nav = /** @type {HTMLElement | null} */ (document.querySelector('#dock'));
   if (!nav) return;
 
   // Pill of speed of reference: tap in active cicla 1→2→4→1
   // (pausado, it shows 1× and tap retoma). The buttons continue the
   // mesmos pro rest of game; only the presentation is one pill only.
   $('time')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-speed]');
+    const btn = /** @type {HTMLButtonElement | null} */ (/** @type {Element} */ (e.target).closest('button[data-speed]'));
     if (!btn || btn.dataset.speed === '0' || btn.getAttribute('aria-pressed') !== 'true') return;
     const next = { 1: '2', 2: '4', 4: '1' }[btn.dataset.speed];
     e.stopPropagation();
-    document.querySelector(`[data-speed="${next}"]`)?.click();
+    /** @type {HTMLButtonElement | null} */ (document.querySelector(`[data-speed="${next}"]`))?.click();
   }, true);
   // Suppression with deadline: if the click of gesture not vier (finger left of
   // button), the next tap of verdade not is engolido.
@@ -27,7 +27,7 @@ export function connectDock() {
     if (performance.now() < suppressUntil) {
       suppressUntil = 0; e.preventDefault(); e.stopPropagation(); return;
     }
-    const btn = e.target.closest('button[data-pillar]');
+    const btn = /** @type {HTMLButtonElement | null} */ (/** @type {Element} */ (e.target).closest('button[data-pillar]'));
     if (!btn) return;
     const pillar = btn.dataset.pillar;
     setHudState({ pillar: getHudState().pillar === pillar ? null : pillar, eyedropper: false });
@@ -37,7 +37,7 @@ export function connectDock() {
   // Tap continues alternando, as always.
   let gesture = null;
   nav.addEventListener('pointerdown', (e) => {
-    const btn = e.target.closest('button[data-pillar]');
+    const btn = /** @type {HTMLButtonElement | null} */ (/** @type {Element} */ (e.target).closest('button[data-pillar]'));
     if (!btn) return;
     gesture = { id: e.pointerId, btn, x: e.clientX, y: e.clientY, t: performance.now() };
   });
@@ -49,7 +49,7 @@ export function connectDock() {
     gesture.btn.style.transform = Math.abs(dy) > Math.abs(dx)
       ? `translateY(${Math.max(-14, Math.min(14, dy * 0.45))}px)` : '';
   });
-  const release = (e) => {
+  const release = (/** @type {PointerEvent} */ e) => {
     if (!gesture || e.pointerId !== gesture.id) return;
     const dy = e.clientY - gesture.y;
     const dx = e.clientX - gesture.x;
@@ -63,7 +63,7 @@ export function connectDock() {
     if (Math.abs(dx) > Math.abs(dy)) return;
     // Click synthetic opens/closes by the path normal (state + command
     // pro core); the click real of gesture is engolido soon after.
-    const click = (b) => { suppressUntil = 0; b.click(); suppressUntil = performance.now() + 250; };
+    const click = (/** @type {HTMLButtonElement} */ b) => { suppressUntil = 0; b.click(); suppressUntil = performance.now() + 250; };
     suppressUntil = performance.now() + 250;
     navigator.vibrate?.(8);
     const options = $('options');
@@ -73,7 +73,7 @@ export function connectDock() {
       options?.classList.remove('sheet-mini');
       if (options) options.dataset.sheet = 'open';
     } else if (current) { // falls: closes the menu open
-      const open = nav.querySelector(`button[data-pillar="${current}"]`);
+      const open = /** @type {HTMLButtonElement | null} */ (nav.querySelector(`button[data-pillar="${current}"]`));
       if (open) click(open); else setHudState({ pillar: null });
     }
   };
@@ -87,11 +87,11 @@ export function connectDock() {
 export function connectSheet() {
   const options = $('options');
   let lastPending = false;
-  const tabs = () => [...options.querySelectorAll('.sub-tabs button[data-tab]')];
+  const tabs = () => [.../** @type {NodeListOf<HTMLButtonElement>} */ (options.querySelectorAll('.sub-tabs button[data-tab]'))];
   // Indicador of page: one point per subcategoria, active lit.
   const paintPages = () => {
     const list = tabs();
-    let points = options.querySelector('.sheet-pages');
+    let points = /** @type {HTMLElement | null} */ (options.querySelector('.sheet-pages'));
     if (!points) {
       points = document.createElement('span');
       points.className = 'sheet-pages';
@@ -127,7 +127,7 @@ export function connectSheet() {
     // close the sheet; Rust closes it when the group button is tapped again.
     const closeSheet = () => {
       const current = getHudState().pillar;
-      const open = current && document.querySelector(`nav button[data-pillar="${current}"]`);
+      const open = current && /** @type {HTMLButtonElement | null} */ (document.querySelector(`nav button[data-pillar="${current}"]`));
       if (open) open.click(); else setHudState({ pillar: null });
     };
     connectSwipe(options, div, closeSheet);
@@ -151,7 +151,7 @@ export function connectSheet() {
     const active = Math.max(0, list.findIndex((b) => b.getAttribute('aria-pressed') === 'true'));
     const target = pageOfSwipe(direction * -100, 0, active, Math.max(1, list.length));
     if (list.length && target !== active) { list[target].click(); return; }
-    const pillars = [...document.querySelectorAll('nav button[data-pillar][data-group]')];
+    const pillars = [.../** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('nav button[data-pillar][data-group]'))];
     const i = pillars.findIndex((b) => b.dataset.pillar === getHudState().pillar);
     const neighbor = pillars[i + direction];
     if (!neighbor) return;
@@ -161,7 +161,7 @@ export function connectSheet() {
   // Panel (Finances etc.) also falls/rises by the header; close
   // arrastando is the same Close of always.
   const panel = $('panel');
-  const panelHead = panel?.querySelector('header');
+  const panelHead = /** @type {HTMLElement | null | undefined} */ (panel?.querySelector('header'));
   if (panel && panelHead) {
     panelHead.classList.add('sheet-head-panel');
     panelHead.tabIndex = 0;

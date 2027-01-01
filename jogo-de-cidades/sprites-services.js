@@ -1,6 +1,6 @@
 // Sprites 2.5D of buildings of service (2 × 2) style Cities: Skylines.
-import { stripedChimney, sign, drawingsIndustry } from './sprites-industry.js?v=4b71de8';
-import { drawingsInfra } from './sprites-infra.js?v=4b71de8';
+import { stripedChimney, sign, drawingsIndustry } from './sprites-industry.js?v=4f41149';
+import { drawingsInfra } from './sprites-infra.js?v=4f41149';
 
 function cruz(ctx, cx, cy, r, color = '#dc2626') {
   ctx.fillStyle = color;
@@ -315,7 +315,7 @@ export function drawingsServices({ box25d, roofTwoWaters, tree, baseLand }) {
     },
     srv_CargoTerminal(ctx) {
       baseLand(ctx, '#6e6257'); box25d(ctx, 16, 70, 128, 58, 32, { wall: '#d7ccc8', shadow: '#a1887f', cap: '#4e342e', windows: 4 });
-      for (const [x, c] of [[28, '#2563eb'], [62, '#dc2626'], [96, '#16a34a']]) {
+      for (const [x, c] of /** @type {[number, string][]} */ ([[28, '#2563eb'], [62, '#dc2626'], [96, '#16a34a']])) {
       ctx.fillStyle = c; ctx.fillRect(x, 112, 30, 18); ctx.fillStyle = 'rgba(255,255,255,0.35)';
         for (let i = 4; i < 30; i += 7) ctx.fillRect(x + i, 114, 3, 14);
       }

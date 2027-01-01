@@ -13,7 +13,8 @@ export const THEMES = {
   paper: { background: '#efe6d4' },
   construtivista: { background: '#2b2118' },
 };
-export const themeValid = (theme) => (Object.hasOwn(THEMES, theme) ? theme : THEME_STANDARD);
+/** @param {string | null | undefined} theme @returns {string} */
+export const themeValid = (theme) => (theme != null && Object.hasOwn(THEMES, theme) ? theme : THEME_STANDARD);
 export function readTheme() {
   try { return themeValid(localStorage.getItem(KEY_THEME)); } catch { return THEME_STANDARD; }
 }
@@ -22,6 +23,7 @@ export function storeTheme(theme) {
 }
 
 const clamp = (v) => Math.max(0, Math.min(255, Math.round(v)));
+/** @param {string} color @returns {[number, number, number, number] | null} */
 function rgbOf(color) {
   if (typeof color !== 'string') return null;
   const hex = color.match(/^#([0-9a-f]{6})$/i);
@@ -30,6 +32,7 @@ function rgbOf(color) {
   if (rgba) { const p = rgba[1].split(',').map(Number); return [p[0], p[1], p[2], p[3] ?? 1]; }
   return null;
 }
+/** @param {readonly number[]} rgb @returns {[number, number, number]} */
 function hsl([r, g, b]) {
   r /= 255; g /= 255; b /= 255;
   const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
@@ -45,6 +48,7 @@ function ofHsl(h, s, l, a) {
 }
 
 /** Recolore one color of drawing conforme the theme. Color unknown passes intacta. */
+/** @param {string} color @param {string} theme @returns {string} */
 export function colorOfTheme(color, theme) {
   const rgb = rgbOf(color);
   if (!rgb) return color;
@@ -78,6 +82,7 @@ export function colorOfTheme(color, theme) {
  * signature of theme; cars earn only acabamento; pedestrians stay with the
  * front of personalidade.
  */
+/** @param {CanvasRenderingContext2D} ctx @param {string} name @param {string} theme */
 export function detailOfTheme(ctx, name, theme) {
   if (name.startsWith('ped_')) return;
   const vehicle = name.startsWith('veh_');

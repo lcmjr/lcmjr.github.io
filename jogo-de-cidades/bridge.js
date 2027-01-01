@@ -1,17 +1,69 @@
-import { text } from './locale.js?v=4b71de8';
+import { text } from './locale.js?v=4f41149';
+
+/**
+ * The wire types of protocol/ (generated, dev-only; see
+ * scripts/protocol-types.mjs). Referenced from JSDoc only, so nothing
+ * here ships or loads at runtime.
+ * @typedef {import('../protocol.d.ts').ActRequest} ActRequest
+ * @typedef {import('../protocol.d.ts').ActResponse} ActResponse
+ * @typedef {import('../protocol.d.ts').Area} Area
+ * @typedef {import('../protocol.d.ts').SceneMessage} SceneMessage
+ * @typedef {import('../protocol.d.ts').WorkerResponse} WorkerResponse
+ */
+
+/**
+ * One WASM instance behind typed calls.
+ * @typedef {{
+ *   grid: () => Uint8Array,
+ *   gridOfRenderer: (grid: Uint8Array) => void,
+ *   flow: () => Uint8Array,
+ *   cars: (message: Uint8Array) => string | null,
+ *   act: (message: ActRequest) => ActResponse,
+ *   actBytes: (message: ActRequest) => { bytes: Uint8Array, flags: number },
+ *   streetWhole: (grid: Uint8Array, row: number, column: number) => Area | null,
+ *   shape: (tool: string | null) => string | null,
+ *   scene: (message: SceneMessage) => string | null,
+ *   frame: (view: { x: number, y: number, z: number }, width: number, height: number, dpr: number, now: number, withoutMovement: boolean) => number,
+ *   drawn: () => { map?: Record<string, string>, vehicles?: Record<string, string> },
+ *   list: (which: number) => Uint8Array,
+ *   traffic_light: (i: number) => boolean,
+ * }} Bridge
+ */
 
 // Loads the wasm and swap JSON with it by the buffer. Are two instances: the of page only has the renderer of
 // drawing; the city stays in of worker (worker.js), for the day not lock the screen.
 export async function loadBridge() {
-  const response = await fetch(new URL('game.wasm?v=4b71de8', import.meta.url));
+  const url = new URL('game.wasm?v=4f41149', import.meta.url);
+  const response = await fetch(url);
   if (!response.ok) throw new Error(`game.wasm: ${response.status}`);
-  const { module, instance } = await WebAssembly.instantiate(await response.arrayBuffer());
+  const { module, instance } = await instantiate(response, url);
   return { bridge: bridgeOf(instance), call: createClient(module) };
 }
 
-/** `call(mensagem)` returns the Promise of response of worker; `body[data-occupied]` while there is request open. */
+// Streaming compiles while the download arrives, but it demands the
+// application/wasm MIME type and a browser that supports it. Any streaming
+// failure falls back to downloading the bytes and instantiating from them,
+// exactly as before; the fallback refetches because the failed streaming
+// attempt may have consumed the first response body.
+async function instantiate(response, url) {
+  if (typeof WebAssembly.instantiateStreaming === 'function') {
+    try {
+      return await WebAssembly.instantiateStreaming(response);
+    } catch {
+      const retry = await fetch(url);
+      if (!retry.ok) throw new Error(`game.wasm: ${retry.status}`);
+      return WebAssembly.instantiate(await retry.arrayBuffer());
+    }
+  }
+  return WebAssembly.instantiate(await response.arrayBuffer());
+}
+
+/** `call(message)` returns the Promise of the worker response; `body[data-occupied]` while there is a request open.
+ * @param {WebAssembly.Module} module
+ * @returns {(message: ActRequest) => Promise<WorkerResponse>}
+ */
 function createClient(module) {
-  const worker = new Worker(new URL('worker.js?v=4b71de8', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('worker.js?v=4f41149', import.meta.url), { type: 'module' });
   const open = new Map();
   let last = 0;
   let failure;
@@ -22,7 +74,16 @@ function createClient(module) {
     open.delete(id);
     mark();
     if (error) request.reject(new Error(error));
-    else request.resolve(response);
+    else {
+      // The answer crosses as transferred bytes (`rBytes`); parsing
+      // it here replaces the worker-side parse plus the structured
+      // clone of the whole object graph (#246).
+      if (response.rBytes) {
+        response.r = JSON.parse(DECODER.decode(response.rBytes));
+        delete response.rBytes;
+      }
+      request.resolve(response);
+    }
   };
   worker.onerror = (event) => {
     failure = new Error(event.message || text('shell.error.worker'));
@@ -43,8 +104,27 @@ function createClient(module) {
 const ENCODER = new TextEncoder();
 const DECODER = new TextDecoder();
 
+/** @param {WebAssembly.Instance} instance @returns {Bridge} */
 export function bridgeOf(instance) {
-  const x = instance.exports;
+  // The WASM exports, as web/src/bridge.rs declares them.
+  const x = /** @type {{
+   *   memory: WebAssembly.Memory,
+   *   input: (size: number) => number,
+   *   output: () => number,
+   *   act: () => number,
+   *   act_flags: () => number,
+   *   grid: () => number,
+   *   flow: () => number,
+   *   cena: () => number,
+   *   street_whole: (row: number, column: number) => number,
+   *   shape: () => number,
+   *   grid_of_renderer: () => void,
+   *   frame: (x: number, y: number, z: number, width: number, height: number, dpr: number, now: number, withoutMovement: number) => number,
+   *   desenhado: () => number,
+   *   items: (which: number) => number,
+   *   count: (which: number) => number,
+   *   traffic_light: (i: number) => number,
+   * }} */ (/** @type {unknown} */ (instance.exports));
   // Always one view new: the memory can grow the each chamada.
   const bytes = (start, size) => new Uint8Array(x.memory.buffer, start, size);
 
@@ -76,12 +156,16 @@ export function bridgeOf(instance) {
     },
     /** A action of page (`{action, environment}`): the response of Rust, already lida (the worker calls). */
     act(message) {
+      return JSON.parse(DECODER.decode(this.actBytes(message).bytes));
+    },
+    /** The same answer as raw bytes plus the `act_flags` bits, ready to transfer to the page without parsing here. */
+    actBytes(message) {
       const encoded = ENCODER.encode(JSON.stringify(message));
       const at = x.input(encoded.length) >>> 0;
-      if (!at) return { error: text('shell.error.file_too_large') };
+      if (!at) return { bytes: ENCODER.encode(JSON.stringify({ error: text('shell.error.file_too_large') })), flags: 0 };
       bytes(at, encoded.length).set(encoded);
       const size = x.act() >>> 0;
-      return JSON.parse(DECODER.decode(bytes(x.output() >>> 0, size)));
+      return { bytes: bytes(x.output() >>> 0, size).slice(), flags: x.act_flags() >>> 0 };
     },
     /** The street whole of (row, column) in grid dada, or nulo outside of street. Who calls is the page, that has the grid. */
     streetWhole(grid, row, column) {
@@ -89,7 +173,7 @@ export function bridgeOf(instance) {
       if (!at) return null;
       bytes(at, grid.length).set(grid);
       const size = x.street_whole(row, column) >>> 0;
-      return size ? JSON.parse(DECODER.decode(bytes(x.output() >>> 0, size))) : null;
+      return size ? /** @type {Area} */ (JSON.parse(DECODER.decode(bytes(x.output() >>> 0, size)))) : null;
     },
     /** The shape of gesture of tool ('row', 'rectangle', 'building'), or nulo if the tap not mark area. */
     shape(tool) {
@@ -116,7 +200,7 @@ export function bridgeOf(instance) {
     /** The `data-*` of that is drawn, for the test of screen. */
     drawn() {
       const size = x.desenhado() >>> 0;
-      return JSON.parse(DECODER.decode(bytes(x.output() >>> 0, size)));
+      return /** @type {{ map?: Record<string, string>, vehicles?: Record<string, string> }} */ (JSON.parse(DECODER.decode(bytes(x.output() >>> 0, size))));
     },
     /** The pieces of list (0 fixa, 1 alive) in bytes: 56 per piece. */
     list(which) {

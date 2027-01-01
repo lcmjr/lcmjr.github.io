@@ -1,10 +1,11 @@
 // Notice of top as notification: icon with point when arrives text
 // new, click opens the message, click in icon closes of return.
 // Clicar in text open keeps the action of notice (Rust), as before.
-import { template } from './locale.js?v=4b71de8';
+import { template } from './locale.js?v=4f41149';
 
 const BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
 
+/** @param {() => void} toClickText */
 export function connectNotice(toClickText) {
   const notice = document.getElementById('notice');
   if (!notice) return;
@@ -36,7 +37,7 @@ export function connectNotice(toClickText) {
       notice.setAttribute('aria-expanded', 'true');
       return;
     }
-    if (ev.target.closest('.notice-icon')) {
+    if (/** @type {Element} */ (ev.target).closest('.notice-icon')) {
       notice.classList.remove('open');
       notice.setAttribute('aria-expanded', 'false');
       return;

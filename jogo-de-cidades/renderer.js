@@ -1,9 +1,12 @@
 // Drawing of map by the sign (WebGL2). Receives the list of pieces of Rust and draws each one as rectangle.
 // Not sabe of street, zone nem building: only of pieces, of camera and of sheet of letters and icons.
-import { ICONS } from './icons.js?v=4b71de8';
-import { paintSprites } from './sprites.js?v=4b71de8';
-import { THEMES, themeValid, THEME_STANDARD } from './themes.js?v=4b71de8';
-import { readSpriteMode, storeSpriteMode, loadSpriteAtlas, SPRITES_Y } from './sprite-atlas.js?v=4b71de8';
+import { ICONS } from './icons.js?v=4f41149';
+import { paintSprites } from './sprites.js?v=4f41149';
+import { THEMES, themeValid, THEME_STANDARD } from './themes.js?v=4f41149';
+import { readSpriteMode, storeSpriteMode, loadSpriteAtlas, SPRITES_Y } from './sprite-atlas.js?v=4f41149';
+
+/** @typedef {import('../protocol.d.ts').Atlas} Atlas @typedef {import('../protocol.d.ts').SceneMessage} SceneMessage @typedef {import('./bridge.js').Bridge} Bridge */
+/** @typedef {{ scene: (message: SceneMessage) => void, swapTheme: (next: string) => void, setSpriteMode: (next: string) => void, spriteMode: () => string, grid: (g: Uint8Array) => void, cars: (flow: Uint8Array) => void, drawn: Bridge['drawn'], draw: (view: { x: number, y: number, z: number }, options: { width: number, height: number, dpr: number, now: number, withoutMovement: boolean }) => number }} Renderer */
 
 // `?semdesenho` not sends nothing to the sign: only the tests of panel use, without cost of drawing.
 const withoutDrawing = new URLSearchParams(location.search).has('semdesenho');
@@ -172,7 +175,7 @@ function assembleSheet(theme = THEME_STANDARD) {
   sheet.width = LEAF;
   sheet.height = SHEET_HEIGHT;
   const ctx = sheet.getContext('2d');
-  const glyphs = {};
+  const glyphs = /** @type {NonNullable<Atlas['glyphs']>} */ ({});
   ctx.font = '700 64px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -187,7 +190,7 @@ function assembleSheet(theme = THEME_STANDARD) {
   });
   // The icons start in row next to the letters, alinhada to the cell of icon.
   const start = Math.ceil((Math.ceil(LETTERS.length / 21) * CELL_LETTER) / CELL_ICON) * CELL_ICON;
-  const icons = {};
+  const icons = /** @type {NonNullable<Atlas['icons']>} */ ({});
   Object.keys(ICONS).forEach((name, n) => {
     const [x, y] = [(n % 12) * CELL_ICON, start + Math.floor(n / 12) * CELL_ICON];
     ctx.save();
@@ -196,7 +199,7 @@ function assembleSheet(theme = THEME_STANDARD) {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     const stroke = new Path2D(ICONS[name]);
-    for (const [color, width] of [['#00ff00', 4.5], ['#ff0000', 2]]) {
+    for (const [color, width] of /** @type {[string, number][]} */ ([['#00ff00', 4.5], ['#ff0000', 2]])) {
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
       ctx.stroke(stroke);
@@ -279,6 +282,7 @@ function assembleSign(gl, sheet, theme = THEME_STANDARD) {
  * `cena(mensagem)` sends one message to Rust; `draw(view, medidas)` draws the frame.
  * `aoRestaurar` pede one frame new after that the sign returns the contexto perdido.
  */
+/** @param {WebGL2RenderingContext} gl @param {HTMLCanvasElement} canvas @param {Bridge} bridge @param {() => void} toRestaurar @param {string} [themeInitial] @returns {Renderer} */
 export function createRenderer(gl, canvas, bridge, toRestaurar, themeInitial = THEME_STANDARD) {
   let theme = themeValid(themeInitial);
   let spriteMode = readSpriteMode();
@@ -299,7 +303,7 @@ export function createRenderer(gl, canvas, bridge, toRestaurar, themeInitial = T
   });
 
   /** Sends the message to Rust; error becomes exception, because the cena not can stay by the half. */
-  const scene = (message) => {
+  const scene = (/** @type {SceneMessage} */ message) => {
     const error = bridge.scene(message);
     if (error) throw new Error(error);
   };

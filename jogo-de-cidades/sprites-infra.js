@@ -1,5 +1,5 @@
 // Sprites 2.5D of infraestrutura: power, water, sewage and waste.
-import { stripedChimney, silo, tank, sign } from './sprites-industry.js?v=4b71de8';
+import { stripedChimney, silo, tank, sign } from './sprites-industry.js?v=4f41149';
 
 export function drawingsInfra({ box25d, tree, baseLand }) {
   return {
@@ -56,7 +56,7 @@ export function drawingsInfra({ box25d, tree, baseLand }) {
       baseLand(ctx, '#6b5e47');
       box25d(ctx, 22, 68, 104, 52, 30, { wall: '#78716c', shadow: '#57534e', cap: '#4d7c0f', windows: 3 });
       // Conteineres coloridos in patio.
-      for (const [x, c] of [[30, '#65a30d'], [62, '#78716c'], [94, '#a16207']]) {
+      for (const [x, c] of /** @type {[number, string][]} */ ([[30, '#65a30d'], [62, '#78716c'], [94, '#a16207']])) {
         ctx.fillStyle = c; ctx.fillRect(x, 116, 26, 16);
         ctx.strokeStyle = 'rgba(30,20,16,0.5)'; ctx.lineWidth = 1.4;
         ctx.strokeRect(x, 116, 26, 16);
@@ -167,6 +167,7 @@ export function drawingsInfra({ box25d, tree, baseLand }) {
       // top and face side; the top already is gramado and closed, the front
       // active receives the waste, and the ramp rises with the truck.
       baseLand(ctx, '#5d6b4a');
+      /** @type {[number, number, number, number, number, string, string][]} */
       const degraus = [
         // x, y, w, d, height of face, color of top, color of face
         [16, 78, 128, 52, 14, '#8a7a4a', '#6b5e3a'],

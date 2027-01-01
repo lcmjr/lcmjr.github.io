@@ -1,36 +1,71 @@
 // Orchestration enxuta: connects the bridge WASM to modules of HUD.
-import { loadBridge } from './bridge.js?v=4b71de8';
-import { PROTOCOL_VERSION } from './protocol.js?v=4b71de8';
-import { createMap } from './map.js?v=4b71de8';
-import { record, measure } from './meter.js?v=4b71de8';
-import { toggleMuted, muted, soundBuild, soundDemolish } from './audio.js?v=4b71de8';
-import { openMenu, dialog, writeScreen, connectPanel, markSpeed, releasePanel } from './writing.js?v=4b71de8';
-import { connectShortcuts } from './shortcuts.js?v=4b71de8';
-import { openCitiesDialog } from './saves-ui.js?v=4b71de8';
-import { sandboxMode, openCurrentSave, autosaveCurrent } from './saves.js?v=4b71de8';
-import { subscribeHudState, setHudState, getHudState } from './state-hud.js?v=4b71de8';
-import { connectDock, connectSheet } from './dock.js?v=4b71de8';
-import { connectNotice } from './notice.js?v=4b71de8';
-import { storeTheme, readTheme, themeValid } from './themes.js?v=4b71de8';
-import { cityPhoto, cityPhotoCompare } from './city-memory.js?v=4b71de8';
-import { readSpriteMode } from './sprite-atlas.js?v=4b71de8';
-import { text, applyShellLocale } from './locale.js?v=4b71de8';
-import { STREET_WHOLE_TOOLS } from './constants.js?v=4b71de8';
+import { loadBridge } from './bridge.js?v=4f41149';
+import { PROTOCOL_VERSION } from './protocol.js?v=4f41149';
+import { createMap } from './map.js?v=4f41149';
+import { record, measure } from './meter.js?v=4f41149';
+import { toggleMuted, muted, soundBuild, soundDemolish } from './audio.js?v=4f41149';
+import { openMenu, dialog, writeScreen, connectPanel, markSpeed, releasePanel } from './writing.js?v=4f41149';
+import { connectShortcuts } from './shortcuts.js?v=4f41149';
+import { openCitiesDialog } from './saves-ui.js?v=4f41149';
+import { sandboxMode, openCurrentSave, autosaveCurrent } from './saves.js?v=4f41149';
+import { subscribeHudState, setHudState, getHudState } from './state-hud.js?v=4f41149';
+import { connectDock, connectSheet } from './dock.js?v=4f41149';
+import { connectNotice } from './notice.js?v=4f41149';
+import { storeTheme, readTheme, themeValid } from './themes.js?v=4f41149';
+import { cityPhoto, cityPhotoCompare } from './city-memory.js?v=4f41149';
+import { readSpriteMode } from './sprite-atlas.js?v=4f41149';
+import { text, applyShellLocale } from './locale.js?v=4f41149';
+import { STREET_WHOLE_TOOLS } from './constants.js?v=4f41149';
+
+/**
+ * @typedef {import('../protocol.d.ts').Action} Action
+ * @typedef {import('../protocol.d.ts').ActRequest} ActRequest
+ * @typedef {import('../protocol.d.ts').ButtonData} ButtonData
+ * @typedef {import('../protocol.d.ts').Effect} Effect
+ * @typedef {import('../protocol.d.ts').Environment} Environment
+ * @typedef {import('../protocol.d.ts').Notice} Notice
+ * @typedef {import('../protocol.d.ts').ScreenResponse} ScreenResponse
+ * @typedef {import('../protocol.d.ts').WorkerResponse} WorkerResponse
+ * @typedef {import('./bridge.js').Bridge} Bridge
+ * @typedef {{ r: ScreenResponse, grid?: Uint8Array, flow?: Uint8Array, gridNew?: boolean, flowNew?: boolean }} Drawing
+ */
 
 const KEY_NIGHT = 'game-cities-night';
 const FILE_MAXIMUM = 1_000_000;
+/** @type {Record<Notice, () => void>} */
 const END_OF_NOTICE = {
   completed: () => send({ kind: 'end_of_notice', which: 'completed' }),
 };
-const $ = (id) => document.getElementById(id);
+const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
-let bridge, call, saved = null, storedToOpen = null, failureToSave = false;
-let open = false, broken = false, last = null, drawingPending = null;
+/** @type {Bridge} */
+let bridge;
+/** @type {(message: ActRequest) => Promise<WorkerResponse>} */
+let call;
+/** @type {string | null} */
+let saved = null;
+/** @type {string | null} */
+let storedToOpen = null;
+let failureToSave = false;
+let open = false, broken = false;
+/** @type {Drawing | null} */
+let last = null;
+/** @type {Drawing | null} */
+let drawingPending = null;
 let theme = readTheme();
-let pending = 0, tool = null, trafficLightCell = null, speed = 0, clock = null, passing = false;
+let pending = 0;
+/** @type {string | null} */
+let tool = null;
+/** @type {number | null} */
+let trafficLightCell = null;
+let speed = 0;
+/** @type {number | null} */
+let clock = null;
+let passing = false;
+/** @type {Record<string, number>} */
 const deadlines = {};
 
-const map = createMap($('map'), $('vehicles'), {
+const map = createMap(/** @type {HTMLCanvasElement} */ ($('map')), /** @type {HTMLCanvasElement} */ ($('vehicles')), {
   bridge: () => bridge,
   theme: () => theme,
   withoutSign: () =>
@@ -56,10 +91,12 @@ const map = createMap($('map'), $('vehicles'), {
   area: (area) => send({ kind: 'area', area }),
 });
 
+/** @param {Action} action @returns {Promise<ScreenResponse | undefined>} */
 async function send(action) {
   if (broken) return;
   pending++;
   const intersection = trafficLightCell;
+  /** @type {Environment} */
   const environment = {
     seed: crypto.getRandomValues(new Uint32Array(1))[0],
     highway: !new URLSearchParams(location.search).has('semestrada'),
@@ -71,14 +108,16 @@ async function send(action) {
     response = await call({ protocol_version: PROTOCOL_VERSION, action, environment });
   } catch (error) {
     pending--;
-    return fail(error);
+    fail(error);
+    return;
   }
   if (broken) return;
   record('rust', response.ms);
   const { r } = response;
-  if (r.error) {
+  if ('error' in r) {
     pending--;
-    return fail(new Error(r.error));
+    fail(new Error(r.error));
+    return;
   }
   const redo = r.traffic_light_of != null && r.traffic_light_of !== intersection;
   if (r.traffic_light_of != null) trafficLightCell = r.traffic_light_of;
@@ -108,6 +147,7 @@ async function send(action) {
   return r;
 }
 
+/** @param {Effect} effect */
 function effectOf(effect) {
   switch (effect.effect) {
     case 'center': return map.centerOn(effect.x, effect.y, effect.radius ?? undefined);
@@ -179,17 +219,18 @@ function download(name, text) {
 
 document.addEventListener('click', (event) => {
   releasePanel(event);
-  const button = event.target.closest('button');
+  const button = /** @type {Element} */ (event.target).closest('button');
   if (!button || !open) return;
+  /** @type {ButtonData & Record<string, string | undefined>} */
   const data = { ...button.dataset };
   delete data.html;
   delete data.label;
   if (data.action === 'photo') return cityPhoto();
   if (data.action === 'photo-compare') return cityPhotoCompare();
-  if (data.action === 'maps') return openMenu($('list-maps').hidden);
+  if (data.action === 'maps') return openMenu(Boolean($('list-maps').hidden));
   if (data.action === 'undo') return send({ kind: 'undo' });
-  if (data.theme) return applyTheme(data.theme);
-  if (data.sprites) { map.setSpriteMode(data.sprites); return applyControls(); }
+  if (data.theme) return applyTheme(String(data.theme));
+  if (data.sprites) { map.setSpriteMode(String(data.sprites)); return applyControls(); }
   if (data.control === 'night') { if (button.closest('#list-maps')) openMenu(false); return toggleNight(); }
   if (data.control === 'mute') { if (button.closest('#list-maps')) openMenu(false); return toggleSound(); }
   if (data.control === 'eyedropper') { if (button.closest('#list-maps')) openMenu(false); return setHudState({ eyedropper: !getHudState().eyedropper }); }
@@ -202,18 +243,20 @@ document.addEventListener('click', (event) => {
       onSandboxChange: (sandbox) => { setHudState({ sandbox }); send({ kind: 'nothing' }); },
     });
   }
-  if (data.action === 'yes-import') return $('file').click();
+  if (data.action === 'yes-import') return /** @type {HTMLInputElement} */ ($('file')).click();
   // 'sim-new' is the new-city panel button; same as confirming a new city.
-  if (data.action === 'yes-new' || data.action === 'sim-new') return send({ kind: 'new', start: data.start });
+  if (data.action === 'yes-new' || data.action === 'sim-new') return send({ kind: 'new', start: data.start != null ? String(data.start) : null });
   if (Object.keys(data).length === 0) return;
   if (button.closest('#list-maps') && data.action) openMenu(false);
   const location = button.closest('#panel') ? 'panel' : button.closest('#cards') ? 'cards' : null;
-  if (data.tool !== undefined) tool = data.tool === tool && !location ? null : data.tool;
+  if (data.tool !== undefined) tool = data.tool === tool && !location ? null : String(data.tool);
   else if (data.group !== undefined || data.map !== undefined) tool = null;
   if (data.tool !== undefined || data.group !== undefined || data.tab !== undefined) {
     setHudState({ eyedropper: false });
   }
-  const field = data.action === 'rename-district' ? $('panel-body').querySelector('[data-field="name"]').value : undefined;
+  const field = data.action === 'rename-district'
+    ? /** @type {HTMLInputElement} */ ($('panel-body').querySelector('[data-field="name"]')).value
+    : undefined;
   send({ kind: 'button', data, location, field });
 });
 
@@ -227,8 +270,8 @@ const applyTheme = (next) => {
   applyControls();
 };
 const applyControls = () => {
-  for (const b of document.querySelectorAll('[data-theme]')) b.setAttribute('aria-pressed', String(b.dataset.theme === theme));
-  for (const b of document.querySelectorAll('[data-sprites]')) b.setAttribute('aria-pressed', String(b.dataset.sprites === readSpriteMode()));
+  for (const b of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-theme]'))) b.setAttribute('aria-pressed', String(b.dataset.theme === theme));
+  for (const b of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-sprites]'))) b.setAttribute('aria-pressed', String(b.dataset.sprites === readSpriteMode()));
   const night = String(document.body.classList.contains('night'));
   const sound = String(muted());
   for (const b of document.querySelectorAll('[data-control="night"]')) b.setAttribute('aria-pressed', night);
@@ -245,17 +288,18 @@ $('confirm').onclick = async () => {
 };
 $('cancel').onclick = () => send({ kind: 'cancel' });
 $('close').onclick = () => send({ kind: 'close' });
-$('file').onchange = async () => {
-  const [file] = $('file').files;
+const fileInput = /** @type {HTMLInputElement} */ ($('file'));
+fileInput.onchange = async () => {
+  const [file] = fileInput.files;
   if (file) {
     const large = file.size > FILE_MAXIMUM;
     let content = null;
     if (!large) try { content = await file.text(); } catch { content = null; }
     send({ kind: 'import', text: content, large });
   }
-  $('file').value = '';
+  fileInput.value = '';
 };
-document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#maps')) openMenu(false); });
+document.addEventListener('pointerdown', (e) => { if (!/** @type {Element} */ (e.target).closest('#maps')) openMenu(false); });
 subscribeHudState((state) => {
   $('button-eyedropper')?.setAttribute('aria-pressed', String(Boolean(state.eyedropper)));
   document.body.classList.toggle('eyedropper', Boolean(state.eyedropper));

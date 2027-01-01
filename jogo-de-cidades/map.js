@@ -1,7 +1,33 @@
 // Map and gestures. Not sabe nothing of rules: returns cells and areas tocadas. Who draws is the renderer (WebGL2).
-import { measure } from './meter.js?v=4b71de8';
-import { createRenderer } from './renderer.js?v=4b71de8';
-import { SIDE, FIELDS, TYPES } from './constants.js?v=4b71de8';
+import { measure } from './meter.js?v=4f41149';
+import { createRenderer } from './renderer.js?v=4f41149';
+import { SIDE, FIELDS, TYPES } from './constants.js?v=4f41149';
+
+/**
+ * @typedef {import('../protocol.d.ts').Area} Area
+ * @typedef {import('../protocol.d.ts').EmergencyRoute} EmergencyRoute
+ * @typedef {import('../protocol.d.ts').LayerOverlay} LayerOverlay
+ * @typedef {import('../protocol.d.ts').MapUpdate} MapUpdate
+ * @typedef {import('../protocol.d.ts').SceneMessage} SceneMessage
+ * @typedef {import('./bridge.js').Bridge} Bridge
+ * @typedef {import('./renderer.js').Renderer} Renderer
+ * @typedef {{ area: Area | { l0: number, c0: number, l1: number, c1: number } | null, bad: boolean }} MapMark
+ * @typedef {{
+ *   update: (next: MapUpdate & { grid?: Uint8Array }) => void,
+ *   mark: (next: MapMark | null | false) => void,
+ *   swapTheme: (theme: string) => void,
+ *   setSpriteMode: (mode: string) => void,
+ *   districts: (active: boolean) => void,
+ *   overlay: (next: LayerOverlay | null | false) => void,
+ *   cars: (flow: Uint8Array) => void,
+ *   animate: (hour: number, list: EmergencyRoute[], duration: number) => void,
+ *   centerOn: (x: number, y: number, radius?: number) => void,
+ *   showRiver: () => void,
+ *   centerOnCity: () => void,
+ *   follow: (x: number, y: number) => void,
+ *   stopOfSeguir: () => void,
+ * }} CityMap
+ */
 const ZOOM_MAXIMUM = 72;
 const TAP_SLACK = 8;
 const HOLD_MS = 500;
@@ -14,29 +40,50 @@ const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
  * opcoes.hold(row, column), with the finger stopped, returns the area the use in lugar of drawing, or nothing.
  * opcoes.semPlaca() is chamada if the device not has WebGL2: the map stays in white.
  */
+/**
+ * @param {HTMLCanvasElement} canvas
+ * @param {HTMLCanvasElement} animados
+ * @param {{
+ *   bridge: () => Bridge | undefined,
+ *   theme: () => string,
+ *   withoutSign: () => void,
+ *   shape: () => string | null,
+ *   side: () => number,
+ *   hold: (row: number, column: number) => Area | null,
+ *   tap: (row: number, column: number, alt: boolean) => void,
+ *   area: (area: Area) => void,
+ * }} opcoes
+ * @returns {CityMap}
+ */
 export function createMap(canvas, animados, opcoes) {
   const webgl = canvas.getContext('webgl2', { antialias: false });
   if (!webgl) opcoes.withoutSign();
   // Without city open the renderer not draws: the bottom of map stays per account of CSS.
   if (webgl) canvas.style.background = '#24352a';
   // The renderer nasce in first use, when the bridge already carregou.
+  /** @type {Renderer | null} */
   let renderer = null;
   const rendererOf = () => (renderer ||= webgl && opcoes.bridge() && createRenderer(webgl, canvas, opcoes.bridge(), redesenhar, opcoes.theme?.()));
-  const scene = (message) => measure('scene', () => rendererOf()?.scene(message));
+  const scene = (/** @type {SceneMessage} */ message) => measure('scene', () => rendererOf()?.scene(message));
   // Who pede less movement not sees cars.
   const withoutMovement = matchMedia('(prefers-reduced-motion: reduce)');
   // Downtown of view in cells (x = column, y = row) and pixels CSS per cell.
   const view = { x: 49, y: 50, z: 32 };
   const dedos = new Map();
+  /** @type {MapUpdate & { grid: Uint8Array }} */
   let data = { grid: new Uint8Array(), buildings: [], sites: [], flow_rate: [], sewage_dirt: [], dry: 0, water_mains: [], plots: [] };
+  /** @type {MapMark | null} */
   let mark = null;
   // The marking that the renderer has, for only mandar when changes (inclui the draft of finger).
   let markInRenderer = 'null';
   // When the `data-*` of renderer were gravados by the last time.
   let written = 0;
-  let layer = null; // { type, descobertos, radius, center, bands, origens }
+  /** @type {LayerOverlay | null} */
+  let layer = null;
   let districtTint = false;
+  /** @type {Area | null} */
   let draft = null;
+  /** @type {{ pinca?: boolean, start?: { x: number, y: number }, startInMap?: { x: number, y: number }, shape?: string | null, andou?: boolean } | null} */
   let gesture = null;
   // The frame request, or 0.
   let request = 0;
@@ -110,6 +157,7 @@ export function createMap(canvas, animados, opcoes) {
       if (Math.abs(end.x - start.x) >= Math.abs(end.y - start.y)) l = li;
       else c = ci;
     }
+    /** @type {Area} */
     const area = { l0: Math.min(l, li), c0: Math.min(c, ci), l1: Math.max(l, li), c1: Math.max(c, ci) };
     // In the row, the direction of drag (start -> end): the hand single aponta for it.
     if (shape === 'row') area.direction = [Math.sign(l - li), Math.sign(c - ci)];
@@ -276,7 +324,7 @@ export function createMap(canvas, animados, opcoes) {
     },
     mark(next) {
       if (JSON.stringify(next) === JSON.stringify(mark)) return;
-      mark = next;
+      mark = next || null;
       redesenhar();
     },
     /** Swaps the theme visual without reiniciar the city. */
@@ -292,8 +340,8 @@ export function createMap(canvas, animados, opcoes) {
     },
     overlay(next) {
       if (JSON.stringify(next) === JSON.stringify(layer)) return;
-      layer = next;
-      scene({ op: 'layer', layer: next ?? null });
+      layer = next || null;
+      scene({ op: 'layer', layer });
       redesenhar();
     },
     /** The segments with trips and count cars walk neles; the renderer move the cars it same. */

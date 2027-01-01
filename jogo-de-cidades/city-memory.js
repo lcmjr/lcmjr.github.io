@@ -1,12 +1,12 @@
 // Memory of the city in the shell: photo without HUD (low PNG of the map) and
 // before/after (photo previous guardada, comparada side the side).
-import { text } from './locale.js?v=4b71de8';
+import { text } from './locale.js?v=4f41149';
 
 const KEY_BEFORE = 'game-of-cities-photo-before';
 
 function capture() {
-  const map = document.getElementById('map');
-  const vehicles = document.getElementById('vehicles');
+  const map = /** @type {HTMLCanvasElement} */ (document.getElementById('map'));
+  const vehicles = /** @type {HTMLCanvasElement | null} */ (document.getElementById('vehicles'));
   const out = document.createElement('canvas');
   out.width = map.width; out.height = map.height;
   const ctx = out.getContext('2d');
