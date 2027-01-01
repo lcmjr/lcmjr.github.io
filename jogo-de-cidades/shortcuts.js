@@ -1,6 +1,6 @@
 // Atalhos of keyboard of HUD consumindo catalog.js and state-hud.js.
-import { SHORTCUTS } from './catalog.js?v=bc70ec9';
-import { setHudState, getHudState } from './state-hud.js?v=bc70ec9';
+import { SHORTCUTS } from './catalog.js?v=19e847e';
+import { setHudState, getHudState } from './state-hud.js?v=19e847e';
 
 const $ = (id) => document.getElementById(id);
 
@@ -54,7 +54,7 @@ export function connectShortcuts({ open, toolCurrent, clearTool, send, openMenu,
     if (k === SHORTCUTS.night) return void toggleNight();
     if (k === SHORTCUTS.mute) return void toggleSound();
     if (k === SHORTCUTS.streets) return void document.querySelector('nav button[data-group="roads"]')?.click();
-    if (k === SHORTCUTS.demolish) return void document.querySelector('nav button[data-tool="Demolir"]')?.click();
+    if (k === SHORTCUTS.demolish) return void document.querySelector('nav button[data-tool="Demolish"]')?.click();
     const idx = SHORTCUTS.pillars.indexOf(k);
     if (idx !== -1) {
       const btn = document.querySelectorAll('nav button')[idx];

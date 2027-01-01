@@ -16,7 +16,7 @@ export function write(element, html) {
 // The class of the barra goes in the `span` that the contains; the of demand-high, in the parent direto.
 const barParent = (el) => (el.id === 'demand-high' ? el.parentElement : el.closest('span'));
 const escape = (s) => s.replace(/["\\]/g, '\\$&');
-const FOCUS_ATTRIBUTES = ['action', 'tool', 'branch', 'politica', 'district'];
+const FOCUS_ATTRIBUTES = ['action', 'tool', 'branch', 'policy', 'district'];
 
 function focusSelector(el, active) {
   if (!active || !el.contains(active)) return null;

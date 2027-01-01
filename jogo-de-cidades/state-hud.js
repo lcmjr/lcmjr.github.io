@@ -3,8 +3,6 @@ const state = {
   pillar: null,
   subTab: null,
   panel: null,
-  layer: null,
-  follow: false,
   eyedropper: false,
   sandbox: false,
   withoutHud: false,

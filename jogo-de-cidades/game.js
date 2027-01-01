@@ -1,21 +1,19 @@
 // Orchestration enxuta: connects the bridge WASM to modules of HUD.
-import { loadBridge } from './bridge.js?v=bc70ec9';
-import { PROTOCOL_VERSION } from './protocol.js?v=bc70ec9';
-import { createMap } from './map.js?v=bc70ec9';
-import { record, measure } from './meter.js?v=bc70ec9';
-import { toggleMuted, muted, soundBuild, soundDemolish } from './audio.js?v=bc70ec9';
-import { openMenu, dialog, writeScreen, connectPanel, markSpeed, releasePanel } from './writing.js?v=bc70ec9';
-import { connectShortcuts } from './shortcuts.js?v=bc70ec9';
-import { openCitiesDialog } from './saves-ui.js?v=bc70ec9';
-import { sandboxMode, saveSlot } from './saves.js?v=bc70ec9';
-import { subscribeHudState, setHudState, getHudState } from './state-hud.js?v=bc70ec9';
-import { connectDock, connectSheet } from './dock.js?v=bc70ec9';
-import { connectNotice } from './notice.js?v=bc70ec9';
-import { connectLayers } from './layers.js?v=bc70ec9';
-import { connectInspector } from './inspector.js?v=bc70ec9';
-import { storeTheme, readTheme, themeValid } from './themes.js?v=bc70ec9';
-import { cityPhoto, cityPhotoCompare } from './city-memory.js?v=bc70ec9';
-import { readSpriteMode } from './sprite-atlas.js?v=bc70ec9';
+import { loadBridge } from './bridge.js?v=19e847e';
+import { PROTOCOL_VERSION } from './protocol.js?v=19e847e';
+import { createMap } from './map.js?v=19e847e';
+import { record, measure } from './meter.js?v=19e847e';
+import { toggleMuted, muted, soundBuild, soundDemolish } from './audio.js?v=19e847e';
+import { openMenu, dialog, writeScreen, connectPanel, markSpeed, releasePanel } from './writing.js?v=19e847e';
+import { connectShortcuts } from './shortcuts.js?v=19e847e';
+import { openCitiesDialog } from './saves-ui.js?v=19e847e';
+import { sandboxMode, saveSlot } from './saves.js?v=19e847e';
+import { subscribeHudState, setHudState, getHudState } from './state-hud.js?v=19e847e';
+import { connectDock, connectSheet } from './dock.js?v=19e847e';
+import { connectNotice } from './notice.js?v=19e847e';
+import { storeTheme, readTheme, themeValid } from './themes.js?v=19e847e';
+import { cityPhoto, cityPhotoCompare } from './city-memory.js?v=19e847e';
+import { readSpriteMode } from './sprite-atlas.js?v=19e847e';
 
 const KEY = 'game-of-cities';
 const KEY_NIGHT = 'game-cities-night';
@@ -42,10 +40,10 @@ const map = createMap($('map'), $('vehicles'), {
       ]),
     ),
   shape: () => (open && tool && !getHudState().eyedropper ? bridge.shape(tool) : null),
-  side: () => (['Rotatoria', 'Semaforo', 'Trilho', 'Calcadao', 'Viaduto'].includes(tool) ? 1 : (last?.r.map?.side ?? 2)),
+  side: () => (['Roundabout', 'TrafficLight', 'RailTrack', 'Pedestrian', 'Viaduct'].includes(tool) ? 1 : (last?.r.map?.side ?? 2)),
   // Upgrade by stretch (Onda 4): hold about the street aplica the layer
   // (or the water main) in the street whole, without demolish.
-  hold: (row, column) => (['WaterMain', 'Coletora', 'RuaArborizada', 'Ciclovia', 'FaixaOnibus', 'RuaFeira'].includes(tool) && last ? bridge.streetWhole(last.grid, row, column) : null),
+  hold: (row, column) => (['WaterMain', 'Collector', 'TreeStreet', 'BikeLane', 'BusLane', 'MarketStreet'].includes(tool) && last ? bridge.streetWhole(last.grid, row, column) : null),
   tap: (row, column, alt) => {
     if (!open) return;
     const useEyedropper = alt || getHudState().eyedropper;
@@ -85,7 +83,7 @@ async function send(action) {
   pending--;
   if (r.saved != null) saved = r.saved;
   if (r.buttons != null) {
-    last = { r, grid: response.grid ?? last?.grid, flow: response.flow ?? last?.flow };
+    last = { r, grid: response.grid ?? last?.grid, flow_rate: response.flow ?? last?.flow };
     open = true;
     if (!redo) {
       drawingPending = {
@@ -197,8 +195,8 @@ document.addEventListener('click', (event) => {
       onSandboxChange: (sandbox) => { setHudState({ sandbox }); send({ kind: 'nothing' }); },
     });
   }
-  if (data.action === 'sim-import') return $('file').click();
-  if (data.action === 'sim-new') return send({ kind: 'new', start: data.start });
+  if (data.action === 'yes-import') return $('file').click();
+  if (data.action === 'yes-new') return send({ kind: 'new', start: data.start });
   if (Object.keys(data).length === 0) return;
   if (button.closest('#list-maps') && data.action) openMenu(false);
   const location = button.closest('#panel') ? 'panel' : button.closest('#cards') ? 'cards' : null;
@@ -207,7 +205,7 @@ document.addEventListener('click', (event) => {
   if (data.tool !== undefined || data.group !== undefined || data.tab !== undefined) {
     setHudState({ eyedropper: false });
   }
-  const field = data.action === 'renomear-bairro' ? $('panel-body').querySelector('[data-field="name"]').value : undefined;
+  const field = data.action === 'rename-district' ? $('panel-body').querySelector('[data-field="name"]').value : undefined;
   send({ kind: 'button', data, location, field });
 });
 
@@ -235,7 +233,7 @@ connectNotice(() => send({ kind: 'button', data: { action: 'notice' } }));
 $('confirm').onclick = async () => {
   const current = tool;
   const r = await send({ kind: 'confirm' });
-  if (r?.saved != null) (current === 'Demolir' ? soundDemolish : soundBuild)();
+  if (r?.saved != null) (current === 'Demolish' ? soundDemolish : soundBuild)();
 };
 $('cancel').onclick = () => send({ kind: 'cancel' });
 $('close').onclick = () => send({ kind: 'close' });
@@ -276,6 +274,4 @@ async function start() {
 connectPanel();
 connectDock();
 connectSheet();
-connectLayers();
-connectInspector();
 start();

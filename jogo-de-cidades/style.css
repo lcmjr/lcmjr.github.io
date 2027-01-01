@@ -88,7 +88,6 @@ body[data-theme="neon"] #balance { color: #3ddc84; }
 #time button[data-speed="0"][aria-pressed='true'] ~ button[data-speed="1"] { display: inline-flex; }
 #button-goal svg { width: 18px; height: 18px; flex: none; color: var(--action); }
 .month-discreet { flex: none; font-size: 12.5px; font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; padding-right: 4px; }
-#button-goal .goal-row { max-width: 100%; white-space: normal; text-align: center; line-height: 1.2; }
 #button-goal .goal-missing { font-size: 12px; font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #button-goal .goal-missing:empty { display: none; }
 
@@ -115,7 +114,7 @@ body[data-theme="construtivista"] #notice { border-radius: 8px; }
 #demand .negative { color: var(--bad); }
 #demand .negative b { background: var(--bad); }
 #demand .negative em { color: var(--bad); }
-#demand .negative em::before { content: '−'; }
+#demand .negative in::before { content: '−'; }
 #tactical-bar { position: absolute; z-index: 6; display: flex; flex-direction: column; pointer-events: auto; gap: 7px; transition: opacity 150ms ease; align-items: center; top: calc(132px + env(safe-area-inset-top)); right: 10px; }
 #button-maps { display: inline-flex; align-items: center; justify-content: center; background: var(--card); border-radius: 50%; color: var(--action); background-image: var(--mat-standard), var(--mat); background-size: var(--mat-size), auto; border: 1px solid var(--mat-edge); box-shadow: var(--power), var(--elev-1); width: 48px; height: 48px; min-width: 48px; min-height: 48px; aspect-ratio: 1; flex: none; padding: 0; }
 body[data-theme="construtivista"] #button-maps { border-radius: 8px; }
@@ -198,43 +197,39 @@ body:has(#options:not([hidden])) #demand, body:has(#legend:not([hidden])) #deman
 #cards button.with-art::before, #cards button.with-art::after { display: none; }
 #cards button::after { content: '⌂'; position: absolute; left: 0; right: 0; line-height: 1; color: rgb(255 255 255 / 92%); text-shadow: 0 2px 6px rgb(0 0 0 / 25%); pointer-events: none; filter: drop-shadow(0 3px 3px rgb(60 35 10 / 35%)); top: 20px; font-size: 40px; }
 #cards button[aria-pressed='true'] { background: var(--card-2); color: var(--text); border: 2px solid var(--action); box-shadow: var(--power), 0 6px 16px rgb(198 90 51 / 30%); }
-#cards button[data-tool*="Saude" i] .art { background: linear-gradient(135deg, #bfe6c8, #7cc79a); }
+#cards button[data-tool*="Health" i] .art { background: linear-gradient(135deg, #bfe6c8, #7cc79a); }
 #cards button[data-tool*="Posto" i] .art { background: linear-gradient(135deg, #bfe6c8, #7cc79a); }
 #cards button[data-tool*="Hospital" i] .art { background: linear-gradient(135deg, #bfe6c8, #7cc79a); }
 #cards button[data-tool*="Education" i] .art, #cards button[data-tool*="HighSchool" i] .art { background: linear-gradient(135deg, #f6d9b8, #eebd8a); }
 #cards button[data-tool*="Ensino" i] .art { background: linear-gradient(135deg, #f6d9b8, #eebd8a); }
 #cards button[data-tool*="College" i] .art { background: linear-gradient(135deg, #f6d9b8, #eebd8a); }
 #cards button[data-tool*="Escola" i] .art { background: linear-gradient(135deg, #f6d9b8, #eebd8a); }
-#cards button[data-tool*="Policia" i] .art { background: linear-gradient(135deg, #bcd8f2, #82b3e0); }
+#cards button[data-tool*="Police" i] .art { background: linear-gradient(135deg, #bcd8f2, #82b3e0); }
 #cards button[data-tool*="Bombeiro" i] .art { background: linear-gradient(135deg, #f6c4ae, #ee9678); }
-#cards button[data-tool*="Cemiterio" i] .art { background: linear-gradient(135deg, #cfdcc0, #a3bc8d); }
-#cards button[data-tool*="Crematorio" i] .art { background: linear-gradient(135deg, #cfdcc0, #a3bc8d); }
-#cards button[data-tool*="Energia" i] .art { background: linear-gradient(135deg, #f2e3a1, #e8c95c); }
-#cards button[data-tool*="Carvao" i] .art { background: linear-gradient(135deg, #f2e3a1, #e8c95c); }
-#cards button[data-tool*="Eolica" i] .art { background: linear-gradient(135deg, #f2e3a1, #e8c95c); }
-#cards button[data-tool*="Agua" i] .art { background: linear-gradient(135deg, #b5dff2, #6fb9dd); }
-#cards button[data-tool*="Esgoto" i] .art { background: linear-gradient(135deg, #b5dff2, #6fb9dd); }
-#cards button[data-tool*="Lixo" i] .art { background: linear-gradient(135deg, #cdeac0, #93cc7d); }
-#cards button[data-tool*="Aterro" i] .art { background: linear-gradient(135deg, #cdeac0, #93cc7d); }
-#cards button[data-tool*="Reciclagem" i] .art { background: linear-gradient(135deg, #cdeac0, #93cc7d); }
+#cards button[data-tool*="Cemetery" i] .art { background: linear-gradient(135deg, #cfdcc0, #a3bc8d); }
+#cards button[data-tool*="Crematorium" i] .art { background: linear-gradient(135deg, #cfdcc0, #a3bc8d); }
+#cards button[data-tool*="Power" i] .art { background: linear-gradient(135deg, #f2e3a1, #e8c95c); }
+#cards button[data-tool*="Coal" i] .art { background: linear-gradient(135deg, #f2e3a1, #e8c95c); }
+#cards button[data-tool*="Wind" i] .art { background: linear-gradient(135deg, #f2e3a1, #e8c95c); }
+#cards button[data-tool*="Water" i] .art { background: linear-gradient(135deg, #b5dff2, #6fb9dd); }
+#cards button[data-tool*="Sewage" i] .art { background: linear-gradient(135deg, #b5dff2, #6fb9dd); }
+#cards button[data-tool*="Waste" i] .art { background: linear-gradient(135deg, #cdeac0, #93cc7d); }
+#cards button[data-tool*="Landfill" i] .art { background: linear-gradient(135deg, #cdeac0, #93cc7d); }
+#cards button[data-tool*="Recycling" i] .art { background: linear-gradient(135deg, #cdeac0, #93cc7d); }
 #cards button small:first-of-type { font-weight: 600; text-align: center; min-height: 28px; margin-top: 2px; padding: 0 1px; font-size: 11px; line-height: 1.28; overflow-wrap: break-word; }
 /* Sub-tab active in same style of pause: base, edge and text in color of action. */
 #options > .sub-tabs button[aria-pressed='true'] { color: var(--action); border-color: var(--action); box-shadow: var(--power), inset 0 0 0 1px var(--action), var(--elev-1); }
-#cards button[data-tool^="Moradia"] .art { background: linear-gradient(135deg, #b7e3ae, #6fbf73); }
-#cards button[data-tool^="Comercio"] .art { background: linear-gradient(135deg, #aed6f2, #5f9fd6); }
-#cards button[data-tool^="Industria"] .art { background: linear-gradient(135deg, #f6cf9a, #e09a4e); }
-#cards button[data-tool^="Bairro"] { font-size: 22px; flex-basis: 104px; min-height: 120px; }
-#cards button[data-tool^="Bairro"] .art { height: 56px; background: linear-gradient(135deg, #d9c7f2, #a583d9); }
-#cards button[data-tool="BairroApagar"] { font-size: 15px; }
-#cards button[data-tool="Parque"] .art { background: linear-gradient(135deg, #c4ecc0, #7cc47f); }
-#cards button[data-tool="Praca"] .art { background: linear-gradient(135deg, #c4ecc0, #7cc47f); }
-#cards button[data-tool="Garagem"] .art { background: linear-gradient(135deg, #b8e6e0, #5fb8ad); }
-#cards button[data-tool="Trilho"] .art { background: linear-gradient(135deg, #b8e6e0, #5fb8ad); }
+#cards button[data-tool^="Housing"] .art { background: linear-gradient(135deg, #b7e3ae, #6fbf73); }
+#cards button[data-tool^="Commerce"] .art { background: linear-gradient(135deg, #aed6f2, #5f9fd6); }
+#cards button[data-tool^="Industry"] .art { background: linear-gradient(135deg, #f6cf9a, #e09a4e); }
+#cards button[data-tool^="District"] { font-size: 22px; flex-basis: 104px; min-height: 120px; }
+#cards button[data-tool^="District"] .art { height: 56px; background: linear-gradient(135deg, #d9c7f2, #a583d9); }
+#cards button[data-tool="DistrictErase"] { font-size: 15px; }
+#cards button[data-tool="RailTrack"] .art { background: linear-gradient(135deg, #b8e6e0, #5fb8ad); }
 #cards button[data-tool="Metro"] .art { background: linear-gradient(135deg, #b8e6e0, #5fb8ad); }
-#cards button[data-tool="TerminalDeCarga"] .art { background: linear-gradient(135deg, #b8e6e0, #5fb8ad); }
-#cards button[data-tool="Captacao"] .art, #cards button[data-tool="Reservatorio"] .art, #cards button[data-tool="Manutencao"] .art, #cards button[data-tool="WaterMain"] .art { background: linear-gradient(135deg, #b5dff2, #6fb9dd); }
-#cards button[data-tool="Subestacao"] .art { background: linear-gradient(135deg, #f2e3a1, #e8c95c); }
-#cards button[data-tool="rua"] .art, #cards button[data-tool="Avenida"] .art, #cards button[data-tool="MaoUnica"] .art, #cards button[data-tool="Calcadao"] .art, #cards button[data-tool="Rotatoria"] .art, #cards button[data-tool="Semaforo"] .art { background: linear-gradient(135deg, #d9e6c8, #a9c48a); }
+#cards button[data-tool="CargoTerminal"] .art { background: linear-gradient(135deg, #b8e6e0, #5fb8ad); }
+#cards button[data-tool="Upkeep"] .art, #cards button[data-tool="WaterMain"] .art { background: linear-gradient(135deg, #b5dff2, #6fb9dd); }
+#cards button[data-tool="Avenue"] .art, #cards button[data-tool="OneWay"] .art, #cards button[data-tool="Pedestrian"] .art, #cards button[data-tool="Roundabout"] .art, #cards button[data-tool="TrafficLight"] .art { background: linear-gradient(135deg, #d9e6c8, #a9c48a); }
 .sheet-handle { flex: 1; align-self: stretch; min-height: 44px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; }
 .sheet-handle::before { content: ''; display: block; width: 52px; height: 5px; margin: 0 auto; border-radius: 999px; background: var(--action); opacity: 0.75; box-shadow: inset 0 1px 0 rgb(255 255 255 / 50%); }
 .sheet-head-panel { position: relative; min-height: 52px; padding-top: 14px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
@@ -256,11 +251,11 @@ body:has(#options:not([hidden])) #demand, body:has(#legend:not([hidden])) #deman
 #cards .name { display: block; padding: 0 1px; overflow: hidden; min-height: 36px; font-size: 15px; }
 #cards button small.account { align-self: stretch; display: flex; align-items: center; justify-content: center; border-radius: 999px; text-align: center; background: linear-gradient(180deg, #f3e2c2, #ecd7ae); box-shadow: inset 0 1px 0 rgb(255 255 255 / 80%), inset 0 -1px 3px rgb(160 110 60 / 25%); font-weight: 800; color: #7a4a1e; min-height: 34px; margin-top: 6px; padding: 5px 6px; font-size: 12px; white-space: nowrap; line-height: 1.3; }
 #cards button small.shortage { min-height: 0; padding: 0 2px; font-weight: 700; line-height: 1.3; color: var(--gold); font-size: 12px; margin-top: 6px; }
-#cards button[data-tool^="Bairro"] .name { min-height: 0; }
+#cards button[data-tool^="District"] .name { min-height: 0; }
 #options > button small { overflow-wrap: break-word; }
 #cards button small.info { min-height: 34px; margin-top: 3px; padding: 0 1px; font-size: 12.5px; font-weight: 650; line-height: 1.35; color: var(--text); overflow-wrap: break-word; }
 #cards button small.detail { min-height: 17px; margin-top: 2px; padding: 0 1px; font-size: 12px; font-weight: 600; line-height: 1.35; color: var(--muted); overflow-wrap: break-word; }
-#cards button[data-action="bairros"] { flex-basis: 104px; min-height: 120px; }
+#cards button[data-action="districts"] { flex-basis: 104px; min-height: 120px; }
 
 /* Panel */
 #panel:not([hidden]) { animation: sheet-rises 180ms ease-out; }

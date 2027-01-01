@@ -1,5 +1,5 @@
 // Sprites 2.5D of infraestrutura: power, water, sewage and waste.
-import { stripedChimney, silo, tank, sign } from './sprites-industry.js?v=bc70ec9';
+import { stripedChimney, silo, tank, sign } from './sprites-industry.js?v=19e847e';
 
 export function drawingsInfra({ box25d, tree, baseLand }) {
   return {
@@ -134,7 +134,7 @@ export function drawingsInfra({ box25d, tree, baseLand }) {
       ctx.beginPath(); ctx.moveTo(90, 104); ctx.lineTo(100, 108); ctx.stroke();
       box25d(ctx, 100, 62, 42, 28, 16, { wall: '#f0f9ff', shadow: '#bae6fd', cap: '#0369a1', windows: 2 });
     },
-    srv_Despejo(ctx) {
+    srv_Discharge(ctx) {
       baseLand(ctx, '#5b7a6e');
       box25d(ctx, 18, 72, 62, 52, 28, { wall: '#d6c3a3', shadow: '#a98f68', cap: '#6d4c1d', windows: 2 });
       // Pipe thick saindo pro river, with the water of river the right.
@@ -148,7 +148,7 @@ export function drawingsInfra({ box25d, tree, baseLand }) {
       ctx.fillStyle = '#8d6e3f';
       ctx.beginPath(); ctx.ellipse(132, 98, 12, 8, 0, 0, Math.PI * 2); ctx.fill();
     },
-    srv_Tratamento(ctx) {
+    srv_Treatment(ctx) {
       baseLand(ctx, '#5e7a5a'); tank(ctx, 48, 82, 26, '#8d6e3f'); tank(ctx, 104, 82, 26, '#38bdf8');
       box25d(ctx, 44, 116, 72, 26, 18, { wall: '#e7f5e9', shadow: '#a7c4a0', cap: '#3d6b3a', windows: 3 });
     },

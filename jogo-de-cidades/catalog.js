@@ -11,23 +11,23 @@ export const PILLARS = [
         "labelKey": "catalog.tab.roads",
         "tools": [
           "street",
-          "Coletora",
-          "Avenida",
-          "MaoUnica",
-          "RuaArborizada",
-          "Ciclovia",
-          "FaixaOnibus",
-          "RuaFeira",
-          "Calcadao"
+          "Collector",
+          "Avenue",
+          "OneWay",
+          "TreeStreet",
+          "BikeLane",
+          "BusLane",
+          "MarketStreet",
+          "Pedestrian"
         ]
       },
       {
         "id": "roads-intersections",
         "labelKey": "catalog.tab.roads-intersections",
         "tools": [
-          "Rotatoria",
-          "Semaforo",
-          "Viaduto"
+          "Roundabout",
+          "TrafficLight",
+          "Viaduct"
         ]
       }
     ]
@@ -42,45 +42,45 @@ export const PILLARS = [
         "id": "zones",
         "labelKey": "catalog.tab.zones",
         "tools": [
-          "Moradia",
-          "MoradiaMedia",
-          "MoradiaAlta",
-          "Comercio",
-          "ComercioAlta",
-          "Industria"
+          "Housing",
+          "HousingMedium",
+          "HousingHigh",
+          "Commerce",
+          "CommerceHigh",
+          "Industry"
         ]
       },
       {
         "id": "zones-specialized",
         "labelKey": "catalog.tab.zones-specialized",
         "tools": [
-          "ComercioEscritorio",
-          "ComercioHotel",
-          "IndustriaFazenda",
-          "IndustriaAlimentos",
-          "IndustriaMadeireira",
-          "IndustriaMoveis",
-          "ComercioBairro",
-          "UsoMisto",
-          "CentroHistorico",
-          "IndustriaPesada",
-          "Logistica",
-          "Preservacao"
+          "CommerceOffice",
+          "CommerceHotel",
+          "IndustryFarm",
+          "IndustryFood",
+          "IndustrySawmill",
+          "IndustryFurniture",
+          "CommerceNeighborhood",
+          "MixedUse",
+          "HistoricCenter",
+          "IndustryHeavy",
+          "Logistics",
+          "Preservation"
         ]
       },
       {
         "id": "districts",
         "labelKey": "catalog.tab.districts",
         "tools": [
-          "Bairro1",
-          "Bairro2",
-          "Bairro3",
-          "Bairro4",
-          "Bairro5",
-          "Bairro6",
-          "Bairro7",
-          "Bairro8",
-          "BairroApagar"
+          "District1",
+          "District2",
+          "District3",
+          "District4",
+          "District5",
+          "District6",
+          "District7",
+          "District8",
+          "DistrictErase"
         ]
       }
     ]
@@ -120,8 +120,8 @@ export const PILLARS = [
         "id": "infra-sewage",
         "labelKey": "catalog.tab.infra-sewage",
         "tools": [
-          "Despejo",
-          "Tratamento"
+          "Discharge",
+          "Treatment"
         ]
       },
       {
@@ -149,7 +149,7 @@ export const PILLARS = [
         "id": "services-health",
         "labelKey": "catalog.tab.services-health",
         "tools": [
-          "PostHealth",
+          "HealthPost",
           "Health",
           "FamilyHealth",
           "UrgentCare",
@@ -179,7 +179,7 @@ export const PILLARS = [
           "Police",
           "PoliceStation",
           "TrafficGuard",
-          "PostFirefighters",
+          "FirefightersPost",
           "Firefighters",
           "CivilDefense"
         ]
@@ -221,14 +221,14 @@ export const PILLARS = [
         "id": "transport-cargo",
         "labelKey": "catalog.tab.transport-cargo",
         "tools": [
-          "TerminalOfCargo"
+          "CargoTerminal"
         ]
       },
       {
         "id": "transport-rails",
         "labelKey": "catalog.tab.transport-rails",
         "tools": [
-          "Trilho",
+          "RailTrack",
           "Metro",
           "BrtStation",
           "PassengerStation",
@@ -241,7 +241,7 @@ export const PILLARS = [
     "id": "demolish",
     "labelKey": "catalog.pillar.demolish",
     "shortcut": "6",
-    "tool": "Demolir",
+    "tool": "Demolish",
     "subTabs": []
   }
 ];

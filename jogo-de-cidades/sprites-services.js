@@ -1,6 +1,6 @@
 // Sprites 2.5D of buildings of service (2 × 2) style Cities: Skylines.
-import { stripedChimney, sign, drawingsIndustry } from './sprites-industry.js?v=bc70ec9';
-import { drawingsInfra } from './sprites-infra.js?v=bc70ec9';
+import { stripedChimney, sign, drawingsIndustry } from './sprites-industry.js?v=19e847e';
+import { drawingsInfra } from './sprites-infra.js?v=19e847e';
 
 function cruz(ctx, cx, cy, r, color = '#dc2626') {
   ctx.fillStyle = color;
@@ -280,7 +280,7 @@ export function drawingsServices({ box25d, roofTwoWaters, tree, baseLand }) {
       ctx.strokeStyle = '#4c1d95'; ctx.lineWidth = 2; ctx.stroke();
       sign(ctx, 80, 52, '#ede9fe', 'F');
     },
-    srv_EscolaCompleta(ctx) {
+    srv_CompleteSchool(ctx) {
       baseLand(ctx, '#699c58'); box25d(ctx, 16, 72, 62, 58, 34, { wall: '#fef3c7', shadow: '#d6c38d', cap: '#c2410c', windows: 3 }); box25d(ctx, 84, 72, 62, 58, 42, { wall: '#dbeafe', shadow: '#93c5fd', cap: '#1d4ed8', windows: 3 });
       tree(ctx, 80, 132, 11);
     },
@@ -313,14 +313,14 @@ export function drawingsServices({ box25d, roofTwoWaters, tree, baseLand }) {
         ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
       }
     },
-    srv_TerminalDeCarga(ctx) {
+    srv_CargoTerminal(ctx) {
       baseLand(ctx, '#6e6257'); box25d(ctx, 16, 70, 128, 58, 32, { wall: '#d7ccc8', shadow: '#a1887f', cap: '#4e342e', windows: 4 });
       for (const [x, c] of [[28, '#2563eb'], [62, '#dc2626'], [96, '#16a34a']]) {
       ctx.fillStyle = c; ctx.fillRect(x, 112, 30, 18); ctx.fillStyle = 'rgba(255,255,255,0.35)';
         for (let i = 4; i < 30; i += 7) ctx.fillRect(x + i, 114, 3, 14);
       }
     },
-    srv_PostoSaude(ctx) {
+    srv_HealthPost(ctx) {
       baseLand(ctx, '#cbd5e1'); box25d(ctx, 36, 78, 88, 50, 32, { wall: '#ffffff', shadow: '#cbd5e1', cap: '#fca5a5', windows: 4, bands: true, colorWindow: '#7dd3fc' }); cruz(ctx, 80, 71, 14);
     },
     srv_police_post(ctx) {
@@ -338,7 +338,7 @@ export function drawingsServices({ box25d, roofTwoWaters, tree, baseLand }) {
       }
       ctx.closePath(); ctx.fill();
     },
-    srv_PostoBombeiros(ctx) {
+    srv_FirefightersPost(ctx) {
       baseLand(ctx, '#94a3b8'); box25d(ctx, 36, 78, 88, 50, 30, { wall: '#b91c1c', shadow: '#7f1d1d', cap: '#dc2626', windows: 3, colorWindow: '#fef08a' }); ctx.fillStyle = '#1e293b';
       ctx.fillRect(52, 106, 24, 22); ctx.fillRect(86, 106, 24, 22);
     },

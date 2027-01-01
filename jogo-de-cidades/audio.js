@@ -56,8 +56,3 @@ function tone(freq, duration = 0.08, type = 'sine', gain = 0.04) {
 
 export const soundBuild = () => tone(320, 0.07, 'triangle', 0.05);
 export const soundDemolish = () => tone(140, 0.12, 'sawtooth', 0.04);
-export const soundLevel = () => {
-  tone(523, 0.08, 'sine', 0.04);
-  setTimeout(() => tone(659, 0.12, 'sine', 0.04), 70);
-};
-export const soundAlert = () => tone(440, 0.16, 'square', 0.03);

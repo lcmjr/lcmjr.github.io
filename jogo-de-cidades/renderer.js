@@ -1,9 +1,9 @@
 // Drawing of map by the sign (WebGL2). Receives the list of pieces of Rust and draws each one as rectangle.
 // Not sabe of street, zone nem building: only of pieces, of camera and of sheet of letters and icons.
-import { ICONS } from './icons.js?v=bc70ec9';
-import { paintSprites } from './sprites.js?v=bc70ec9';
-import { THEMES, themeValid, THEME_STANDARD } from './themes.js?v=bc70ec9';
-import { readSpriteMode, storeSpriteMode, loadSpriteAtlas, SPRITES_Y } from './sprite-atlas.js?v=bc70ec9';
+import { ICONS } from './icons.js?v=19e847e';
+import { paintSprites } from './sprites.js?v=19e847e';
+import { THEMES, themeValid, THEME_STANDARD } from './themes.js?v=19e847e';
+import { readSpriteMode, storeSpriteMode, loadSpriteAtlas, SPRITES_Y } from './sprite-atlas.js?v=19e847e';
 
 // `?semdesenho` not sends nothing to the sign: only the tests of panel use, without cost of drawing.
 const withoutDrawing = new URLSearchParams(location.search).has('semdesenho');
@@ -293,7 +293,7 @@ export function createRenderer(gl, canvas, bridge, toRestaurar, themeInitial = T
   });
   canvas.addEventListener('webglcontextrestored', () => {
     sign = assembleSign(gl, sheet, theme);
-    // The list fixa of Rust continues valendo: is only mandar of new.
+    // The list fixa of Rust continues in_force: is only mandar of new.
     sign.send(sign.fixa, bridge.list(0), gl.STATIC_DRAW);
     toRestaurar();
   });

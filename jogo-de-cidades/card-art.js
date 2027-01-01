@@ -3,28 +3,28 @@
 // without building (roads, districts, water_main) earns drawing own simple.
 // The HTML of card comes of Rust and is reescrito; the arte enters per up,
 // one time per card (class `with-arte`), the leave of dock.js.
-import { paintSprite } from './sprites.js?v=bc70ec9';
-import { readTheme } from './themes.js?v=bc70ec9';
+import { paintSprite } from './sprites.js?v=19e847e';
+import { readTheme } from './themes.js?v=19e847e';
 
 // Tool -> sprite, when not is the `srv_<Ferramenta>` of services.
 const SPRITE_OF_CARD = {
-  Moradia: 'house_1', MoradiaAlta: 'res3_0',
-  Comercio: 'shop_1', ComercioAlta: 'com3_0', Industria: 'ind2_0',
-  ComercioEscritorio: 'esc_0', ComercioHotel: 'hotel_0',
-  IndustriaFazenda: 'farm_0', IndustriaAlimentos: 'foods_0',
-  IndustriaMadeireira: 'sawmill_0', IndustriaMoveis: 'furniture_0',
-  Trilho: 'srv_station', Metro: 'srv_Metro',
+  Housing: 'house_1', HousingHigh: 'res3_0',
+  Commerce: 'shop_1', CommerceHigh: 'com3_0', Industry: 'ind2_0',
+  CommerceOffice: 'esc_0', CommerceHotel: 'hotel_0',
+  IndustryFarm: 'farm_0', IndustryFood: 'foods_0',
+  IndustrySawmill: 'sawmill_0', IndustryFurniture: 'furniture_0',
+  RailTrack: 'srv_station', Metro: 'srv_Metro',
   Power: 'srv_power', Coal: 'srv_coal', Wind: 'srv_wind', Substation: 'srv_substation',
   Water: 'srv_water', Intake: 'srv_intake', Reservoir: 'srv_reservoir', Upkeep: 'srv_upkeep',
-  Despejo: 'srv_Despejo', Discharge: 'srv_Despejo', Tratamento: 'srv_Tratamento', Treatment: 'srv_Tratamento',
+  Discharge: 'srv_Discharge', Treatment: 'srv_Treatment',
   Waste: 'srv_waste', Landfill: 'srv_landfill', Incinerator: 'srv_incinerator', Recycling: 'srv_recycling',
-  Health: 'srv_health', HealthPost: 'srv_PostoSaude', PostHealth: 'srv_PostoSaude', PostoSaude: 'srv_PostoSaude',
-  Cemetery: 'srv_cemetery', Crematorium: 'srv_crematorium', Crematorio: 'srv_crematorium',
+  Health: 'srv_health', HealthPost: 'srv_HealthPost',
+  Cemetery: 'srv_cemetery', Crematorium: 'srv_crematorium',
   Education: 'srv_education', HighSchool: 'srv_high_school', College: 'srv_college',
   Police: 'srv_police', PolicePost: 'srv_police_post',
-  Firefighters: 'srv_firefighters', FirefightersPost: 'srv_PostoBombeiros', PostFirefighters: 'srv_PostoBombeiros',
-  Park: 'srv_park', Parque: 'srv_park', Square: 'srv_square', Praca: 'srv_square',
-  Garage: 'srv_garage', Garagem: 'srv_garage', TerminalDeCarga: 'srv_TerminalDeCarga', TerminalOfCargo: 'srv_TerminalDeCarga', CargoTerminal: 'srv_TerminalDeCarga',
+  Firefighters: 'srv_firefighters', FirefightersPost: 'srv_FirefightersPost',
+  Park: 'srv_park', Square: 'srv_square',
+  Garage: 'srv_garage', CargoTerminal: 'srv_CargoTerminal',
   Daycare: 'srv_Daycare', FamilyHealth: 'srv_FamilyHealth', Library: 'srv_Library',
   SportsCourt: 'srv_SportsCourt', StreetMarket: 'srv_StreetMarket', TrafficGuard: 'srv_TrafficGuard',
   UrgentCare: 'srv_UrgentCare', FullTimeSchool: 'srv_FullTimeSchool',
@@ -36,8 +36,8 @@ const SPRITE_OF_CARD = {
   TechPark: 'srv_TechPark', UniversityHospital: 'srv_UniversityHospital',
   TheaterConvention: 'srv_TheaterConvention', WaterfrontPark: 'srv_WaterfrontPark',
   RegionalAirport: 'srv_RegionalAirport',
-  MoradiaMedia: 'res3_0', ComercioBairro: 'shop_1', UsoMisto: 'com3_0', CentroHistorico: 'hotel_0',
-  IndustriaPesada: 'ind2_0', Logistica: 'srv_TerminalDeCarga', Preservacao: 'srv_park',
+  HousingMedium: 'res3_0', CommerceNeighborhood: 'shop_1', MixedUse: 'com3_0', HistoricCenter: 'hotel_0',
+  IndustryHeavy: 'ind2_0', Logistics: 'srv_CargoTerminal', Preservation: 'srv_park',
 };
 // Tintas of districts, at mesmas of map (renderer/land.rs).
 const TINTS = ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#009688', '#1e88e5', '#8e24aa', '#ec407a'];
@@ -88,7 +88,7 @@ function road(ctx, tool) {
   const asphalt = '#4b5563';
   const sidewalk = '#d6c9ae';
   const band = (x, y, w, h) => { ctx.fillStyle = '#f8fafc'; ctx.fillRect(x, y, w, h); };
-  if (tool === 'Calcadao') {
+  if (tool === 'Pedestrian') {
     ctx.fillStyle = '#e8dcc0'; ctx.fillRect(8, 6, 116, 76);
     ctx.strokeStyle = 'rgb(150 120 80 / 35%)'; ctx.lineWidth = 1;
     for (let x = 8; x <= 124; x += 14.5) { ctx.beginPath(); ctx.moveTo(x, 6); ctx.lineTo(x, 82); ctx.stroke(); }
@@ -100,7 +100,7 @@ function road(ctx, tool) {
     ctx.fillStyle = '#92400e'; ctx.fillRect(52, 40, 28, 5);
     return;
   }
-  if (tool === 'Rotatoria') {
+  if (tool === 'Roundabout') {
     ctx.fillStyle = sidewalk; ctx.fillRect(8, 6, 116, 76);
     ctx.fillStyle = asphalt;
     ctx.fillRect(56, 6, 20, 76); ctx.fillRect(8, 34, 116, 20);
@@ -111,7 +111,7 @@ function road(ctx, tool) {
     ctx.beginPath(); ctx.arc(66, 44, 23, 0, Math.PI * 2); ctx.stroke();
     return;
   }
-  if (tool === 'Semaforo') {
+  if (tool === 'TrafficLight') {
     ctx.fillStyle = sidewalk; ctx.fillRect(8, 6, 116, 76);
     ctx.fillStyle = asphalt;
     ctx.fillRect(48, 6, 36, 76); ctx.fillRect(8, 28, 116, 32);
@@ -123,19 +123,19 @@ function road(ctx, tool) {
     }
     return;
   }
-  if (tool === 'RuaArborizada' || tool === 'RuaFeira') {
-    ctx.fillStyle = tool === 'RuaFeira' ? '#e8d9a8' : '#5b6b52'; ctx.fillRect(8, 6, 116, 76);
+  if (tool === 'TreeStreet' || tool === 'MarketStreet') {
+    ctx.fillStyle = tool === 'MarketStreet' ? '#e8d9a8' : '#5b6b52'; ctx.fillRect(8, 6, 116, 76);
     ctx.fillStyle = asphalt; ctx.fillRect(44, 6, 44, 76);
     for (const [x, y] of [[24, 24], [108, 24], [24, 66], [108, 66]]) {
       ctx.fillStyle = '#357338'; ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#529b47'; ctx.beginPath(); ctx.arc(x - 3, y - 3, 8, 0, Math.PI * 2); ctx.fill();
     }
-    if (tool === 'RuaFeira') {
+    if (tool === 'MarketStreet') {
       for (const [x, c] of [[52, '#dc2626'], [70, '#16a34a']]) { ctx.fillStyle = c; ctx.fillRect(x, 36, 14, 14); }
     }
     return;
   }
-  if (tool === 'Viaduto') {
+  if (tool === 'Viaduct') {
     ctx.fillStyle = sidewalk; ctx.fillRect(8, 6, 116, 76);
     ctx.fillStyle = asphalt; ctx.fillRect(48, 6, 36, 76); ctx.fillRect(8, 28, 116, 32);
     ctx.fillStyle = '#d6d3d1'; ctx.fillRect(20, 38, 92, 12);
@@ -143,18 +143,18 @@ function road(ctx, tool) {
     for (const x of [28, 62, 96]) { ctx.fillStyle = '#a8a29e'; ctx.fillRect(x, 54, 6, 22); }
     return;
   }
-  const width = tool === 'Avenida' ? 76 : tool === 'Coletora' ? 60 : 44;
+  const width = tool === 'Avenue' ? 76 : tool === 'Collector' ? 60 : 44;
   const x = (132 - width) / 2;
   ctx.fillStyle = sidewalk; ctx.fillRect(x - 9, 6, width + 18, 76);
   ctx.fillStyle = asphalt; ctx.fillRect(x, 6, width, 76);
-  if (tool === 'Avenida') {
+  if (tool === 'Avenue') {
     ctx.fillStyle = '#5da24a'; ctx.fillRect(62, 6, 8, 76);
     for (const fx of [46, 84]) for (let y = 10; y < 80; y += 14) band(fx, y, 2.5, 7);
-  } else if (tool === 'Ciclovia' || tool === 'FaixaOnibus') {
-    ctx.fillStyle = tool === 'Ciclovia' ? '#2e6e54' : '#3a4a6e'; ctx.fillRect(x, 6, width, 76);
-    ctx.fillStyle = tool === 'Ciclovia' ? '#4ade80' : '#93c5fd'; ctx.fillRect(62, 6, 8, 76);
+  } else if (tool === 'BikeLane' || tool === 'BusLane') {
+    ctx.fillStyle = tool === 'BikeLane' ? '#2e6e54' : '#3a4a6e'; ctx.fillRect(x, 6, width, 76);
+    ctx.fillStyle = tool === 'BikeLane' ? '#4ade80' : '#93c5fd'; ctx.fillRect(62, 6, 8, 76);
     for (let y = 10; y < 80; y += 14) band(65, y, 2.5, 7);
-  } else if (tool === 'MaoUnica') {
+  } else if (tool === 'OneWay') {
     ctx.fillStyle = '#f8fafc';
     for (const y of [22, 50]) {
       ctx.beginPath();
@@ -168,7 +168,7 @@ function road(ctx, tool) {
 }
 
 function district(ctx, tool) {
-  const number = Number(tool.slice(6));
+  const number = Number(tool.slice(8));
   const color = TINTS[number - 1] || '#9ca3af';
   ctx.beginPath();
   ctx.moveTo(66, 10); ctx.lineTo(118, 44); ctx.lineTo(66, 78); ctx.lineTo(14, 44);
@@ -178,7 +178,7 @@ function district(ctx, tool) {
   ctx.strokeStyle = 'rgb(255 253 247 / 75%)'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.moveTo(40, 27); ctx.lineTo(92, 61); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(92, 27); ctx.lineTo(40, 61); ctx.stroke();
-  if (tool === 'BairroApagar') {
+  if (tool === 'DistrictErase') {
     ctx.strokeStyle = '#b91c1c'; ctx.lineWidth = 7; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(50, 28); ctx.lineTo(82, 60); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(82, 28); ctx.lineTo(50, 60); ctx.stroke();
@@ -201,9 +201,9 @@ function waterMain(ctx) {
 }
 
 const OWN_DRAWING = {
-  street: road, Avenida: road, MaoUnica: road, Calcadao: road,
-  Rotatoria: road, Semaforo: road, WaterMain: waterMain,
-  Coletora: road, RuaArborizada: road, Ciclovia: road, FaixaOnibus: road, RuaFeira: road, Viaduto: road,
+  street: road, Avenue: road, OneWay: road, Pedestrian: road,
+  Roundabout: road, TrafficLight: road, WaterMain: waterMain,
+  Collector: road, TreeStreet: road, BikeLane: road, BusLane: road, MarketStreet: road, Viaduct: road,
 };
 
 /** Paints the arte of cards still without arte inside of `#opcoes`. */
@@ -218,7 +218,7 @@ export function paintArt(options) {
     canvas.setAttribute('aria-hidden', 'true');
     const ctx = canvas.getContext('2d');
     let painted = drawSprite(ctx, SPRITE_OF_CARD[tool] || `srv_${tool}`, theme);
-    if (!painted && tool.startsWith('Bairro')) {
+    if (!painted && tool.startsWith('District')) {
       ctx.scale(2, 2); district(ctx, tool); painted = true;
     } else if (!painted && OWN_DRAWING[tool]) {
       ctx.scale(2, 2); OWN_DRAWING[tool](ctx, tool); painted = true;
