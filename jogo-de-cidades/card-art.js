@@ -6,9 +6,10 @@
 // (roads, districts, water main) get their own simple drawing. Card HTML
 // comes from Rust and is rewritten; art is prepended once per card (class
 // `with-art`) from dock.js.
-import { paintSprite } from './sprites.js?v=6e12300';
-import { readTheme, themeValid } from './themes.js?v=6e12300';
-import { readSpriteMode } from './sprite-atlas.js?v=6e12300';
+import { paintSprite } from './sprites.js?v=0f4338e';
+import { readTheme, themeValid } from './themes.js?v=0f4338e';
+import { readSpriteMode } from './sprite-atlas.js?v=0f4338e';
+import { DISTRICT_TINTS } from './constants.js?v=0f4338e';
 
 // Tool -> sprite, when not is the `srv_<Ferramenta>` of services.
 const SPRITE_OF_CARD = {
@@ -43,8 +44,6 @@ const SPRITE_OF_CARD = {
   HousingMedium: 'res3_0', CommerceNeighborhood: 'shop_1', MixedUse: 'com3_0', HistoricCenter: 'hotel_0',
   IndustryHeavy: 'ind2_0', Logistics: 'srv_CargoTerminal', Preservation: 'srv_park',
 };
-// Tintas of districts, at mesmas of map (renderer/land.rs).
-const TINTS = ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#009688', '#1e88e5', '#8e24aa', '#ec407a'];
 
 const cache = new Map();
 
@@ -85,8 +84,8 @@ function loadThemeAtlas(theme) {
     try {
       const base = `assets/${themeValid(theme)}/atlas`;
       const [manifest, bitmap] = await Promise.all([
-        fetch(`${base}.json?v=6e12300`).then((r) => (r.ok ? r.json() : null)),
-        fetch(`${base}.png?v=6e12300`)
+        fetch(`${base}.json?v=0f4338e`).then((r) => (r.ok ? r.json() : null)),
+        fetch(`${base}.png?v=0f4338e`)
           .then((r) => (r.ok ? r.blob() : null))
           .then((blob) => (blob ? createImageBitmap(blob) : null)),
       ]);
@@ -228,7 +227,7 @@ function road(ctx, tool) {
 
 function district(ctx, tool) {
   const number = Number(tool.slice(8));
-  const color = TINTS[number - 1] || '#9ca3af';
+  const color = DISTRICT_TINTS[number - 1] || '#9ca3af';
   ctx.beginPath();
   ctx.moveTo(66, 10); ctx.lineTo(118, 44); ctx.lineTo(66, 78); ctx.lineTo(14, 44);
   ctx.closePath();

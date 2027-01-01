@@ -1,26 +1,26 @@
 // Orchestration enxuta: connects the bridge WASM to modules of HUD.
-import { loadBridge } from './bridge.js?v=6e12300';
-import { PROTOCOL_VERSION } from './protocol.js?v=6e12300';
-import { createMap } from './map.js?v=6e12300';
-import { record, measure } from './meter.js?v=6e12300';
-import { toggleMuted, muted, soundBuild, soundDemolish } from './audio.js?v=6e12300';
-import { openMenu, dialog, writeScreen, connectPanel, markSpeed, releasePanel } from './writing.js?v=6e12300';
-import { connectShortcuts } from './shortcuts.js?v=6e12300';
-import { openCitiesDialog } from './saves-ui.js?v=6e12300';
-import { sandboxMode, openCurrentSave, autosaveCurrent } from './saves.js?v=6e12300';
-import { subscribeHudState, setHudState, getHudState } from './state-hud.js?v=6e12300';
-import { connectDock, connectSheet } from './dock.js?v=6e12300';
-import { connectNotice } from './notice.js?v=6e12300';
-import { storeTheme, readTheme, themeValid } from './themes.js?v=6e12300';
-import { cityPhoto, cityPhotoCompare } from './city-memory.js?v=6e12300';
-import { readSpriteMode } from './sprite-atlas.js?v=6e12300';
-import { text, applyShellLocale } from './locale.js?v=6e12300';
+import { loadBridge } from './bridge.js?v=0f4338e';
+import { PROTOCOL_VERSION } from './protocol.js?v=0f4338e';
+import { createMap } from './map.js?v=0f4338e';
+import { record, measure } from './meter.js?v=0f4338e';
+import { toggleMuted, muted, soundBuild, soundDemolish } from './audio.js?v=0f4338e';
+import { openMenu, dialog, writeScreen, connectPanel, markSpeed, releasePanel } from './writing.js?v=0f4338e';
+import { connectShortcuts } from './shortcuts.js?v=0f4338e';
+import { openCitiesDialog } from './saves-ui.js?v=0f4338e';
+import { sandboxMode, openCurrentSave, autosaveCurrent } from './saves.js?v=0f4338e';
+import { subscribeHudState, setHudState, getHudState } from './state-hud.js?v=0f4338e';
+import { connectDock, connectSheet } from './dock.js?v=0f4338e';
+import { connectNotice } from './notice.js?v=0f4338e';
+import { storeTheme, readTheme, themeValid } from './themes.js?v=0f4338e';
+import { cityPhoto, cityPhotoCompare } from './city-memory.js?v=0f4338e';
+import { readSpriteMode } from './sprite-atlas.js?v=0f4338e';
+import { text, applyShellLocale } from './locale.js?v=0f4338e';
+import { STREET_WHOLE_TOOLS } from './constants.js?v=0f4338e';
 
 const KEY_NIGHT = 'game-cities-night';
 const FILE_MAXIMUM = 1_000_000;
 const END_OF_NOTICE = {
   completed: () => send({ kind: 'end_of_notice', which: 'completed' }),
-  migrated: () => send({ kind: 'end_of_notice', which: 'migrated' }),
 };
 const $ = (id) => document.getElementById(id);
 
@@ -40,10 +40,13 @@ const map = createMap($('map'), $('vehicles'), {
       ]),
     ),
   shape: () => (open && tool && !getHudState().eyedropper ? bridge.shape(tool) : null),
-  side: () => (['Roundabout', 'TrafficLight', 'RailTrack', 'Pedestrian', 'Viaduct'].includes(tool) ? 1 : (last?.r.map?.side ?? 2)),
-  // Upgrade by stretch (Onda 4): hold about the street aplica the layer
-  // (or the water main) in the street whole, without demolish.
-  hold: (row, column) => (['WaterMain', 'Collector', 'TreeStreet', 'BikeLane', 'BusLane', 'MarketStreet'].includes(tool) && last ? bridge.streetWhole(last.grid, row, column) : null),
+  // The side comes from Rust (`menu::shape`, in the response map); the
+  // shell keeps no tool list of its own.
+  side: () => last?.r.map?.side ?? 2,
+  // Upgrade by stretch: hold on the street applies the layer (or the
+  // water main) to the whole street, without demolishing. Which tools
+  // do that is Rust's list, generated into constants.js.
+  hold: (row, column) => (STREET_WHOLE_TOOLS.includes(tool) && last ? bridge.streetWhole(last.grid, row, column) : null),
   tap: (row, column, alt) => {
     if (!open) return;
     const useEyedropper = alt || getHudState().eyedropper;

@@ -2,7 +2,7 @@
 // slot and every autosave writes to it. The legacy autosave key
 // (`game-of-cities`) becomes a one-time read migration, without
 // losing the city in it or overwriting a manual slot city.
-import { template } from './locale.js?v=6e12300';
+import { template } from './locale.js?v=0f4338e';
 
 const PREFIX = 'game-cities-slot-';
 const KEY_CURRENT = 'game-cities-current-slot';

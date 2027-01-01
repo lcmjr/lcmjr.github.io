@@ -1,6 +1,6 @@
 // Sprites 2.5D of buildings of service (2 × 2) style Cities: Skylines.
-import { stripedChimney, sign, drawingsIndustry } from './sprites-industry.js?v=6e12300';
-import { drawingsInfra } from './sprites-infra.js?v=6e12300';
+import { stripedChimney, sign, drawingsIndustry } from './sprites-industry.js?v=0f4338e';
+import { drawingsInfra } from './sprites-infra.js?v=0f4338e';
 
 function cruz(ctx, cx, cy, r, color = '#dc2626') {
   ctx.fillStyle = color;

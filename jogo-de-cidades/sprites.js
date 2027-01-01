@@ -1,14 +1,14 @@
 // Leaf procedural of sprites 2.5D ilustrados (zero dependencies externas).
 // Each sprite is painted in one cell of 160 × 160 px with projection oblique (fachada + roof + shadow).
-import { drawingsLots } from './sprites-lots.js?v=6e12300';
-import { drawingsServices } from './sprites-services.js?v=6e12300';
-import { drawingsServiceOptions } from './sprites-service-options.js?v=6e12300';
-import { drawingsEnvironment } from './sprites-environment.js?v=6e12300';
-import { drawingsTransport } from './sprites-transport.js?v=6e12300';
-import { drawingsHousing } from './sprites-housing.js?v=6e12300';
-import { drawingsLegacy } from './sprites-legacy.js?v=6e12300';
-import { drawingsVehicles } from './sprites-vehicles.js?v=6e12300';
-import { colorOfTheme, detailOfTheme, themeValid, THEME_STANDARD } from './themes.js?v=6e12300';
+import { drawingsLots } from './sprites-lots.js?v=0f4338e';
+import { drawingsServices } from './sprites-services.js?v=0f4338e';
+import { drawingsServiceOptions } from './sprites-service-options.js?v=0f4338e';
+import { drawingsEnvironment } from './sprites-environment.js?v=0f4338e';
+import { drawingsTransport } from './sprites-transport.js?v=0f4338e';
+import { drawingsHousing } from './sprites-housing.js?v=0f4338e';
+import { drawingsLegacy } from './sprites-legacy.js?v=0f4338e';
+import { drawingsVehicles } from './sprites-vehicles.js?v=0f4338e';
+import { colorOfTheme, detailOfTheme, themeValid, THEME_STANDARD } from './themes.js?v=0f4338e';
 
 let themeCurrent = THEME_STANDARD;
 const color = (c) => colorOfTheme(c, themeCurrent);

@@ -245,38 +245,6 @@ export const PILLARS = [
     "subTabs": []
   }
 ];
-export const LAYERS = [
-  {
-    "id": "normal",
-    "labelKey": "catalog.layer.normal",
-    "category": "general"
-  },
-  {
-    "id": "power",
-    "labelKey": "catalog.layer.power",
-    "category": "infra"
-  },
-  {
-    "id": "water",
-    "labelKey": "catalog.layer.water",
-    "category": "infra"
-  },
-  {
-    "id": "traffic",
-    "labelKey": "catalog.layer.traffic",
-    "category": "roads"
-  },
-  {
-    "id": "pollution",
-    "labelKey": "catalog.layer.pollution",
-    "category": "environment"
-  },
-  {
-    "id": "value",
-    "labelKey": "catalog.layer.value",
-    "category": "zones"
-  }
-];
 export const SHORTCUTS = {
   "pillars": [
     "1",
