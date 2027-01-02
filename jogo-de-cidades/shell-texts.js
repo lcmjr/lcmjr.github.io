@@ -109,6 +109,8 @@ export const TEXTS = {
   "shell.sprites.procedural.description": "base e fallback",
   "shell.theme.construtivista.description": "cartaz vermelho e creme",
   "shell.theme.construtivista.name": "Construtivista",
+  "shell.theme.maquete.description": "cidade em miniatura",
+  "shell.theme.maquete.name": "Maquete Viva",
   "shell.theme.modernista.description": "cerâmica e cobogó",
   "shell.theme.modernista.name": "Modernista",
   "shell.theme.neon.description": "letreiro e noite",

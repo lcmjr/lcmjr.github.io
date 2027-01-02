@@ -6,10 +6,10 @@
 // (roads, districts, water main) get their own simple drawing. Card HTML
 // comes from Rust and is rewritten; art is prepended once per card (class
 // `with-art`) from dock.js.
-import { paintSprite } from './sprites.js?v=c1cbe6c';
-import { readTheme, themeValid } from './themes.js?v=c1cbe6c';
-import { readSpriteMode } from './sprite-atlas.js?v=c1cbe6c';
-import { DISTRICT_TINTS } from './constants.js?v=c1cbe6c';
+import { paintSprite } from './sprites.js?v=dc65166';
+import { readTheme, themeValid } from './themes.js?v=dc65166';
+import { readSpriteMode } from './sprite-atlas.js?v=dc65166';
+import { DISTRICT_TINTS } from './constants.js?v=dc65166';
 
 // Tool -> sprite, when not is the `srv_<Ferramenta>` of services.
 const SPRITE_OF_CARD = {
@@ -18,7 +18,7 @@ const SPRITE_OF_CARD = {
   CommerceOffice: 'office_1x1', CommerceHotel: 'hotel_1x1',
   IndustryFarm: 'farm_1x1', IndustryFood: 'food_1x1',
   IndustrySawmill: 'sawmill_1x1', IndustryFurniture: 'furniture_1x1',
-  RailTrack: 'srv_station', Metro: 'srv_Metro',
+  Metro: 'srv_Metro',
   Power: 'srv_power', Coal: 'srv_coal', Wind: 'srv_wind', Substation: 'srv_substation',
   Water: 'srv_water', Intake: 'srv_intake', Reservoir: 'srv_reservoir', Upkeep: 'srv_upkeep',
   Discharge: 'srv_Discharge', Treatment: 'srv_Treatment',
@@ -79,13 +79,19 @@ const pendingCards = [];
 
 function loadThemeAtlas(theme) {
   if (atlasByTheme.has(theme)) return atlasByTheme.get(theme);
+  // Keep only the active theme's bitmap resident (a 4096x4096 sheet per
+  // visited theme adds up on the phone); switching back reloads it.
+  for (const [other, entry] of atlasByTheme) {
+    entry.atlas?.bitmap.close?.();
+    atlasByTheme.delete(other);
+  }
   const entry = { ready: null };
   entry.ready = (async () => {
     try {
       const base = `assets/${themeValid(theme)}/atlas`;
       const [manifest, bitmap] = await Promise.all([
-        fetch(`${base}.json?v=c1cbe6c`).then((r) => (r.ok ? r.json() : null)),
-        fetch(`${base}.png?v=c1cbe6c`)
+        fetch(`${base}.json?v=dc65166`).then((r) => (r.ok ? r.json() : null)),
+        fetch(`${base}.png?v=dc65166`)
           .then((r) => (r.ok ? r.blob() : null))
           .then((blob) => (blob ? createImageBitmap(blob) : null)),
       ]);
@@ -108,6 +114,37 @@ function loadThemeAtlas(theme) {
   return entry;
 }
 
+// Content box (alpha bbox) of an atlas art rect, cached per sprite: the
+// Maquete Viva pieces carry transparent margin around the building, and
+// framing the whole rect made the card icon small and off-center -- and a
+// different size from the procedural art it repaints over. Crop to content,
+// exactly like croppedSprite() does for the procedural painter.
+const atlasCropCache = new Map();
+function atlasCrop(name, atlas, sx, sy, sw, sh) {
+  const key = `${name}:${sw}x${sh}`;
+  if (atlasCropCache.has(key)) return atlasCropCache.get(key);
+  const cell = document.createElement('canvas');
+  cell.width = sw;
+  cell.height = sh;
+  const cellCtx = cell.getContext('2d');
+  cellCtx.drawImage(atlas.bitmap, sx, sy, sw, sh, 0, 0, sw, sh);
+  const data = cellCtx.getImageData(0, 0, sw, sh).data;
+  let [x0, y0, x1, y1] = [sw, sh, 0, 0];
+  for (let y = 0; y < sh; y += 2) {
+    for (let x = 0; x < sw; x += 2) {
+      if (data[(y * sw + x) * 4 + 3] > 8) {
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+        y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      }
+    }
+  }
+  const crop = x1 > x0
+    ? { x: x0, y: y0, width: x1 - x0 + 2, height: y1 - y0 + 2 }
+    : { x: 0, y: 0, width: sw, height: sh };
+  atlasCropCache.set(key, crop);
+  return crop;
+}
+
 /** Draws the sprite art rect from the theme atlas (UV is the art rect, #239). */
 function drawAtlasSprite(ctx, name, atlas, repaint = false) {
   const uv = atlas.sprites[name];
@@ -117,15 +154,23 @@ function drawAtlasSprite(ctx, name, atlas, repaint = false) {
   const sw = Math.round((uv[2] - uv[0]) * atlas.width);
   const sh = Math.round((uv[3] - uv[1]) * atlas.height);
   if (repaint) ctx.clearRect(0, 0, 264, 176);
+  const crop = atlasCrop(name, atlas, sx, sy, sw, sh);
   // The card canvas (264x176) is displayed at 130x76 CSS px, so a square
   // tile needs a wider destination rect to appear square on screen.
-  const h = 164;
-  const w = h * ((264 / 130) / (176 / 76));
+  // Fit the cropped content by its real aspect (Maquete Viva pieces are
+  // taller than the footprint): never stretch the building to the card,
+  // and never frame the transparent margin as if it were building.
+  const aspect = (crop.width / crop.height) * ((264 / 130) / (176 / 76));
+  const h = Math.min(164, 248 / aspect);
+  const w = h * aspect;
   ctx.fillStyle = 'rgb(60 35 10 / 18%)';
   ctx.beginPath();
   ctx.ellipse(132, 170, w * 0.42, 7, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.drawImage(atlas.bitmap, sx, sy, sw, sh, (264 - w) / 2, 172 - h, w, h);
+  ctx.drawImage(
+    atlas.bitmap, sx + crop.x, sy + crop.y, crop.width, crop.height,
+    (264 - w) / 2, 172 - h, w, h,
+  );
   return true;
 }
 
@@ -260,9 +305,17 @@ function waterMain(ctx) {
   ctx.fillStyle = '#075985'; ctx.fillRect(63, 36, 6, 8);
 }
 
+function railTrack(ctx) {
+  ctx.fillStyle = '#78716c'; ctx.fillRect(36, 6, 60, 76);
+  ctx.fillStyle = '#57534e';
+  for (let y = 10; y < 80; y += 11) ctx.fillRect(42, y, 48, 5);
+  ctx.fillStyle = '#e7e5e4';
+  ctx.fillRect(49, 6, 5, 76); ctx.fillRect(78, 6, 5, 76);
+}
+
 const OWN_DRAWING = {
   street: road, Avenue: road, OneWay: road, Pedestrian: road,
-  Roundabout: road, TrafficLight: road, WaterMain: waterMain,
+  Roundabout: road, TrafficLight: road, WaterMain: waterMain, RailTrack: railTrack,
   Collector: road, TreeStreet: road, BikeLane: road, BusLane: road, MarketStreet: road, Viaduct: road,
 };
 

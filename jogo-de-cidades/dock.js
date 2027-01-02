@@ -1,8 +1,8 @@
 // Dock in 6 pilares connected to state-hud.js; at sub-tabs vivem inside of #options.
-import { setHudState, getHudState } from './state-hud.js?v=c1cbe6c';
-import { connectSwipe, connectSwipeMenu, pageOfSwipe } from './sheet.js?v=c1cbe6c';
-import { paintArt } from './card-art.js?v=c1cbe6c';
-import { text } from './locale.js?v=c1cbe6c';
+import { setHudState, getHudState } from './state-hud.js?v=dc65166';
+import { connectSwipe, connectCarousel } from './sheet.js?v=dc65166';
+import { paintArt } from './card-art.js?v=dc65166';
+import { text } from './locale.js?v=dc65166';
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
@@ -86,33 +86,9 @@ export function connectDock() {
     return the each reescrita. Close = clear the pilar (same that tap in it). */
 export function connectSheet() {
   const options = $('options');
-  let lastPending = false;
-  const tabs = () => [.../** @type {NodeListOf<HTMLButtonElement>} */ (options.querySelectorAll('.sub-tabs button[data-tab]'))];
-  // Indicador of page: one point per subcategoria, active lit.
-  const paintPages = () => {
-    const list = tabs();
-    let points = /** @type {HTMLElement | null} */ (options.querySelector('.sheet-pages'));
-    if (!points) {
-      points = document.createElement('span');
-      points.className = 'sheet-pages';
-      points.setAttribute('aria-hidden', 'true');
-      options.querySelector('.sheet-head')?.prepend(points);
-    }
-    const active = list.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
-    points.replaceChildren(...list.map((_, i) => {
-      const p = document.createElement('i');
-      if (i === active) p.className = 'active';
-      return p;
-    }));
-    points.hidden = list.length < 2;
-  };
   const head = () => {
     if (options.hidden) return;
-    if (lastPending && tabs().length) {
-      lastPending = false;
-      tabs().at(-1).click();
-    }
-    if (options.querySelector('.sheet-head')) { paintPages(); paintArt(options); return; }
+    if (options.querySelector('.sheet-head')) { paintArt(options); return; }
     // Without title: the category already is in dock and in sub-tab active; the space
     // return pros cards. Only the close, in corner.
     const div = document.createElement('div');
@@ -139,25 +115,13 @@ export function connectSheet() {
     x.onclick = closeSheet;
     div.append(x);
     options.prepend(div);
-    paintPages();
     paintArt(options);
   };
   new MutationObserver(head).observe(options, { childList: true, attributes: true, attributeFilter: ['hidden'] });
-  // Swipe in body of menu navega as pages: subcategoria next/
-  // previous; in edge, continues to category neighbor of dock (voltando,
-  // falls in last subcategoria of it). Without return circular: ponta is ponta.
-  connectSwipeMenu(options, (direction) => {
-    const list = tabs();
-    const active = Math.max(0, list.findIndex((b) => b.getAttribute('aria-pressed') === 'true'));
-    const target = pageOfSwipe(direction * -100, 0, active, Math.max(1, list.length));
-    if (list.length && target !== active) { list[target].click(); return; }
-    const pillars = [.../** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('nav button[data-pillar][data-group]'))];
-    const i = pillars.findIndex((b) => b.dataset.pillar === getHudState().pillar);
-    const neighbor = pillars[i + direction];
-    if (!neighbor) return;
-    lastPending = direction < 0;
-    neighbor.click();
-  });
+  // Only the carrossel: horizontal drag rolls the cards; no swipe swaps
+  // subcategory/category (Luiz, 2027-01-02). Category = dock buttons,
+  // subcategory = sub-tab buttons.
+  connectCarousel(options);
   // Panel (Finances etc.) also falls/rises by the header; close
   // arrastando is the same Close of always.
   const panel = $('panel');

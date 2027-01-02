@@ -4,10 +4,16 @@
 // compartilhados (box25d/roof/tree/base) and of detalheDoTema() per
 // sprite. Menus follow road body[data-theme] in style.css. Cars receive only
 // acabamento (glow/layer/band), without tap in drawing of front 2.5D.
-export const KEY_THEME = 'game-cities-theme';
-export const THEME_STANDARD = 'modernista';
+// Chave versionada (v2): quem ja tinha um tema salvo (modernista) cairia
+// nele para sempre e nunca veria o Maquete Viva nascer padrao -- o Luiz
+// cobrou "cade a nova aparencia?". Com a chave nova, todo mundo cai no
+// padrao novo uma vez e pode trocar de volta no seletor.
+export const KEY_THEME = 'game-cities-theme-v2';
+export const THEME_STANDARD = 'maquete';
 // Theme names/descriptions are player text: shell.theme.* in the locale.
 export const THEMES = {
+  // Maquete Viva (padrao): arte imagem aprovada, fundo verde da referencia.
+  maquete: { background: '#3f6b2f' },
   modernista: { background: '#24352a' },
   neon: { background: '#17142b' },
   paper: { background: '#efe6d4' },
@@ -50,6 +56,9 @@ function ofHsl(h, s, l, a) {
 /** Recolore one color of drawing conforme the theme. Color unknown passes intacta. */
 /** @param {string} color @param {string} theme @returns {string} */
 export function colorOfTheme(color, theme) {
+  // Maquete Viva: identidade -- a arte aprovada (e o pintor procedural de
+  // reserva) nao recebe recoloracao nem carimbo.
+  if (theme === 'maquete') return color;
   const rgb = rgbOf(color);
   if (!rgb) return color;
   let [h, s, l] = hsl(rgb);
@@ -84,6 +93,7 @@ export function colorOfTheme(color, theme) {
  */
 /** @param {CanvasRenderingContext2D} ctx @param {string} name @param {string} theme */
 export function detailOfTheme(ctx, name, theme) {
+  if (theme === 'maquete') return;
   if (name.startsWith('ped_')) return;
   const vehicle = name.startsWith('veh_');
   ctx.save();

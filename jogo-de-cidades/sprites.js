@@ -1,15 +1,17 @@
 // Leaf procedural of sprites 2.5D ilustrados (zero dependencies externas).
 // Classic sprites paint in one cell of 160 × 160 px; canonical lot sprites (#239)
 // paint in native-proportion rects (152 px per lot side). Projection oblique.
-import { drawingsLots } from './sprites-lots.js?v=c1cbe6c';
-import { drawingsServices } from './sprites-services.js?v=c1cbe6c';
-import { drawingsServiceOptions } from './sprites-service-options.js?v=c1cbe6c';
-import { drawingsEnvironment } from './sprites-environment.js?v=c1cbe6c';
-import { drawingsTransport } from './sprites-transport.js?v=c1cbe6c';
-import { drawingsHousing } from './sprites-housing.js?v=c1cbe6c';
-import { drawingsLegacy } from './sprites-legacy.js?v=c1cbe6c';
-import { drawingsVehicles } from './sprites-vehicles.js?v=c1cbe6c';
-import { colorOfTheme, detailOfTheme, themeValid, THEME_STANDARD } from './themes.js?v=c1cbe6c';
+import { drawingsLots } from './sprites-lots.js?v=dc65166';
+import { drawingsServices } from './sprites-services.js?v=dc65166';
+import { drawingsServiceOptions } from './sprites-service-options.js?v=dc65166';
+import { drawingsEnvironment } from './sprites-environment.js?v=dc65166';
+import { drawingsTransport } from './sprites-transport.js?v=dc65166';
+import { drawingsHousing } from './sprites-housing.js?v=dc65166';
+import { drawingsLegacy } from './sprites-legacy.js?v=dc65166';
+import { drawingsVehicles } from './sprites-vehicles.js?v=dc65166';
+import { colorOfTheme, detailOfTheme, themeValid, THEME_STANDARD } from './themes.js?v=dc65166';
+import { MAQUETE_ANCHORS } from './maquete-anchors.js?v=dc65166';
+import { MAQUETE_DRAWINGS, MAQUETE_ALIASES, packMaquete } from './sprites-maquete.js?v=dc65166';
 
 let themeCurrent = THEME_STANDARD;
 const color = (c) => colorOfTheme(c, themeCurrent);
@@ -88,7 +90,7 @@ function box25d(ctx, x, y, w, d, h, { wall, shadow, cap, edge = '#1e242b', windo
     }
   }
   // Acento of theme stuck the edge of slab, not carimbado in cell.
-  const acento = { neon: '#ff40c8', construtivista: '#c1271d', paper: 'rgba(255,252,244,0.95)', modernista: 'rgba(176,84,44,0.9)' }[themeCurrent];
+  const acento = { neon: '#ff40c8', construtivista: '#c1271d', paper: 'rgba(255,252,244,0.95)', modernista: 'rgba(176,84,44,0.9)', maquete: 'rgba(0,0,0,0)' }[themeCurrent];
   ctx.fillStyle = acento;
   ctx.fillRect(x, y - h + d - 3, w, 3);
 
@@ -252,33 +254,63 @@ const DRAWINGS = {
 /** Art size in px of one registry entry: a plain painter is the classic
     160 cell (152 art + pad); a {tiles, paint} entry is a native-proportion
     lot sprite, 152 px per lot side (#239). */
-function artSize(entry) {
+function artSize(entry, name, theme) {
+  // Maquete anchored pieces pack at their tight-crop size (anchor w/h
+  // in cells, 152 px per cell), larger than the footprint.
+  if (theme === 'maquete' && name && MAQUETE_ANCHORS[name]) {
+    const [, , w, h] = MAQUETE_ANCHORS[name];
+    return [Math.round(w * 152), Math.round(h * 152)];
+  }
   return entry.tiles ? [entry.tiles[0] * 152, entry.tiles[1] * 152] : [CELL - PAD * 2, CELL - PAD * 2];
+}
+
+/** Native coordinate size a painter draws in. */
+function nativeSize(entry) {
+  return entry.tiles ? [entry.tiles[0] * 152, entry.tiles[1] * 152] : [CELL, CELL];
 }
 
 // Classic painters draw in 160-cell coordinates (art window 4..156); lot
 // painters draw in art coordinates (0..152 per side). The caller translates
 // to the slot origin; this adds the pad only for lot painters.
-function paintEntry(ctx, entry) {
-  if (entry.tiles) {
-    ctx.translate(PAD, PAD);
-    entry.paint(ctx);
-  } else entry(ctx);
+function paintEntry(ctx, entry, size) {
+  // Scale the procedural painter into the art rect (identity for the
+  // classic sizes; the maquete anchor rect is larger than the footprint
+  // and this is only the load-failure fallback under the image art).
+  const [nw, nh] = nativeSize(entry);
+  const [w, h] = size ?? artSize(entry);
+  ctx.save();
+  ctx.translate(PAD, PAD);
+  ctx.scale(w / nw, h / nh);
+  if (entry.tiles) entry.paint(ctx);
+  else {
+    ctx.translate(-PAD, -PAD);
+    entry(ctx);
+  }
+  ctx.restore();
 }
 
 /** Draws one sprite only, at the origin of ctx, clipped to its art rect.
     Returns false if the name not exists (who calls uses the reserva). */
 export function paintSprite(ctx, name, theme = THEME_STANDARD) {
-  const entry = DRAWINGS[name];
-  if (!entry) return false;
   themeCurrent = themeValid(theme);
-  const [w, h] = artSize(entry);
+  const resolved = themeCurrent === 'maquete' ? (MAQUETE_ALIASES[name] ?? name) : name;
+  const entry = DRAWINGS[resolved] ?? (themeCurrent === 'maquete' ? MAQUETE_DRAWINGS[resolved] : undefined);
+  if (!entry) return false;
+  // Fit the piece (maquete pieces are taller than the footprint) into
+  // the classic card cell without stretching it.
+  const [aw, ah] = artSize(entry, resolved, themeCurrent);
+  const scale = Math.min(152 / aw, 152 / ah);
+  const w = aw * scale;
+  const h = ah * scale;
   ctx.save();
   ctx.beginPath();
-  ctx.rect(PAD, PAD, w, h);
+  ctx.rect(PAD, PAD, 152, 152);
   ctx.clip();
-  paintEntry(ctx, entry);
-  detailOfTheme(ctx, name, themeCurrent);
+  ctx.translate(PAD + (152 - w) / 2, PAD + 152 - h);
+  ctx.scale(scale, scale);
+  ctx.translate(-PAD, -PAD);
+  paintEntry(ctx, entry, [aw, ah]);
+  detailOfTheme(ctx, resolved, themeCurrent);
   ctx.restore();
   return true;
 }
@@ -292,36 +324,58 @@ export function paintSprite(ctx, name, theme = THEME_STANDARD) {
  */
 export function paintSprites(ctx, width, height, startY, theme = THEME_STANDARD) {
   themeCurrent = themeValid(theme);
-  const entries = Object.entries(DRAWINGS)
-    .map(([name, entry]) => ({ name, entry, size: artSize(entry) }))
-    .sort((a, b) => b.size[1] - a.size[1] || b.size[0] - a.size[0] || a.name.localeCompare(b.name));
+  const maquete = themeCurrent === 'maquete';
+  const registry = maquete ? { ...DRAWINGS, ...MAQUETE_DRAWINGS } : DRAWINGS;
+  const entries = Object.entries(registry)
+    .filter(([name]) => !(maquete && MAQUETE_ALIASES[name]))
+    .map(([name, entry]) => ({ name, entry, size: artSize(entry, name, themeCurrent) }))
+    .sort((a, b) => (maquete
+      ? b.size[0] - a.size[0] || b.size[1] - a.size[1] || a.name.localeCompare(b.name)
+      : b.size[1] - a.size[1] || b.size[0] - a.size[0] || a.name.localeCompare(b.name)));
   /** @type {Record<string, [number, number, number, number]>} */
   const sprites = {};
+  // Maquete pieces are larger than their footprint, so the classic
+  // shelf below `startY` overflows: pack with a skyline over the whole
+  // sheet, reserving the glyph/icon region (left half above startY).
+  // Widest-first + lowest placement fits the 4096x4096 sheet with the
+  // alias sharing above; the older themes keep the shelf packing.
+  const positions = maquete ? packMaquete(entries, width, height, startY, PAD) : null;
   let x = 0;
   let y = startY;
   let shelfHeight = 0;
   for (const { name, entry, size: [w, h] } of entries) {
     const slotW = w + PAD * 2;
     const slotH = h + PAD * 2;
-    if (x + slotW > width) {
-      x = 0;
-      y += shelfHeight;
-      shelfHeight = 0;
-    }
-    if (y + slotH > height) {
-      throw new Error(`sprite sheet ${width}x${height} too small at ${name} (y=${y})`);
+    if (maquete) {
+      [x, y] = positions.get(name);
+    } else {
+      if (x + slotW > width) {
+        x = 0;
+        y += shelfHeight;
+        shelfHeight = 0;
+      }
+      if (y + slotH > height) {
+        throw new Error(`sprite sheet ${width}x${height} too small at ${name} (y=${y})`);
+      }
     }
     ctx.save();
     ctx.beginPath();
     ctx.rect(x + PAD, y + PAD, w, h);
     ctx.clip();
     ctx.translate(x, y);
-    paintEntry(ctx, entry);
+    paintEntry(ctx, entry, [w, h]);
     detailOfTheme(ctx, name, themeCurrent);
     ctx.restore();
     sprites[name] = [(x + PAD) / width, (y + PAD) / height, (x + PAD + w) / width, (y + PAD + h) / height];
-    x += slotW;
-    shelfHeight = Math.max(shelfHeight, slotH);
+    if (!maquete) {
+      x += slotW;
+      shelfHeight = Math.max(shelfHeight, slotH);
+    }
+  }
+  if (maquete) {
+    for (const [alias, target] of Object.entries(MAQUETE_ALIASES)) {
+      if (sprites[target]) sprites[alias] = sprites[target];
+    }
   }
   return sprites;
 }

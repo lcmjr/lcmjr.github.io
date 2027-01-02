@@ -1,5 +1,5 @@
 // Sprites 2.5D of infraestrutura: power, water, sewage and waste.
-import { stripedChimney, silo, tank, sign } from './sprites-industry.js?v=c1cbe6c';
+import { stripedChimney, silo, tank, sign } from './sprites-industry.js?v=dc65166';
 
 export function drawingsInfra({ box25d, tree, baseLand }) {
   return {

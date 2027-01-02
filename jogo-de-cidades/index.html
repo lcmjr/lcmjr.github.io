@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#141920">
   <title data-locale="shell.title"></title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=c1cbe6c">
-  <script type="module" src="game.js?v=c1cbe6c"></script>
+  <link rel="stylesheet" href="style.css?v=dc65166">
+  <script type="module" src="game.js?v=dc65166"></script>
 </head>
 <body>
   <header id="top">
@@ -71,7 +71,8 @@
             <button data-map="Bus" hidden data-locale="catalog.tab.transport-bus"></button>
             <button data-map="Traffic" data-locale="catalog.layer.traffic"></button>
             <span class="cat-map" data-locale="shell.map.category.theme"></span>
-            <button type="button" data-theme="modernista" aria-pressed="true"><i class="sample sample-modernista"></i><span data-locale="shell.theme.modernista.name"></span><small data-locale="shell.theme.modernista.description"></small></button>
+            <button type="button" data-theme="maquete" aria-pressed="true"><i class="sample sample-maquete"></i><span data-locale="shell.theme.maquete.name"></span><small data-locale="shell.theme.maquete.description"></small></button>
+            <button type="button" data-theme="modernista" aria-pressed="false"><i class="sample sample-modernista"></i><span data-locale="shell.theme.modernista.name"></span><small data-locale="shell.theme.modernista.description"></small></button>
             <button type="button" data-theme="neon" aria-pressed="false"><i class="sample sample-neon"></i><span data-locale="shell.theme.neon.name"></span><small data-locale="shell.theme.neon.description"></small></button>
             <button type="button" data-theme="paper" aria-pressed="false"><i class="sample sample-paper"></i><span data-locale="shell.theme.paper.name"></span><small data-locale="shell.theme.paper.description"></small></button>
             <button type="button" data-theme="construtivista" aria-pressed="false"><i class="sample sample-construtivista"></i><span data-locale="shell.theme.construtivista.name"></span><small data-locale="shell.theme.construtivista.description"></small></button>
@@ -86,9 +87,9 @@
             <button type="button" data-control="night" aria-pressed="false" data-locale-title="shell.menu.night.title" data-locale-aria="shell.menu.night.aria">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg><span data-locale="shell.menu.night"></span></button>
             <button type="button" data-control="mute" aria-pressed="false" data-locale-title="shell.menu.sound.title" data-locale-aria="shell.menu.sound.aria">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg><span data-locale="shell.menu.sound"></span></button>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path class="sound-on" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="sound-off" d="M22 9l-6 6M16 9l6 6"/></svg><span data-locale="shell.menu.sound"></span></button>
             <button type="button" id="button-eyedropper" data-control="eyedropper" aria-pressed="false" data-locale-title="shell.menu.eyedropper.title" data-locale-aria="shell.menu.eyedropper">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.7 6.3 3 3M7 20l-3 1 1-3L15.6 7.4a2.1 2.1 0 1 1 3 3L8 21z"/></svg><span data-locale="shell.menu.eyedropper"></span></button>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 7l6 6M4 16l11.7-11.7a1 1 0 0 1 1.4 0l2.6 2.6a1 1 0 0 1 0 1.4l-11.7 11.7h-4v-4z"/></svg><span data-locale="shell.menu.eyedropper"></span></button>
           </div>
         </div>
       </div>
@@ -119,7 +120,7 @@
     <button type="button" data-pillar="infra" data-group="infra" aria-pressed="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 4 14h7l-1 7 9-11h-7z"/></svg><span data-locale="catalog.pillar.infra"></span></button>
     <button type="button" data-pillar="services" data-group="services" aria-pressed="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V8l7-4 7 4v13M10 14h4M12 12v4"/></svg><span data-locale="catalog.pillar.services"></span></button>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/></svg><span data-locale="catalog.pillar.services"></span></button>
     <button type="button" data-pillar="transport" data-group="transport" aria-pressed="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM5 12h14M8 18v2M16 18v2"/></svg><span data-locale="catalog.pillar.transport"></span></button>
     <button type="button" data-pillar="demolish" data-tool="Demolish" aria-pressed="false">

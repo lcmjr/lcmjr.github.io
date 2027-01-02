@@ -1,8 +1,7 @@
-// Gestures of menu lower, as the Luiz pediu: swipe NO MENU navega
-// (horizontal swap of subcategoria/category, as pages) and the
-// vertical in handle rises/falls the sheet (mini returns screen pro map).
-// About the cards the same swipe rola the carrossel and, to pass of
-// edge, becomes page — one gesture only, without area morta in menu.
+// Gestures of menu lower: horizontal drag only rolls the card carousel
+// (Luiz, 2027-01-02: no swipe that swaps menu/category -- category changes
+// only by the dock buttons, subcategory only by its sub-tab buttons) and
+// the vertical in handle rises/falls the sheet (mini returns screen pro map).
 // Logic pura separate of gesture to test without browser
 // (scripts/sheet-snap.mjs).
 
@@ -18,44 +17,21 @@ export function destinationOfSwipe(state, dy, speed = 0) {
   return state;
 }
 
-/** Page destination of swipe horizontal: deslizar to left advances,
-    to right return; without pass of pontas (who calls decides if in
-    edge swap of category). Returns the index destination. */
-export function pageOfSwipe(dx, speed, current, total) {
-  if (total < 1) return current;
-  const advances = dx < -48 || speed < -0.45;
-  const goesBack = dx > 48 || speed > 0.45;
-  if (advances) return Math.min(total - 1, current + 1);
-  if (goesBack) return Math.max(0, current - 1);
-  return current;
-}
-
 /** Drag over the carrossel: rolagem initial, deslocamento of finger
-    (negativo = to left) and rolagem máxima. Returns where the
-    carrossel for and the excess beyond of edge (positivo in end,
-    negativo in start) — is the excess that becomes swap of page. */
-export function carouselExcess(start, dx, maximum) {
-  const wanted = start - dx;
-  const scroll = Math.max(0, Math.min(maximum, wanted));
-  return { scroll, excess: wanted - scroll };
+    (negativo = to left) and rolagem máxima. Returns where the carrossel
+    stops, clamped at the edges: past the edge nothing else happens. */
+export function carouselScroll(start, dx, maximum) {
+  return Math.max(0, Math.min(maximum, start - dx));
 }
 
-/** Excess beyond of edge becomes page: drag long, or short and fast
-    in steering of edge. Returns +1 (advances), -1 (return) or 0. */
-export function pageOfExcess(excess, speed) {
-  if (excess > 56 || (excess > 24 && speed < -0.45)) return 1;
-  if (excess < -56 || (excess < -24 && speed > 0.45)) return -1;
-  return 0;
-}
-
-/** Swipe horizontal in any point of menu. Outside of cards follows
-    the finger with resistance and in release calls `swap(direction)`. About
-    the cards rola the carrossel (with inertia and encaixe in card) and only
-    the excess beyond of edge swap of page. Axle locks in first
-    movement dominante: vertical is rolagem of sheet/handle, not page.
-    Click where the finger pousou is suprimido after deslizar (with deadline,
-    to not engolir the next tap if the click not vier). */
-export function connectSwipeMenu(sheet, swap) {
+/** Horizontal drag on the cards rolls the carrossel (with inertia and
+    encaixe in card), clamped at the edges. Anywhere else in the menu a
+    horizontal swipe does nothing: it never swaps subcategory/category.
+    Axle locks in first movement dominante: vertical is rolagem of
+    sheet/handle. Click where the finger pousou is suprimido after
+    deslizar (with deadline, to not engolir the next tap if the click
+    not vier). */
+export function connectCarousel(sheet) {
   let gesture = null;
   let suppressUntil = 0;
   let animation = 0;
@@ -93,7 +69,7 @@ export function connectSwipeMenu(sheet, swap) {
     gesture = {
       id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(),
       dx: 0, axis: null, cards,
-      start: cards ? cards.scrollLeft : 0, excess: 0,
+      start: cards ? cards.scrollLeft : 0,
       samples: [{ x: e.clientX, t: performance.now() }],
     };
   });
@@ -103,55 +79,32 @@ export function connectSwipeMenu(sheet, swap) {
     const dy = e.clientY - gesture.y;
     if (!gesture.axis && Math.hypot(dx, dy) > 12) {
       gesture.axis = Math.abs(dx) > Math.abs(dy) * 1.4 ? 'x' : 'y';
-      if (gesture.axis === 'x') {
+      if (gesture.axis === 'x' && gesture.cards) {
         sheet.setPointerCapture?.(e.pointerId);
-        sheet.classList.add('sheet-sliding');
       }
     }
-    if (gesture.axis !== 'x') return;
+    if (gesture.axis !== 'x' || !gesture.cards) return;
     gesture.dx = dx;
     gesture.samples.push({ x: e.clientX, t: performance.now() });
     gesture.samples = gesture.samples.filter((a) => performance.now() - a.t < 90);
-    if (gesture.cards) {
-      const maximum = gesture.cards.scrollWidth - gesture.cards.clientWidth;
-      const { scroll, excess } = carouselExcess(gesture.start, dx, maximum);
-      gesture.excess = excess;
-      gesture.cards.scrollLeft = scroll;
-      // Only the excess move the menu integer, with resistance.
-      const follow = Math.max(-72, Math.min(72, -excess * 0.35));
-      sheet.style.setProperty('--swipe-x', `${follow}px`);
-    } else {
-      sheet.style.setProperty('--swipe-x', `${Math.max(-72, Math.min(72, dx * 0.35))}px`);
-    }
+    const maximum = gesture.cards.scrollWidth - gesture.cards.clientWidth;
+    gesture.cards.scrollLeft = carouselScroll(gesture.start, dx, maximum);
   });
   const release = (e) => {
     if (!gesture || e.pointerId !== gesture.id) return;
     const g = gesture;
     gesture = null;
-    sheet.classList.remove('sheet-sliding');
-    sheet.style.removeProperty('--swipe-x');
-    if (g.axis !== 'x') return;
+    if (g.axis !== 'x' || !g.cards) return;
     if (Math.abs(g.dx) > 8) suppressUntil = performance.now() + 250;
     const first = g.samples[0];
     const last = g.samples.at(-1);
     const rawVelocity = last && last.t > first.t
       ? (last.x - first.x) / (last.t - first.t) : 0;
     const v = Math.max(-2.5, Math.min(2.5, rawVelocity));
-    if (g.cards) {
-      const direction = pageOfExcess(g.excess, v);
-      if (direction) { navigator.vibrate?.(8); swap(direction); }
-      else snap(g.cards, v);
-      return;
-    }
-    const direction = g.dx < -48 || v < -0.45 ? 1 : g.dx > 48 || v > 0.45 ? -1 : 0;
-    if (direction) { navigator.vibrate?.(8); swap(direction); }
+    snap(g.cards, v);
   };
   sheet.addEventListener('pointerup', release);
   sheet.addEventListener('pointercancel', release);
-  sheet.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') swap(1);
-    if (e.key === 'ArrowLeft') swap(-1);
-  });
 }
 
 /** Connects the gesture num sheet. `alca` is the area of drag (handle+header);
@@ -174,8 +127,8 @@ export function connectSwipe(sheet, handle, close) {
   });
   handle.addEventListener('pointermove', (e) => {
     if (!gesture || e.pointerId !== gesture.id) return;
-    // Horizontal dominante is navigation of page (ligarSwipeMenu), not
-    // rises/falls: releases the sheet and leaves the other gesture mandar.
+    // Horizontal dominante is the carrossel, not rises/falls: releases
+    // the sheet and leaves the other gesture mandar.
     if (Math.abs(e.clientX - gesture.x) > Math.abs(e.clientY - gesture.y) * 1.4 + 12) {
       sheet.classList.remove('sheet-dragging');
       sheet.style.transform = '';

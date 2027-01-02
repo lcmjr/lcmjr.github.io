@@ -1,21 +1,21 @@
 // Orchestration enxuta: connects the bridge WASM to modules of HUD.
-import { loadBridge } from './bridge.js?v=c1cbe6c';
-import { PROTOCOL_VERSION } from './protocol.js?v=c1cbe6c';
-import { createMap } from './map.js?v=c1cbe6c';
-import { record, measure } from './meter.js?v=c1cbe6c';
-import { toggleMuted, muted, soundBuild, soundDemolish } from './audio.js?v=c1cbe6c';
-import { openMenu, dialog, writeScreen, connectPanel, markSpeed, releasePanel } from './writing.js?v=c1cbe6c';
-import { connectShortcuts } from './shortcuts.js?v=c1cbe6c';
-import { openCitiesDialog } from './saves-ui.js?v=c1cbe6c';
-import { sandboxMode, openCurrentSave, autosaveCurrent } from './saves.js?v=c1cbe6c';
-import { subscribeHudState, setHudState, getHudState } from './state-hud.js?v=c1cbe6c';
-import { connectDock, connectSheet } from './dock.js?v=c1cbe6c';
-import { connectNotice } from './notice.js?v=c1cbe6c';
-import { storeTheme, readTheme, themeValid } from './themes.js?v=c1cbe6c';
-import { cityPhoto, cityPhotoCompare } from './city-memory.js?v=c1cbe6c';
-import { readSpriteMode } from './sprite-atlas.js?v=c1cbe6c';
-import { text, applyShellLocale } from './locale.js?v=c1cbe6c';
-import { STREET_WHOLE_TOOLS } from './constants.js?v=c1cbe6c';
+import { loadBridge } from './bridge.js?v=dc65166';
+import { PROTOCOL_VERSION } from './protocol.js?v=dc65166';
+import { createMap } from './map.js?v=dc65166';
+import { record, measure } from './meter.js?v=dc65166';
+import { toggleMuted, muted, soundBuild, soundDemolish } from './audio.js?v=dc65166';
+import { openMenu, dialog, writeScreen, connectPanel, markSpeed, releasePanel } from './writing.js?v=dc65166';
+import { connectShortcuts } from './shortcuts.js?v=dc65166';
+import { openCitiesDialog } from './saves-ui.js?v=dc65166';
+import { sandboxMode, openCurrentSave, autosaveCurrent } from './saves.js?v=dc65166';
+import { subscribeHudState, setHudState, getHudState } from './state-hud.js?v=dc65166';
+import { connectDock, connectSheet } from './dock.js?v=dc65166';
+import { connectNotice } from './notice.js?v=dc65166';
+import { storeTheme, readTheme, themeValid } from './themes.js?v=dc65166';
+import { cityPhoto, cityPhotoCompare } from './city-memory.js?v=dc65166';
+import { readSpriteMode } from './sprite-atlas.js?v=dc65166';
+import { text, applyShellLocale } from './locale.js?v=dc65166';
+import { STREET_WHOLE_TOOLS } from './constants.js?v=dc65166';
 
 /**
  * @typedef {import('../protocol.d.ts').Action} Action

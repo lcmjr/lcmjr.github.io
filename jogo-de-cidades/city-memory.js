@@ -1,6 +1,6 @@
 // Memory of the city in the shell: photo without HUD (low PNG of the map) and
 // before/after (photo previous guardada, comparada side the side).
-import { text } from './locale.js?v=c1cbe6c';
+import { text } from './locale.js?v=dc65166';
 
 const KEY_BEFORE = 'game-of-cities-photo-before';
 
