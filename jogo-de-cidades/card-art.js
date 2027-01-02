@@ -6,18 +6,18 @@
 // (roads, districts, water main) get their own simple drawing. Card HTML
 // comes from Rust and is rewritten; art is prepended once per card (class
 // `with-art`) from dock.js.
-import { paintSprite } from './sprites.js?v=e738c89';
-import { readTheme, themeValid } from './themes.js?v=e738c89';
-import { readSpriteMode } from './sprite-atlas.js?v=e738c89';
-import { DISTRICT_TINTS } from './constants.js?v=e738c89';
+import { paintSprite } from './sprites.js?v=c1cbe6c';
+import { readTheme, themeValid } from './themes.js?v=c1cbe6c';
+import { readSpriteMode } from './sprite-atlas.js?v=c1cbe6c';
+import { DISTRICT_TINTS } from './constants.js?v=c1cbe6c';
 
 // Tool -> sprite, when not is the `srv_<Ferramenta>` of services.
 const SPRITE_OF_CARD = {
-  Housing: 'house_1', HousingHigh: 'res3_0',
-  Commerce: 'shop_1', CommerceHigh: 'com3_0', Industry: 'ind2_0',
-  CommerceOffice: 'esc_0', CommerceHotel: 'hotel_0',
-  IndustryFarm: 'farm_0', IndustryFood: 'foods_0',
-  IndustrySawmill: 'sawmill_0', IndustryFurniture: 'furniture_0',
+  Housing: 'res_low_l1_1x1', HousingHigh: 'res_high_l1_1x1',
+  Commerce: 'com_low_l1_1x1', CommerceHigh: 'com_high_l1_1x1', Industry: 'ind_l1_1x1',
+  CommerceOffice: 'office_1x1', CommerceHotel: 'hotel_1x1',
+  IndustryFarm: 'farm_1x1', IndustryFood: 'food_1x1',
+  IndustrySawmill: 'sawmill_1x1', IndustryFurniture: 'furniture_1x1',
   RailTrack: 'srv_station', Metro: 'srv_Metro',
   Power: 'srv_power', Coal: 'srv_coal', Wind: 'srv_wind', Substation: 'srv_substation',
   Water: 'srv_water', Intake: 'srv_intake', Reservoir: 'srv_reservoir', Upkeep: 'srv_upkeep',
@@ -41,8 +41,8 @@ const SPRITE_OF_CARD = {
   TechPark: 'srv_TechPark', UniversityHospital: 'srv_UniversityHospital',
   TheaterConvention: 'srv_TheaterConvention', WaterfrontPark: 'srv_WaterfrontPark',
   RegionalAirport: 'srv_RegionalAirport',
-  HousingMedium: 'res3_0', CommerceNeighborhood: 'shop_1', MixedUse: 'com3_0', HistoricCenter: 'hotel_0',
-  IndustryHeavy: 'ind2_0', Logistics: 'srv_CargoTerminal', Preservation: 'srv_park',
+  HousingMedium: 'res_med_l1_1x1', CommerceNeighborhood: 'com_low_l1_1x1', MixedUse: 'com_high_l1_1x1', HistoricCenter: 'com_high_l1_1x1',
+  IndustryHeavy: 'ind_l2_1x1', Logistics: 'srv_CargoTerminal', Preservation: 'preservation_1x1',
 };
 
 const cache = new Map();
@@ -84,8 +84,8 @@ function loadThemeAtlas(theme) {
     try {
       const base = `assets/${themeValid(theme)}/atlas`;
       const [manifest, bitmap] = await Promise.all([
-        fetch(`${base}.json?v=e738c89`).then((r) => (r.ok ? r.json() : null)),
-        fetch(`${base}.png?v=e738c89`)
+        fetch(`${base}.json?v=c1cbe6c`).then((r) => (r.ok ? r.json() : null)),
+        fetch(`${base}.png?v=c1cbe6c`)
           .then((r) => (r.ok ? r.blob() : null))
           .then((blob) => (blob ? createImageBitmap(blob) : null)),
       ]);
@@ -108,12 +108,14 @@ function loadThemeAtlas(theme) {
   return entry;
 }
 
-/** Draws the sprite cell from the theme atlas (152px art inside the 160 cell). */
+/** Draws the sprite art rect from the theme atlas (UV is the art rect, #239). */
 function drawAtlasSprite(ctx, name, atlas, repaint = false) {
   const uv = atlas.sprites[name];
   if (!uv) return false;
-  const sx = Math.round(uv[0] * atlas.width) + 4;
-  const sy = Math.round(uv[1] * atlas.height) + 4;
+  const sx = Math.round(uv[0] * atlas.width);
+  const sy = Math.round(uv[1] * atlas.height);
+  const sw = Math.round((uv[2] - uv[0]) * atlas.width);
+  const sh = Math.round((uv[3] - uv[1]) * atlas.height);
   if (repaint) ctx.clearRect(0, 0, 264, 176);
   // The card canvas (264x176) is displayed at 130x76 CSS px, so a square
   // tile needs a wider destination rect to appear square on screen.
@@ -123,7 +125,7 @@ function drawAtlasSprite(ctx, name, atlas, repaint = false) {
   ctx.beginPath();
   ctx.ellipse(132, 170, w * 0.42, 7, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.drawImage(atlas.bitmap, sx, sy, 152, 152, (264 - w) / 2, 172 - h, w, h);
+  ctx.drawImage(atlas.bitmap, sx, sy, sw, sh, (264 - w) / 2, 172 - h, w, h);
   return true;
 }
 

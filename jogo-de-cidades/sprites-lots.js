@@ -1,4 +1,9 @@
-// Sprites 2.5D of housing and commerce (1x1, 2x1, 1x2, 2x2) style Cities: Skylines.
+// Procedural fallback for lot sprites, drawn at the native proportion of the
+// footprint (#239): canonical zone sprites are 152 px per lot side, so a 2x1
+// lot paints in a 304x152 rect, never a stretched or tiled 1x1. Dedicated PNG
+// art for the 72 names lands in #241; until then the image atlas overlays the
+// existing 1x1 zone art and these painters cover every other size (and every
+// size in procedural mode). Office/hotel keep their 160-cell drawings (#243).
 
 function garage(ctx, x, y, w, h) {
   ctx.fillStyle = '#cbd5e1';
@@ -16,14 +21,14 @@ function pool(ctx, x, y, w, h) {
   ctx.fillRect(x + 2, y + 2, w - 6, 3);
 }
 
-function toldo(ctx, x, y, w, cor1, cor2) {
+function awning(ctx, x, y, w, color1, color2) {
   for (let i = 0; i < w; i += 8) {
-    ctx.fillStyle = (i / 8) % 2 === 0 ? cor1 : cor2;
+    ctx.fillStyle = (i / 8) % 2 === 0 ? color1 : color2;
     ctx.fillRect(x + i, y, Math.min(8, w - i), 8);
   }
 }
 
-function openings(ctx, x, y, n) {
+function parking(ctx, x, y, n) {
   ctx.fillStyle = '#475569';
   ctx.fillRect(x, y, n * 16 + 4, 14);
   ctx.strokeStyle = '#e2e8f0';
@@ -52,15 +57,7 @@ function door(ctx, x, y, color = '#7c4a2d') {
   ctx.fillRect(x + 7, y + 7, 2, 2);
 }
 
-function path(ctx, x, y, w) {
-  ctx.fillStyle = '#d6cdb4';
-  ctx.fillRect(x, y, w, 34);
-  ctx.fillStyle = 'rgba(120,100,70,0.35)';
-  for (let i = 6; i < 34; i += 9) ctx.fillRect(x, y + i, w, 2);
-}
-
 function waterTank(ctx, x, y) {
-  // Cilindro with tampa and shadow, not bola blue releases.
   ctx.fillStyle = 'rgba(10,16,22,0.28)';
   ctx.beginPath(); ctx.ellipse(x + 3, y + 6, 11, 7.5, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#0369a1';
@@ -72,7 +69,7 @@ function waterTank(ctx, x, y) {
   ctx.beginPath(); ctx.ellipse(x, y - 3.5, 7.5, 4, 0, 0, Math.PI * 2); ctx.fill();
 }
 
-function antena(ctx, x, y) {
+function antenna(ctx, x, y) {
   ctx.strokeStyle = '#334155';
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -89,307 +86,212 @@ function antena(ctx, x, y) {
   ctx.fill();
 }
 
-function vitrine(ctx, x, y, w) {
+function shopWindow(ctx, x, y, w) {
   ctx.fillStyle = '#164e63';
   ctx.fillRect(x, y, w, 18);
   ctx.fillStyle = 'rgba(186,230,253,0.85)';
   for (let i = 4; i < w - 8; i += 16) ctx.fillRect(x + i, y + 3, 10, 12);
 }
 
-function signShop(ctx, x, y, w, text, bottom, tinta = '#ffffff') {
-  ctx.fillStyle = bottom; ctx.fillRect(x, y, w, 16);
-  ctx.fillStyle = tinta; ctx.font = '700 11px system-ui, sans-serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(text, x + w / 2, y + 9);
-}
-function varal(ctx, x, y, w) {
-  ctx.strokeStyle = 'rgba(51,65,85,0.8)'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.stroke();
-  const colors = ['#ef4444', '#facc15', '#38bdf8', '#f8fafc', '#22c55e'];
-  for (let i = 0; i < 5; i++) {
-    ctx.fillStyle = colors[i]; ctx.fillRect(x + 4 + i * (w / 5), y, w / 5 - 5, 9);
-  }
-}
-function fence(ctx, x, y, w) {
-  ctx.fillStyle = '#a87c50';
-  for (let i = 0; i < w; i += 9) ctx.fillRect(x + i, y, 5, 14);
-  ctx.fillRect(x, y + 4, w, 3);
+function chimney(ctx, x, y, h) {
+  ctx.fillStyle = '#991b1b';
+  ctx.fillRect(x, y - h, 12, h);
+  ctx.fillStyle = '#f8fafc';
+  for (let i = 6; i < h - 8; i += 14) ctx.fillRect(x, y - h + i, 12, 6);
+  ctx.fillStyle = '#1c1917';
+  ctx.fillRect(x - 1, y - h, 14, 4);
 }
 
-export function drawingsLots({ box25d, roofTwoWaters, tree, baseLand }) {
-  return {
-    house_0(ctx) {
-      baseLand(ctx, '#67994c');
-      garage(ctx, 96, 104, 28, 22);
-      box25d(ctx, 30, 74, 68, 52, 24, { wall: '#f5efe2', shadow: '#d8ceb8', cap: '#b95c3f', windows: 3 });
-      roofTwoWaters(ctx, 30, 74, 68, 52, 24, '#c96848', '#8f3f26');
-      door(ctx, 58, 110);
-      path(ctx, 57, 126, 12);
-      waterTank(ctx, 88, 44); fence(ctx, 18, 132, 110);
-      tree(ctx, 118, 70, 15);
+function silo(ctx, cx, cy, r, color = '#d6d3d1') {
+  ctx.fillStyle = 'rgba(10, 16, 22, 0.25)';
+  ctx.beginPath(); ctx.ellipse(cx + 6, cy + 6, r, r * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  ctx.beginPath(); ctx.arc(cx - r * 0.25, cy - r * 0.25, r * 0.35, 0, Math.PI * 2); ctx.fill();
+}
+
+/** Ground of the lot, filling the native rect with a small margin. */
+function ground(ctx, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(4, 4, w - 8, h - 8, 12);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.16)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+const FAMILIES = {
+  res_low: { ground: '#639649' },
+  res_med: { ground: '#718f57' },
+  res_high: { ground: '#828e98' },
+  com_low: { ground: '#9ca3af' },
+  com_high: { ground: '#7e8b98' },
+  ind: { ground: '#665e4e' },
+};
+
+/** One house inside a sub-rect; level grows the extrusion and the extras. */
+function house(ctx, { box25d, roofTwoWaters, tree }, x, y, w, h, level, variant) {
+  const palettes = [
+    { wall: '#f5efe2', shadow: '#d8ceb8', cap: '#b95c3f', roof: ['#c96848', '#8f3f26'] },
+    { wall: '#e0ecde', shadow: '#bdd2b9', cap: '#3e6d88', roof: ['#4f85a3', '#2e556b'] },
+    { wall: '#f8e6c8', shadow: '#dbbf93', cap: '#a65038', roof: ['#bd5c40', '#853924'] },
+  ];
+  const p = palettes[variant % palettes.length];
+  const lift = 20 + level * 6;
+  const bw = w * 0.62;
+  const bd = h * 0.42;
+  const bx = x + (w - bw) / 2;
+  const by = y + h * 0.16 + lift;
+  box25d(ctx, bx, by, bw, bd, lift, { wall: p.wall, shadow: p.shadow, cap: p.cap, windows: 3 });
+  roofTwoWaters(ctx, bx, by, bw, bd, lift, p.roof[0], p.roof[1]);
+  door(ctx, bx + bw / 2 - 5, by + bd - 16);
+  if (level >= 2) garage(ctx, x + w - 36, y + h - 34, 28, 22);
+  if (level >= 3) waterTank(ctx, bx + bw - 12, by - lift + 8);
+  tree(ctx, x + 24, y + h - 30, 14);
+}
+
+/** Slab/tower block; family picks palette and footprint share. */
+function block(ctx, { box25d, tree }, family, level, w, h) {
+  const styles = {
+    res_med: { wall: '#e6dfd3', shadow: '#c4baa8', cap: '#8e624d', share: 0.78, lift: 30 + level * 10 },
+    res_high: { wall: '#cbd5e1', shadow: '#94a3b8', cap: '#4d7c0f', share: 0.62, lift: 44 + level * 14 },
+    com_high: { wall: '#38bdf8', shadow: '#0284c7', cap: '#0369a1', share: 0.7, lift: 42 + level * 13, bands: true },
+  };
+  const s = styles[family];
+  const bw = w * s.share;
+  const bd = Math.min(h * 0.44, 120);
+  const bx = (w - bw) / 2;
+  const by = Math.max(8, h * 0.1) + s.lift;
+  box25d(ctx, bx, by, bw, bd, s.lift, {
+    wall: s.wall, shadow: s.shadow, cap: s.cap,
+    windows: Math.max(3, Math.round(bw / 26)), bands: s.bands,
+    colorWindow: family === 'com_high' ? '#e0f2fe' : '#fef08a',
+  });
+  acCap(ctx, bx + 14, by - s.lift + 8);
+  if (level >= 2) waterTank(ctx, bx + bw - 20, by - s.lift + 12);
+  if (level >= 3) antenna(ctx, bx + bw - 14, by - s.lift + 20);
+  tree(ctx, 22, h - 26, 12);
+  if (w > 152) tree(ctx, w - 22, h - 26, 12);
+}
+
+function shop(ctx, { box25d }, level, w, h) {
+  const lift = 20 + level * 7;
+  const bw = w * 0.8;
+  const bd = Math.min(h * 0.42, 110);
+  const bx = (w - bw) / 2;
+  const by = Math.max(8, h * 0.12) + lift;
+  box25d(ctx, bx, by, bw, bd, lift, {
+    wall: '#f1f5f9', shadow: '#cbd5e1', cap: '#64748b',
+    windows: Math.max(3, Math.round(bw / 28)),
+  });
+  awning(ctx, bx + 2, by + bd - lift + lift - 26, bw - 4, '#dc2626', '#ffffff');
+  shopWindow(ctx, bx + 8, by + bd - 20, bw - 16);
+  if (level >= 2) {
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillRect(bx + bw * 0.2, by - lift + 6, bw * 0.6, 12);
+  }
+  parking(ctx, bx, h - 22, Math.max(3, Math.floor(bw / 18)));
+}
+
+function factory(ctx, { box25d }, level, w, h) {
+  const lift = 24 + level * 9;
+  const bw = w * 0.74;
+  const bd = Math.min(h * 0.46, 130);
+  const bx = w * 0.06;
+  const by = Math.max(10, h * 0.12) + lift;
+  box25d(ctx, bx, by, bw, bd, lift, {
+    wall: '#94a3b8', shadow: '#64748b', cap: '#7c8794',
+    windows: Math.max(3, Math.round(bw / 28)), colorWindow: '#cbd5e1',
+  });
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  for (let i = 0; i < 3; i++) ctx.fillRect(bx + 6, by - lift + 8 + i * (bd / 3.2), bw - 12, 5);
+  chimney(ctx, bx + bw - 8, by + bd - 6, 40 + level * 12);
+  if (level >= 2) silo(ctx, w - 30, h - 42, 16);
+  if (level >= 3) silo(ctx, w - 30, h - 86, 14, '#e7e5e4');
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(bx + 8, h - 24, Math.min(64, bw * 0.4), 12);
+}
+
+function paintZone(helpers, family, level, w, h) {
+  return (ctx) => {
+    ground(ctx, w, h, FAMILIES[family].ground);
+    if (family === 'res_low') {
+      // One house per lot cell of width/depth, composed in the native rect.
+      const cols = w > 152 ? 2 : 1;
+      const rows = h > 152 ? 2 : 1;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          house(ctx, helpers, c * (w / cols), r * (h / rows), w / cols, h / rows, level, r * cols + c + level);
+        }
+      }
+      if (cols === 2 && rows === 2 && level >= 2) pool(ctx, w / 2 - 16, h - 40, 32, 22);
+    } else if (family === 'com_low') {
+      shop(ctx, helpers, level, w, h);
+    } else if (family === 'ind') {
+      factory(ctx, helpers, level, w, h);
+    } else {
+      block(ctx, helpers, family, level, w, h);
+    }
+  };
+}
+
+export function drawingsLots(helpers) {
+  const { box25d, tree } = helpers;
+  const drawings = {};
+  // Canonical zone sprites (#239): 6 families x 3 levels x 4 sizes. The entry
+  // carries its footprint in lot cells; sprites.js packs a native rect.
+  for (const family of Object.keys(FAMILIES)) {
+    for (let level = 1; level <= 3; level++) {
+      for (const [size, tilesX, tilesY] of /** @type {[string, number, number][]} */ ([['1x1', 1, 1], ['2x1', 2, 1], ['1x2', 1, 2], ['2x2', 2, 2]])) {
+        drawings[`${family}_l${level}_${size}`] = {
+          tiles: [tilesX, tilesY],
+          paint: paintZone(helpers, family, level, tilesX * 152, tilesY * 152),
+        };
+      }
+    }
+  }
+  // Specialized zones (#243): dedicated piece per footprint size, painted
+  // in the native rect like the canonical families. Lean set: one piece
+  // per size, no per-level variants (Luiz's call in #243).
+  const specialized = {
+    office: (ctx, w, h) => {
+      ground(ctx, w, h, '#788490');
+      const bw = w * 0.62; const bd = Math.min(h * 0.42, 110);
+      const bx = (w - bw) / 2; const by = Math.max(8, h * 0.12) + 64;
+      box25d(ctx, bx, by, bw, bd, 64, { wall: '#0ea5e9', shadow: '#0369a1', cap: '#38bdf8', windows: Math.max(4, Math.round(bw / 24)), bands: true, colorWindow: '#e0f2fe' });
+      parking(ctx, bx, h - 22, Math.max(3, Math.floor(bw / 18)));
+      tree(ctx, 20, h - 30, 12);
+      if (w > 152) tree(ctx, w - 20, h - 30, 12);
     },
-    house_1(ctx) {
-      baseLand(ctx, '#5e9246');
-      pool(ctx, 98, 66, 28, 20);
-      box25d(ctx, 26, 76, 68, 54, 26, { wall: '#e0ecde', shadow: '#bdd2b9', cap: '#3e6d88', windows: 3 });
-      roofTwoWaters(ctx, 26, 76, 68, 54, 26, '#4f85a3', '#2e556b');
-      tree(ctx, 114, 114, 14);
-    },
-    house_2(ctx) {
-      baseLand(ctx, '#6b9d4d');
-      box25d(ctx, 32, 66, 86, 40, 26, { wall: '#f8e6c8', shadow: '#dbbf93', cap: '#a65038', windows: 4 });
-      box25d(ctx, 32, 98, 44, 34, 22, { wall: '#f8e6c8', shadow: '#dbbf93', cap: '#90412c', windows: 2 });
-      roofTwoWaters(ctx, 32, 66, 86, 40, 26, '#bd5c40', '#853924');
-      tree(ctx, 108, 118, 14);
-    },
-    house_3(ctx) {
-      baseLand(ctx, '#639649');
-      garage(ctx, 24, 106, 26, 20);
-      box25d(ctx, 50, 74, 78, 54, 28, { wall: '#f1f5f9', shadow: '#cbd5e1', cap: '#475569', windows: 3 });
-      roofTwoWaters(ctx, 50, 74, 78, 54, 28, '#64748b', '#334155');
-      tree(ctx, 36, 74, 14);
-    },
-    house_2x1(ctx) {
-      baseLand(ctx, '#65984b');
-      box25d(ctx, 18, 72, 56, 52, 24, { wall: '#f5efe2', shadow: '#d8ceb8', cap: '#b95c3f', windows: 2 });
-      roofTwoWaters(ctx, 18, 72, 56, 52, 24, '#c96848', '#8f3f26');
-      box25d(ctx, 84, 74, 56, 50, 24, { wall: '#e0ecde', shadow: '#bdd2b9', cap: '#3e6d88', windows: 2 });
-      roofTwoWaters(ctx, 84, 74, 56, 50, 24, '#4f85a3', '#2e556b');
-    },
-    house_1x2(ctx) {
-      baseLand(ctx, '#639649');
-      box25d(ctx, 34, 54, 92, 38, 22, { wall: '#f8e6c8', shadow: '#dbbf93', cap: '#a65038', windows: 4 });
-      roofTwoWaters(ctx, 34, 54, 92, 38, 22, '#bd5c40', '#853924');
-      box25d(ctx, 34, 102, 92, 38, 22, { wall: '#f1f5f9', shadow: '#cbd5e1', cap: '#475569', windows: 4 });
-      roofTwoWaters(ctx, 34, 102, 92, 38, 22, '#64748b', '#334155');
-    },
-    house_2x2(ctx) {
-      baseLand(ctx, '#619347');
-      pool(ctx, 68, 92, 26, 20);
-      box25d(ctx, 20, 62, 54, 40, 22, { wall: '#f5efe2', shadow: '#d8ceb8', cap: '#b95c3f', windows: 2 });
-      roofTwoWaters(ctx, 20, 62, 54, 40, 22, '#c96848', '#8f3f26');
-      box25d(ctx, 86, 62, 54, 40, 22, { wall: '#e0ecde', shadow: '#bdd2b9', cap: '#3e6d88', windows: 2 });
-      roofTwoWaters(ctx, 86, 62, 54, 40, 22, '#4f85a3', '#2e556b');
-      tree(ctx, 36, 122, 14);
-      tree(ctx, 124, 122, 14);
-    },
-    res2_0(ctx) {
-      baseLand(ctx, '#73915a');
-      box25d(ctx, 26, 74, 108, 56, 44, { wall: '#e6dfd3', shadow: '#c4baa8', cap: '#8e624d', windows: 4 });
-      ctx.fillStyle = 'rgba(255,255,255,0.45)';
-      for (let y = 78; y < 114; y += 14) ctx.fillRect(34, y, 54, 4);
-      varal(ctx, 92, 84, 36);
-      tree(ctx, 22, 128, 12);
-    },
-    res2_1(ctx) {
-      baseLand(ctx, '#6e8c56');
-      box25d(ctx, 30, 74, 100, 56, 48, { wall: '#d7e2ea', shadow: '#b2c3d1', cap: '#5c6b7a', windows: 4 });
-      acCap(ctx, 64, 34);
-      waterTank(ctx, 104, 40);
-      tree(ctx, 126, 126, 12);
-    },
-    res2_2(ctx) {
-      baseLand(ctx, '#77945e');
-      box25d(ctx, 24, 72, 112, 58, 42, { wall: '#f0dac0', shadow: '#d1b594', cap: '#a34d39', windows: 5 });
-      acCap(ctx, 48, 38);
-      acCap(ctx, 92, 38);
-    },
-    res2_2x1(ctx) {
-      baseLand(ctx, '#73915a');
-      box25d(ctx, 16, 74, 60, 54, 44, { wall: '#e6dfd3', shadow: '#c4baa8', cap: '#8e624d', windows: 3 });
-      box25d(ctx, 84, 74, 60, 54, 48, { wall: '#d7e2ea', shadow: '#b2c3d1', cap: '#5c6b7a', windows: 3 });
-    },
-    res2_1x2(ctx) {
-      baseLand(ctx, '#6e8c56');
-      box25d(ctx, 30, 62, 100, 42, 42, { wall: '#f0dac0', shadow: '#d1b594', cap: '#a34d39', windows: 4 });
-      box25d(ctx, 30, 106, 100, 38, 40, { wall: '#d7e2ea', shadow: '#b2c3d1', cap: '#5c6b7a', windows: 4 });
-    },
-    res2_2x2(ctx) {
-      baseLand(ctx, '#6d9354');
-      box25d(ctx, 20, 74, 120, 56, 48, { wall: '#e6dfd3', shadow: '#c4baa8', cap: '#5c6b7a', windows: 5 });
-      acCap(ctx, 42, 34);
-      acCap(ctx, 100, 34);
-      tree(ctx, 24, 130, 12);
-      tree(ctx, 136, 130, 12);
-    },
-    res3_0(ctx) {
-      baseLand(ctx, '#88949e');
-      box25d(ctx, 30, 82, 100, 50, 72, { wall: '#cbd5e1', shadow: '#94a3b8', cap: '#4d7c0f', windows: 5, colorWindow: '#fef08a' });
-      acCap(ctx, 72, 24);
-    },
-    res3_1(ctx) {
-      baseLand(ctx, '#828e98');
-      box25d(ctx, 26, 80, 66, 52, 74, { wall: '#93c5fd', shadow: '#60a5fa', cap: '#3b82f6', windows: 3, bands: true, colorWindow: '#e0f2fe' });
-      box25d(ctx, 88, 86, 46, 46, 54, { wall: '#e2e8f0', shadow: '#cbd5e1', cap: '#65a30d', windows: 2 });
-    },
-    res3_2(ctx) {
-      baseLand(ctx, '#88949e');
-      box25d(ctx, 32, 82, 96, 50, 76, { wall: '#e7e5e4', shadow: '#a8A29e', cap: '#4d7c0f', windows: 4, colorWindow: '#fde047' });
-      antena(ctx, 104, 26);
-    },
-    res3_2x1(ctx) {
-      baseLand(ctx, '#88949e');
-      box25d(ctx, 18, 82, 58, 50, 72, { wall: '#cbd5e1', shadow: '#94a3b8', cap: '#4d7c0f', windows: 3 });
-      box25d(ctx, 84, 82, 58, 50, 66, { wall: '#93c5fd', shadow: '#60a5fa', cap: '#3b82f6', windows: 3, bands: true, colorWindow: '#e0f2fe' });
-    },
-    res3_1x2(ctx) {
-      baseLand(ctx, '#828e98');
-      box25d(ctx, 32, 68, 96, 38, 64, { wall: '#cbd5e1', shadow: '#94a3b8', cap: '#4d7c0f', windows: 4 });
-      box25d(ctx, 32, 108, 96, 36, 58, { wall: '#e7e5e4', shadow: '#a8A29e', cap: '#65a30d', windows: 4 });
-    },
-    res3_2x2(ctx) {
-      baseLand(ctx, '#7f8b96');
-      box25d(ctx, 22, 82, 116, 50, 76, { wall: '#cbd5e1', shadow: '#94a3b8', cap: '#4d7c0f', windows: 6, bands: true, colorWindow: '#fef08a' });
-      acCap(ctx, 48, 20);
-      acCap(ctx, 98, 20);
-    },
-    shop_0(ctx) {
-      baseLand(ctx, '#9ca3af');
-      openings(ctx, 32, 128, 5);
-      box25d(ctx, 26, 70, 108, 52, 26, { wall: '#f1f5f9', shadow: '#cbd5e1', cap: '#64748b', windows: 4 });
-      toldo(ctx, 28, 92, 104, '#dc2626', '#ffffff');
-      vitrine(ctx, 34, 104, 92);
-      signShop(ctx, 40, 70, 80, 'MERCADO', '#b91c1c');
-    },
-    shop_1(ctx) {
-      baseLand(ctx, '#9ca3af');
-      openings(ctx, 32, 128, 5);
-      box25d(ctx, 26, 70, 108, 52, 28, { wall: '#fef3c7', shadow: '#fde68a', cap: '#d97706', windows: 4 });
-      toldo(ctx, 28, 94, 104, '#16a34a', '#ffffff');
-    },
-    shop_2(ctx) {
-      baseLand(ctx, '#9ca3af');
-      openings(ctx, 32, 128, 5);
-      box25d(ctx, 26, 70, 108, 52, 26, { wall: '#e0f2fe', shadow: '#bae6fd', cap: '#0284c7', windows: 4 });
-      toldo(ctx, 28, 92, 104, '#2563eb', '#ffffff');
-    },
-    shop_2x1(ctx) {
-      baseLand(ctx, '#9ca3af');
-      openings(ctx, 24, 128, 6);
-      box25d(ctx, 18, 70, 58, 52, 26, { wall: '#f1f5f9', shadow: '#cbd5e1', cap: '#64748b', windows: 2 });
-      toldo(ctx, 20, 92, 54, '#dc2626', '#ffffff');
-      box25d(ctx, 84, 70, 58, 52, 26, { wall: '#fef3c7', shadow: '#fde68a', cap: '#d97706', windows: 2 });
-      toldo(ctx, 86, 92, 54, '#16a34a', '#ffffff');
-    },
-    shop_1x2(ctx) {
-      baseLand(ctx, '#9ca3af');
-      box25d(ctx, 28, 56, 104, 38, 24, { wall: '#f1f5f9', shadow: '#cbd5e1', cap: '#64748b', windows: 4 });
-      toldo(ctx, 30, 74, 100, '#dc2626', '#ffffff');
-      box25d(ctx, 28, 102, 104, 36, 24, { wall: '#e0f2fe', shadow: '#bae6fd', cap: '#0284c7', windows: 4 });
-      toldo(ctx, 30, 120, 100, '#2563eb', '#ffffff');
-    },
-    shop_2x2(ctx) {
-      baseLand(ctx, '#9ca3af');
-      openings(ctx, 30, 128, 6);
-      box25d(ctx, 22, 68, 116, 54, 28, { wall: '#f1f5f9', shadow: '#cbd5e1', cap: '#475569', windows: 5 });
-      toldo(ctx, 24, 92, 112, '#dc2626', '#ffffff');
-      acCap(ctx, 68, 48);
-    },
-    com2_0(ctx) {
-      baseLand(ctx, '#94a3b8');
-      box25d(ctx, 24, 72, 112, 56, 44, { wall: '#60a5fa', shadow: '#3b82f6', cap: '#334155', windows: 5, bands: true, colorWindow: '#dbeafe' });
-      acCap(ctx, 44, 36);
-      acCap(ctx, 98, 36);
-    },
-    com2_1(ctx) {
-      baseLand(ctx, '#94a3b8');
-      box25d(ctx, 24, 72, 112, 56, 46, { wall: '#f59e0b', shadow: '#d97706', cap: '#475569', windows: 5, bands: true, colorWindow: '#fef3c7' });
-      acCap(ctx, 70, 34);
-    },
-    com2_2x1(ctx) {
-      baseLand(ctx, '#94a3b8');
-      box25d(ctx, 18, 72, 124, 56, 44, { wall: '#60a5fa', shadow: '#3b82f6', cap: '#334155', windows: 6, bands: true, colorWindow: '#dbeafe' });
-      acCap(ctx, 46, 36);
-      acCap(ctx, 98, 36);
-    },
-    com2_1x2(ctx) {
-      baseLand(ctx, '#94a3b8');
-      box25d(ctx, 28, 62, 104, 42, 42, { wall: '#60a5fa', shadow: '#3b82f6', cap: '#334155', windows: 4, bands: true });
-      box25d(ctx, 28, 106, 104, 36, 38, { wall: '#f59e0b', shadow: '#d97706', cap: '#475569', windows: 4, bands: true });
-    },
-    com2_2x2(ctx) {
-      baseLand(ctx, '#94a3b8');
-      box25d(ctx, 20, 70, 120, 58, 46, { wall: '#60a5fa', shadow: '#3b82f6', cap: '#334155', windows: 6, bands: true, colorWindow: '#dbeafe' });
-      acCap(ctx, 42, 32);
-      acCap(ctx, 102, 32);
-    },
-    com3_0(ctx) {
-      baseLand(ctx, '#7e8b98');
-      box25d(ctx, 28, 82, 104, 50, 70, { wall: '#38bdf8', shadow: '#0284c7', cap: '#0369a1', windows: 5, bands: true, colorWindow: '#e0f2fe' });
-      acCap(ctx, 72, 22);
-    },
-    com3_2x1(ctx) {
-      baseLand(ctx, '#7e8b98');
-      box25d(ctx, 18, 82, 124, 50, 68, { wall: '#38bdf8', shadow: '#0284c7', cap: '#0369a1', windows: 6, bands: true, colorWindow: '#e0f2fe' });
-    },
-    com3_1x2(ctx) {
-      baseLand(ctx, '#7e8b98');
-      box25d(ctx, 32, 68, 96, 40, 64, { wall: '#38bdf8', shadow: '#0284c7', cap: '#0369a1', windows: 4, bands: true, colorWindow: '#e0f2fe' });
-    },
-    com3_2x2(ctx) {
-      baseLand(ctx, '#7e8b98');
-      box25d(ctx, 22, 82, 116, 52, 74, { wall: '#38bdf8', shadow: '#0284c7', cap: '#0369a1', windows: 6, bands: true, colorWindow: '#e0f2fe' });
-      acCap(ctx, 72, 18);
-    },
-    esc_0(ctx) {
-      baseLand(ctx, '#788490');
-      box25d(ctx, 30, 82, 100, 50, 78, { wall: '#64748b', shadow: '#475569', cap: '#94a3b8', windows: 5, bands: true, colorWindow: '#bae6fd' });
-    },
-    esc_1(ctx) {
-      baseLand(ctx, '#788490');
-      box25d(ctx, 28, 82, 104, 50, 74, { wall: '#0ea5e9', shadow: '#0369a1', cap: '#38bdf8', windows: 5, bands: true, colorWindow: '#e0f2fe' });
-    },
-    hotel_0(ctx) {
-      baseLand(ctx, '#8b95a0');
-      box25d(ctx, 30, 82, 100, 50, 74, { wall: '#7c3aed', shadow: '#5b21b6', cap: '#a78bfa', windows: 5, colorWindow: '#fde047' });
+    hotel: (ctx, w, h) => {
+      ground(ctx, w, h, '#8b95a0');
+      const bw = w * 0.6; const bd = Math.min(h * 0.42, 110);
+      const bx = w * 0.08; const by = Math.max(8, h * 0.12) + 58;
+      box25d(ctx, bx, by, bw, bd, 58, { wall: '#7c3aed', shadow: '#5b21b6', cap: '#a78bfa', windows: Math.max(4, Math.round(bw / 24)), colorWindow: '#fde047' });
       ctx.fillStyle = '#eab308';
-      ctx.fillRect(48, 124, 60, 10);
-      signShop(ctx, 118, 30, 16, 'H', '#7c3aed', '#fde047');
+      ctx.fillRect(bx + bw * 0.3, by + bd - 6, bw * 0.4, 10);
+      pool(ctx, w - 52, h * 0.3, 36, 24);
+      tree(ctx, 20, h - 26, 11);
+      if (h > 152) pool(ctx, w - 52, h * 0.62, 36, 24);
     },
-    house_4(ctx) {
-      baseLand(ctx, '#5f9150'); garage(ctx, 100, 108, 26, 20);
-      box25d(ctx, 34, 70, 58, 56, 34, { wall: '#e8eef4', shadow: '#b9c7d4', cap: '#334155', windows: 2 }); roofTwoWaters(ctx, 34, 70, 58, 56, 34, '#475569', '#1e293b');
-      door(ctx, 58, 110, '#334155'); path(ctx, 57, 126, 12);
-      tree(ctx, 122, 66, 13);
+    preservation: (ctx, w, h) => {
+      ground(ctx, w, h, '#3d6338');
+      const spots = [[0.22, 0.3], [0.55, 0.2], [0.82, 0.38], [0.35, 0.62], [0.7, 0.75], [0.18, 0.85], [0.88, 0.85]];
+      for (const [fx, fy] of spots) tree(ctx, w * fx, h * fy, 17);
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.ellipse(w * 0.55, h * 0.48, 20, 12, 0, 0, Math.PI * 2); ctx.fill();
     },
-    house_5(ctx) {
-      baseLand(ctx, '#6fa055'); box25d(ctx, 24, 78, 92, 46, 22, { wall: '#fdf0d8', shadow: '#e3C99e', cap: '#c2703d', windows: 4 });
-      roofTwoWaters(ctx, 24, 78, 92, 46, 22, '#d98a52', '#9a5427'); ctx.fillStyle = '#a16207';
-      ctx.fillRect(24, 116, 92, 6); door(ctx, 64, 106);
-      path(ctx, 63, 122, 12); varal(ctx, 28, 128, 34); waterTank(ctx, 104, 52);
-      tree(ctx, 130, 116, 12);
-    },
-    res2_3(ctx) {
-      baseLand(ctx, '#718f57'); box25d(ctx, 28, 74, 104, 56, 46, { wall: '#e3d5c0', shadow: '#bfa888', cap: '#7c4a2d', windows: 4, colorWindow: '#fde68a' });
-      ctx.fillStyle = 'rgba(124,74,45,0.55)';
-      for (let y = 80; y < 116; y += 14) ctx.fillRect(36, y, 88, 4);
-      waterTank(ctx, 112, 40); tree(ctx, 24, 128, 11);
-    },
-    res3_3(ctx) {
-      baseLand(ctx, '#7e8b96'); box25d(ctx, 34, 82, 92, 50, 74, { wall: '#d6c7b8', shadow: '#a89480', cap: '#365314', windows: 4, colorWindow: '#fef08a' });
-      waterTank(ctx, 56, 26); antena(ctx, 108, 24);
-    },
-    shop_3(ctx) {
-      baseLand(ctx, '#a8A29e'); openings(ctx, 32, 128, 5);
-      box25d(ctx, 26, 70, 108, 52, 27, { wall: '#fff7e0', shadow: '#e8d5a8', cap: '#b45309', windows: 4 }); toldo(ctx, 28, 93, 104, '#f59e0b', '#fff7e0');
-      vitrine(ctx, 34, 105, 92); signShop(ctx, 44, 70, 72, 'PADARIA', '#92400e', '#fef3c7');
-    },
-    com2_2(ctx) {
-      baseLand(ctx, '#94a3b8'); box25d(ctx, 24, 72, 112, 56, 45, { wall: '#2dd4bf', shadow: '#0f766e', cap: '#134e4a', windows: 5, bands: true, colorWindow: '#ccfbf1' });
-      acCap(ctx, 48, 36); acCap(ctx, 96, 36);
-    },
-    com3_1(ctx) {
-      baseLand(ctx, '#7e8b98'); box25d(ctx, 30, 82, 100, 50, 72, { wall: '#f472b6', shadow: '#be185d', cap: '#831843', windows: 5, bands: true, colorWindow: '#fce7f3' });
-      antena(ctx, 108, 24);
-    },
-    esc_2(ctx) {
-      baseLand(ctx, '#788490'); box25d(ctx, 32, 82, 96, 50, 76, { wall: '#334155', shadow: '#1e293b', cap: '#64748b', windows: 5, bands: true, colorWindow: '#fde047' });
-      antena(ctx, 104, 22);
-    },
-    hotel_1(ctx) {
-      baseLand(ctx, '#8b95a0'); box25d(ctx, 30, 82, 100, 50, 72, { wall: '#0f766e', shadow: '#115e59', cap: '#5eead4', windows: 5, colorWindow: '#fef08a' });
-      ctx.fillStyle = '#f59e0b'; ctx.fillRect(48, 124, 60, 10);
-      pool(ctx, 96, 30, 26, 16);
-    },
+  };
+  for (const [family, paint] of Object.entries(specialized)) {
+    for (const [size, tilesX, tilesY] of /** @type {[string, number, number][]} */ ([['1x1', 1, 1], ['2x1', 2, 1], ['1x2', 1, 2], ['2x2', 2, 2]])) {
+      drawings[`${family}_${size}`] = {
+        tiles: [tilesX, tilesY],
+        paint: (ctx) => paint(ctx, tilesX * 152, tilesY * 152),
       };
+    }
+  }
+  return drawings;
 }

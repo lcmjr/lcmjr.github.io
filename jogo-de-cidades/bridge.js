@@ -1,4 +1,4 @@
-import { text } from './locale.js?v=e738c89';
+import { text } from './locale.js?v=c1cbe6c';
 
 /**
  * The wire types of protocol/ (generated, dev-only; see
@@ -33,7 +33,7 @@ import { text } from './locale.js?v=e738c89';
 // Loads the wasm and swap JSON with it by the buffer. Are two instances: the of page only has the renderer of
 // drawing; the city stays in of worker (worker.js), for the day not lock the screen.
 export async function loadBridge() {
-  const url = new URL('game.wasm?v=e738c89', import.meta.url);
+  const url = new URL('game.wasm?v=c1cbe6c', import.meta.url);
   const response = await fetch(url);
   if (!response.ok) throw new Error(`game.wasm: ${response.status}`);
   const { module, instance } = await instantiate(response, url);
@@ -63,7 +63,7 @@ async function instantiate(response, url) {
  * @returns {(message: ActRequest) => Promise<WorkerResponse>}
  */
 function createClient(module) {
-  const worker = new Worker(new URL('worker.js?v=e738c89', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('worker.js?v=c1cbe6c', import.meta.url), { type: 'module' });
   const open = new Map();
   let last = 0;
   let failure;
@@ -133,7 +133,7 @@ export function bridgeOf(instance) {
       const size = x.grid();
       return bytes(x.output() >>> 0, size).slice();
     },
-    /** Entrega to renderer the grid of city (7 bytes per cell); it the stores for the next message `map`. */
+    /** Entrega to renderer the grid of city (7 bytes per cell plus the footprint plane, one code per cell, appended by the core); it the stores for the next message `map`. The page only indexes the 7-byte cells. */
     gridOfRenderer(grid) {
       const at = x.input(grid.length) >>> 0;
       if (!at) return;

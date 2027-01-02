@@ -1,14 +1,15 @@
 // Leaf procedural of sprites 2.5D ilustrados (zero dependencies externas).
-// Each sprite is painted in one cell of 160 × 160 px with projection oblique (fachada + roof + shadow).
-import { drawingsLots } from './sprites-lots.js?v=e738c89';
-import { drawingsServices } from './sprites-services.js?v=e738c89';
-import { drawingsServiceOptions } from './sprites-service-options.js?v=e738c89';
-import { drawingsEnvironment } from './sprites-environment.js?v=e738c89';
-import { drawingsTransport } from './sprites-transport.js?v=e738c89';
-import { drawingsHousing } from './sprites-housing.js?v=e738c89';
-import { drawingsLegacy } from './sprites-legacy.js?v=e738c89';
-import { drawingsVehicles } from './sprites-vehicles.js?v=e738c89';
-import { colorOfTheme, detailOfTheme, themeValid, THEME_STANDARD } from './themes.js?v=e738c89';
+// Classic sprites paint in one cell of 160 × 160 px; canonical lot sprites (#239)
+// paint in native-proportion rects (152 px per lot side). Projection oblique.
+import { drawingsLots } from './sprites-lots.js?v=c1cbe6c';
+import { drawingsServices } from './sprites-services.js?v=c1cbe6c';
+import { drawingsServiceOptions } from './sprites-service-options.js?v=c1cbe6c';
+import { drawingsEnvironment } from './sprites-environment.js?v=c1cbe6c';
+import { drawingsTransport } from './sprites-transport.js?v=c1cbe6c';
+import { drawingsHousing } from './sprites-housing.js?v=c1cbe6c';
+import { drawingsLegacy } from './sprites-legacy.js?v=c1cbe6c';
+import { drawingsVehicles } from './sprites-vehicles.js?v=c1cbe6c';
+import { colorOfTheme, detailOfTheme, themeValid, THEME_STANDARD } from './themes.js?v=c1cbe6c';
 
 let themeCurrent = THEME_STANDARD;
 const color = (c) => colorOfTheme(c, themeCurrent);
@@ -248,47 +249,79 @@ const DRAWINGS = {
   ...drawingsVehicles(),
 };
 
-/** Draws one sprite only, in cell of 160 × 160 of origin of ctx.
+/** Art size in px of one registry entry: a plain painter is the classic
+    160 cell (152 art + pad); a {tiles, paint} entry is a native-proportion
+    lot sprite, 152 px per lot side (#239). */
+function artSize(entry) {
+  return entry.tiles ? [entry.tiles[0] * 152, entry.tiles[1] * 152] : [CELL - PAD * 2, CELL - PAD * 2];
+}
+
+// Classic painters draw in 160-cell coordinates (art window 4..156); lot
+// painters draw in art coordinates (0..152 per side). The caller translates
+// to the slot origin; this adds the pad only for lot painters.
+function paintEntry(ctx, entry) {
+  if (entry.tiles) {
+    ctx.translate(PAD, PAD);
+    entry.paint(ctx);
+  } else entry(ctx);
+}
+
+/** Draws one sprite only, at the origin of ctx, clipped to its art rect.
     Returns false if the name not exists (who calls uses the reserva). */
 export function paintSprite(ctx, name, theme = THEME_STANDARD) {
-  const fn = DRAWINGS[name];
-  if (!fn) return false;
+  const entry = DRAWINGS[name];
+  if (!entry) return false;
   themeCurrent = themeValid(theme);
+  const [w, h] = artSize(entry);
   ctx.save();
   ctx.beginPath();
-  ctx.rect(PAD, PAD, CELL - PAD * 2, CELL - PAD * 2);
+  ctx.rect(PAD, PAD, w, h);
   ctx.clip();
-  fn(ctx);
+  paintEntry(ctx, entry);
   detailOfTheme(ctx, name, themeCurrent);
   ctx.restore();
   return true;
 }
 
 /**
- * Draws all the sprites 2.5D in half lower of sheet (`inicioY`) and returns the map name -> [u0, v0, u1, v1].
+ * Packs every sprite as a native rect (art + PAD on each side, so mipmaps
+ * never bleed a neighbour) into the sheet region below `startY`, shelf by
+ * shelf tallest-first, and returns the map name -> [u0, v0, u1, v1] of the
+ * art rect. Throws when the sheet is too small: a silent overflow would be
+ * a hole in the map.
  */
 export function paintSprites(ctx, width, height, startY, theme = THEME_STANDARD) {
   themeCurrent = themeValid(theme);
+  const entries = Object.entries(DRAWINGS)
+    .map(([name, entry]) => ({ name, entry, size: artSize(entry) }))
+    .sort((a, b) => b.size[1] - a.size[1] || b.size[0] - a.size[0] || a.name.localeCompare(b.name));
   /** @type {Record<string, [number, number, number, number]>} */
   const sprites = {};
-  const cols = Math.floor(width / CELL);
-  Object.entries(DRAWINGS).forEach(([name, fn], n) => {
-    const x = (n % cols) * CELL;
-    const y = startY + Math.floor(n / cols) * CELL;
+  let x = 0;
+  let y = startY;
+  let shelfHeight = 0;
+  for (const { name, entry, size: [w, h] } of entries) {
+    const slotW = w + PAD * 2;
+    const slotH = h + PAD * 2;
+    if (x + slotW > width) {
+      x = 0;
+      y += shelfHeight;
+      shelfHeight = 0;
+    }
+    if (y + slotH > height) {
+      throw new Error(`sprite sheet ${width}x${height} too small at ${name} (y=${y})`);
+    }
     ctx.save();
     ctx.beginPath();
-    ctx.rect(x + PAD, y + PAD, CELL - PAD * 2, CELL - PAD * 2);
+    ctx.rect(x + PAD, y + PAD, w, h);
     ctx.clip();
     ctx.translate(x, y);
-    fn(ctx);
+    paintEntry(ctx, entry);
     detailOfTheme(ctx, name, themeCurrent);
     ctx.restore();
-    sprites[name] = [
-      (x + PAD) / width,
-      (y + PAD) / height,
-      (x + CELL - PAD) / width,
-      (y + CELL - PAD) / height,
-    ];
-  });
+    sprites[name] = [(x + PAD) / width, (y + PAD) / height, (x + PAD + w) / width, (y + PAD + h) / height];
+    x += slotW;
+    shelfHeight = Math.max(shelfHeight, slotH);
+  }
   return sprites;
 }

@@ -1,7 +1,7 @@
 // Map and gestures. Not sabe nothing of rules: returns cells and areas tocadas. Who draws is the renderer (WebGL2).
-import { measure } from './meter.js?v=e738c89';
-import { createRenderer } from './renderer.js?v=e738c89';
-import { SIDE, FIELDS, TYPES } from './constants.js?v=e738c89';
+import { measure } from './meter.js?v=c1cbe6c';
+import { createRenderer } from './renderer.js?v=c1cbe6c';
+import { SIDE, FIELDS, TYPES } from './constants.js?v=c1cbe6c';
 
 /**
  * @typedef {import('../protocol.d.ts').Area} Area

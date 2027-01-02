@@ -97,6 +97,7 @@ export const TEXTS = {
   "shell.photo.before": "Antes",
   "shell.photo.file_name": "cidade-foto.png",
   "shell.photo.hint": "Tire uma foto sem HUD agora e outra depois para comparar o antes/depois. Toque para fechar.",
+  "shell.sandbox.badge": "Sandbox",
   "shell.speed.1.aria": "Velocidade 1 vez, tocar para acelerar",
   "shell.speed.2.aria": "Velocidade 2 vezes, tocar para acelerar",
   "shell.speed.4.aria": "Velocidade 4 vezes, tocar para voltar",

@@ -86,80 +86,68 @@ export function sign(ctx, x, y, color, letter) {
 
 
 
-export function drawingsIndustry({ box25d, roofTwoWaters, tree, baseLand }) {
-  return {
-    ind1_0(ctx) {
-      baseLand(ctx, '#6b6352');
-      box25d(ctx, 22, 72, 110, 56, 28, { wall: '#94a3b8', shadow: '#64748b', cap: '#7c8794', windows: 4, colorWindow: '#cbd5e1' });
-      shedCap(ctx, 22, 72, 110, 56, 28);
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(30, 128, 36, 12);
-    },
-    ind1_1(ctx) {
-      baseLand(ctx, '#6e624d');
-      box25d(ctx, 22, 72, 90, 56, 30, { wall: '#9a5a3a', shadow: '#733e24', cap: '#57534e', windows: 3, colorWindow: '#fde68a' });
-      stripedChimney(ctx, 118, 92, 54);
-    },
-    ind2_0(ctx) {
-      baseLand(ctx, '#615848');
-      box25d(ctx, 20, 74, 108, 58, 38, { wall: '#78716c', shadow: '#57534e', cap: '#a8A29e', windows: 5, bands: true, colorWindow: '#e7e5e4' });
-      shedCap(ctx, 20, 74, 108, 58, 38);
-      stripedChimney(ctx, 116, 86, 56);
-    },
-    ind3_0(ctx) {
-      baseLand(ctx, '#544d40');
-      box25d(ctx, 20, 74, 116, 60, 46, { wall: '#64748b', shadow: '#475569', cap: '#334155', windows: 6, bands: true, colorWindow: '#facc15' });
-      stripedChimney(ctx, 30, 84, 62);
-      stripedChimney(ctx, 114, 84, 62);
-    },
-    ind1_2(ctx) {
-      baseLand(ctx, '#665e4e');
-      box25d(ctx, 20, 74, 84, 54, 26, { wall: '#a8A29e', shadow: '#78716c', cap: '#44403c', windows: 3, colorWindow: '#fde68a' });
-      silo(ctx, 122, 88, 15, '#d6d3d1');
-      ctx.fillStyle = '#57534e';
-      ctx.fillRect(28, 128, 44, 12);
-    },
-    ind2_1(ctx) {
-      baseLand(ctx, '#5f5748');
-      box25d(ctx, 20, 72, 92, 58, 40, { wall: '#8a5a44', shadow: '#65402c', cap: '#3f3a34', windows: 4, bands: true, colorWindow: '#fde68a' });
-      silo(ctx, 126, 76, 14, '#e7e5e4');
-      silo(ctx, 126, 108, 14, '#d6d3d1');
-    },
-    ind3_1(ctx) {
-      baseLand(ctx, '#4f483c');
-      box25d(ctx, 18, 72, 118, 60, 48, { wall: '#52606e', shadow: '#39434e', cap: '#1f2937', windows: 6, bands: true, colorWindow: '#facc15' });
-      stripedChimney(ctx, 72, 82, 66);
-      silo(ctx, 124, 112, 13, '#cbd5e1');
-    },
-    farm_0(ctx) {
-      baseLand(ctx, '#739c44');
-      for (let i = 0; i < 6; i++) {
+// Specialized industry (#243): dedicated piece per footprint size, painted
+// in the native rect (152 px per lot side) like the canonical families.
+function lotGround(ctx, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(4, 4, w - 8, h - 8, 12);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.16)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+export function drawingsIndustry({ box25d, roofTwoWaters, tree }) {
+  const specialized = {
+    farm(ctx, w, h) {
+      lotGround(ctx, w, h, '#739c44');
+      const rows = Math.max(4, Math.floor(h / 22));
+      for (let i = 0; i < rows; i++) {
         ctx.fillStyle = i % 2 === 0 ? '#5c8234' : '#a3b83b';
-        ctx.fillRect(20, 56 + i * 14, 120, 9);
+        ctx.fillRect(w * 0.42, 14 + i * ((h - 28) / rows), w * 0.52, (h - 28) / rows - 5);
       }
-      box25d(ctx, 24, 76, 52, 40, 22, { wall: '#b91c1c', shadow: '#7f1d1d', cap: '#991b1b', windows: 2 });
-      roofTwoWaters(ctx, 24, 76, 52, 40, 22, '#dc2626', '#991b1b');
-      silo(ctx, 96, 88, 12, '#e2e8f0');
+      box25d(ctx, 18, h * 0.42, Math.min(64, w * 0.3), 40, 22, { wall: '#b91c1c', shadow: '#7f1d1d', cap: '#991b1b', windows: 2 });
+      roofTwoWaters(ctx, 18, h * 0.42, Math.min(64, w * 0.3), 40, 22, '#dc2626', '#991b1b');
+      silo(ctx, 34, h - 34, 13, '#e2e8f0');
     },
-    foods_0(ctx) {
-      baseLand(ctx, '#786c52');
-      box25d(ctx, 20, 72, 74, 56, 30, { wall: '#ea580c', shadow: '#c2410c', cap: '#f97316', windows: 3 });
-      silo(ctx, 116, 74, 16, '#e5e7eb');
-      silo(ctx, 116, 110, 16, '#e5e7eb');
+    food(ctx, w, h) {
+      lotGround(ctx, w, h, '#786c52');
+      const bw = w * 0.62; const bd = Math.min(h * 0.5, 120);
+      box25d(ctx, 16, Math.max(10, h * 0.14) + 34, bw, bd, 34, { wall: '#ea580c', shadow: '#c2410c', cap: '#f97316', windows: Math.max(3, Math.round(bw / 28)) });
+      silo(ctx, w - 34, h * 0.3, 17, '#e5e7eb');
+      silo(ctx, w - 34, h * 0.68, 17, '#e5e7eb');
     },
-    sawmill_0(ctx) {
-      baseLand(ctx, '#3d6338');
-      box25d(ctx, 22, 72, 64, 52, 24, { wall: '#92400e', shadow: '#78350f', cap: '#b45309', windows: 2 });
-      for (let i = 0; i < 4; i++) {
+    sawmill(ctx, w, h) {
+      lotGround(ctx, w, h, '#3d6338');
+      const bw = w * 0.52; const bd = Math.min(h * 0.46, 110);
+      box25d(ctx, 16, Math.max(10, h * 0.14) + 28, bw, bd, 28, { wall: '#92400e', shadow: '#78350f', cap: '#b45309', windows: 2 });
+      const piles = Math.max(3, Math.floor(h / 34));
+      for (let i = 0; i < piles; i++) {
         ctx.fillStyle = i % 2 === 0 ? '#b4834e' : '#7c522c';
-        ctx.fillRect(94, 74 + i * 12, 42, 8);
+        ctx.fillRect(w * 0.62, 18 + i * ((h - 36) / piles), w * 0.32, (h - 36) / piles - 6);
       }
-      tree(ctx, 118, 58, 16);
+      tree(ctx, w - 24, 26, 15);
     },
-    furniture_0(ctx) {
-      baseLand(ctx, '#6e604b');
-      box25d(ctx, 24, 70, 108, 56, 30, { wall: '#9a643d', shadow: '#734729', cap: '#d4b483', windows: 4, colorWindow: '#fef3c7' });
-      shedCap(ctx, 24, 70, 108, 56, 30);
+    furniture(ctx, w, h) {
+      lotGround(ctx, w, h, '#6e604b');
+      const bw = w * 0.78; const bd = Math.min(h * 0.5, 120);
+      const by = Math.max(10, h * 0.14) + 34;
+      box25d(ctx, 16, by, bw, bd, 34, { wall: '#9a643d', shadow: '#734729', cap: '#d4b483', windows: Math.max(3, Math.round(bw / 28)), colorWindow: '#fef3c7' });
+      shedCap(ctx, 16, by, bw, bd, 34);
+      ctx.fillStyle = '#b4834e';
+      ctx.fillRect(w - 44, h - 40, 30, 12);
+      ctx.fillRect(w - 44, h - 24, 30, 12);
     },
   };
+  const drawings = {};
+  for (const [family, paint] of Object.entries(specialized)) {
+    for (const [size, tilesX, tilesY] of /** @type {[string, number, number][]} */ ([['1x1', 1, 1], ['2x1', 2, 1], ['1x2', 1, 2], ['2x2', 2, 2]])) {
+      drawings[`${family}_${size}`] = {
+        tiles: [tilesX, tilesY],
+        paint: (ctx) => paint(ctx, tilesX * 152, tilesY * 152),
+      };
+    }
+  }
+  return drawings;
 }
